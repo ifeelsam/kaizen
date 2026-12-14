@@ -35,3 +35,27 @@ describe('topMuscleShares', () => {
     expect(topMuscleShares({}, 3)).toEqual([]);
   });
 });
+
+import { muscleSetsInWeek } from './muscles';
+
+describe('muscleSetsInWeek', () => {
+  const muscles = {
+    bench: { primary: ['chest'], secondary: ['triceps', 'shoulders'] },
+    row: { primary: ['lats'], secondary: ['biceps'] },
+  };
+  const set = (exerciseId: string, date: string, isWarmup = false) => ({ exerciseId, date, isWarmup });
+
+  it('counts primary sets fully and secondary sets half, for sets done that week', () => {
+    const w = muscleSetsInWeek([set('bench', '2026-12-14'), set('bench', '2026-12-14'), set('row', '2026-12-16')], muscles, '2026-12-14');
+    expect(w).toEqual({ chest: 2, triceps: 1, shoulders: 1, lats: 1, biceps: 0.5 });
+  });
+
+  it('uses Monday to Sunday, so Sunday is in and the next Monday is out', () => {
+    const w = muscleSetsInWeek([set('bench', '2026-12-13'), set('bench', '2026-12-20'), set('bench', '2026-12-21')], muscles, '2026-12-14');
+    expect(w.chest).toBe(1);
+  });
+
+  it('leaves out warm-ups and exercises it has no muscles for', () => {
+    expect(muscleSetsInWeek([set('bench', '2026-12-14', true), set('mystery', '2026-12-14')], muscles, '2026-12-14')).toEqual({});
+  });
+});
