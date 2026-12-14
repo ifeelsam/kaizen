@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { baseSlot, overrideOps, resolveWeek, restTodayShift, setShort, swapSlots, swapWithNext, weekStartOf, type OverrideOp, type OverrideRow, type PlanDay, type Slot } from './schedule';
+import { baseSlot, moveToToday, overrideOps, resolveWeek, restTodayShift, setShort, swapSlots, swapWithNext, weekStartOf, type OverrideOp, type OverrideRow, type PlanDay, type Slot } from './schedule';
 
 // Mon 14 Dec 2026 is a Monday. Sessions A, B, C on Mon, Wed, Fri.
 const WEEK = '2026-12-14';
@@ -237,5 +237,34 @@ describe('a swap, then undo, then a swap back, round-trips through the stored ov
     expect(ids(resolveWeek(WEEK, days, rows))).toBe('A--BC--');
     rows = apply(rows, overrideOps(changed.map((c) => before.find((s) => s.date === c.date)!), days, rows));
     expect(rows).toEqual([]);
+  });
+});
+
+describe('moveToToday (a session that was not done)', () => {
+  const week = resolveWeek(WEEK, days, []); // A - B - C - -  (Mon..Sun)
+
+  it('puts the missed session on today and pushes today\'s session to the next rest day', () => {
+    expect(moveToToday(week, 0, WED)).toEqual([
+      { date: WED, dayId: 'A', short: false },
+      { date: THU, dayId: 'B', short: false },
+    ]);
+  });
+
+  it('just fills today when today is a rest day', () => {
+    expect(moveToToday(week, 0, TUE)).toEqual([{ date: TUE, dayId: 'A', short: false }]);
+  });
+
+  it('is not offered when today is busy and no rest day is left to absorb it', () => {
+    const d: PlanDay[] = [0, 1, 2, 3, 4, 5, 6].map((w) => ({ id: `d${w}`, weekday: w }));
+    expect(moveToToday(resolveWeek(WEEK, d, []), 0, WED)).toBeNull();
+  });
+
+  it('does nothing for today itself, and has nothing to move from a rest day', () => {
+    expect(moveToToday(week, 2, WED)).toEqual([]);
+    expect(moveToToday(week, 1, WED)).toBeNull();
+  });
+
+  it('leaves the missed day alone: history is not rewritten', () => {
+    expect(moveToToday(week, 0, WED)!.some((s) => s.date === MON)).toBe(false);
   });
 });

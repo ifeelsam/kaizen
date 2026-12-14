@@ -104,3 +104,19 @@ export function overrideOps(changed: Slot[], days: PlanDay[], existing: Override
   }
   return ops;
 }
+
+/**
+ * Puts the session on day `from` onto today (a missed session, or one you want to do now). If today already has a
+ * session, it and the ones after it move one day later up to the next rest day, as in restTodayShift.
+ * The source day is left alone. Null when there is no session to move or no rest day left to absorb the shift.
+ */
+export function moveToToday(week: Slot[], from: number, today: string): Slot[] | null {
+  const src = week[from]!;
+  const i = week.findIndex((s) => s.date === today);
+  if (i < 0 || src.dayId === null) return null;
+  if (week[i]!.date === src.date) return [];
+  const mine: Slot = { date: today, dayId: src.dayId, short: src.short };
+  if (week[i]!.dayId === null) return [mine];
+  const shifted = restTodayShift(week, today);
+  return shifted ? [mine, ...shifted.slice(1)] : null;
+}
