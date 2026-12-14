@@ -43,3 +43,23 @@ I checked: all the logic with tests (targets maths, program building, weekday as
 - [ ] Android back button during onboarding does not exit to a blank screen or a tab
 
 Known gaps in this step (by design, see the plan): no sign-in (needs the server), no Health Connect step or prefill (step 10), reminders are saved but not scheduled (notifications arrive in phase 4), units are metric only (Settings, step 11), and you pick training days with chips rather than dragging (the drag-to-swap week strip is built on the Train tab in step 5).
+
+## Step 5: Train tab
+
+I checked: the schedule logic (swap, rest-shift, short version, move-to-today, undo round-trips) with 64 stats tests, the database layer with 10 tests on a real onboarded database, typecheck, `expo-doctor` and the Android bundle. **The screen and the drag gesture have never run**: no phone or emulator here.
+
+- [ ] Train shows this week (Mon to Sun) with today outlined, the lime ring on the selected day, and "x of y" progress
+- [ ] Tap a day: the card below changes (name, exercises and minutes, muscle chips). Rest days show "Rest day"
+- [ ] **Drag:** press and hold a today-or-later day (about 0.2 s), drag it onto another day, release. They swap, both cells pop, a toast says what moved. A quick tap still selects (does not start a drag)
+- [ ] While dragging, the day under your finger gets a lime outline; dragging over a past day shows no outline and releasing there does nothing
+- [ ] Past days cannot be picked up
+- [ ] Drag a session onto a rest day: the session moves and the toast says which day becomes the rest day
+- [ ] **Undo** in the toast puts both days back; the toast hides itself after about 8 seconds
+- [ ] "Swap with <next day>" chip works for today and for a future day; it is not shown on Sunday
+- [ ] "Rest today, shift the week" (today must be a training day, with a rest day later this week): today becomes rest, the session moves to the next rest day. Undo restores it
+- [ ] "Short on time · 30 min" turns lime, the card shows fewer exercises and about 30 min, and the button reads "Start short version". Tapping again returns to the full workout
+- [ ] A future session shows "Do it today" (swaps it with today's)
+- [ ] Kill and reopen the app: swaps and the short version are still there
+- [ ] Preview, Start workout and See results are visible but disabled: they arrive with the workout flow (step 6)
+
+Not built here: the "Last time" line and progression tips on the card (they need workout history), the History calendar button (step 9), and records in the done summary (step 8).

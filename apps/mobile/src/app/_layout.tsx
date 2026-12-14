@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { getApp, type App } from '../db/open';
 import { isOnboarded } from '../onboarding/save';
@@ -24,6 +25,7 @@ export default function RootLayout() {
   if (!show) return null;
 
   return (
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: color.bg }}>
     <SafeAreaProvider>
       <AppContext.Provider value={{ app: ready.app, onboarded: ready.onboarded, finishOnboarding: () => setReady({ ...ready, onboarded: true }) }}>
         <StatusBar style="light" />
@@ -37,5 +39,6 @@ export default function RootLayout() {
         </Stack>
       </AppContext.Provider>
     </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }

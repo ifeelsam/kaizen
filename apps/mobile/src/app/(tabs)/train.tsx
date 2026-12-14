@@ -1,5 +1,192 @@
-import { Screen } from '../../ui/Screen';
+import { sessionMinutes, trimExercises } from '@fitness/data';
+import { moveToToday, resolveWeek, restTodayShift, setShort, swapSlots, swapWithNext, topMuscleShares, weightedSets, type Slot } from '@fitness/stats';
+import { useCallback, useMemo, useState } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAppState } from '../../state';
+import { color, font } from '../../theme';
+import { cap, DOW, dayLabel, shortName, swapMessage } from '../../train/format';
+import { commitSlots } from '../../train/queries';
+import { useWeek } from '../../train/useWeek';
+import { WeekStrip, type Cell } from '../../train/WeekStrip';
+import { Button } from '../../ui/Button';
+import { Rise } from '../../ui/Rise';
+import { T } from '../../ui/Text';
+import { Toast } from '../../ui/Toast';
+
+interface ToastState {
+  message: string;
+  /** The days as they were, written back by Undo. */
+  previous: Slot[];
+}
 
 export default function Train() {
-  return <Screen title="Train" />;
+  const { app } = useAppState();
+  const insets = useSafeAreaInsets();
+  const { today, data, refresh } = useWeek();
+  const [picked, setPicked] = useState<string | null>(null); // a date; null = today
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const week = useMemo(() => (data ? resolveWeek(data.weekStart, data.days, data.overrides) : []), [data]);
+  const hideToast = useCallback(() => setToast(null), []);
+
+  if (data === undefined) return <View style={{ flex: 1, backgroundColor: color.bg }} />;
+  if (data === null) {
+    return (
+      <View style={{ flex: 1, backgroundColor: color.bg, padding: 20, paddingTop: insets.top + 12 }}>
+        <T v="title">Train</T>
+        <T v="body" style={{ marginTop: 8 }}>No program yet.</T>
+      </View>
+    );
+  }
+
+  const dayOf = (s: Slot) => data.days.find((d) => d.id === s.dayId) ?? null;
+  const nameOf = (s: Slot) => dayOf(s)?.name ?? null;
+  const selIdx = Math.max(0, week.findIndex((s) => s.date === (picked ?? today)));
+  const sel = week[selIdx]!;
+  const selDay = dayOf(sel);
+  const isToday = sel.date === today;
+  const past = sel.date < today;
+  const done = data.done[sel.date];
+  const missed = past && selDay !== null && !done;
+
+  const cells: Cell[] = week.map((s) => ({ date: s.date, label: s.dayId ? shortName(nameOf(s)!) : 'Rest', rest: s.dayId === null, done: !!data.done[s.date], key: `${s.dayId}:${s.short}` }));
+  const total = week.filter((s) => s.dayId !== null || data.done[s.date]).length;
+  const doneCount = week.filter((s) => data.done[s.date]).length;
+
+  const run = async (changed: Slot[] | null, message: string | null, select?: string) => {
+    if (!changed || changed.length === 0 || busy) return;
+    setBusy(true);
+    try {
+      const previous = changed.map((c) => week.find((s) => s.date === c.date)!);
+      await commitSlots(app.db, app.store, changed);
+      await refresh();
+      if (select) setPicked(select);
+      setToast(message ? { message, previous } : null);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const undo = async () => {
+    if (!toast || busy) return;
+    setBusy(true);
+    try {
+      await commitSlots(app.db, app.store, toast.previous);
+      await refresh();
+      setToast(null);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const swap = (a: number, b: number) => {
+    const changed = swapSlots(week, a, b, today);
+    return run(changed, changed.length ? swapMessage({ date: week[a]!.date, name: nameOf(week[a]!) }, { date: week[b]!.date, name: nameOf(week[b]!) }) : null, week[b]!.date);
+  };
+  const todayIdx = week.findIndex((s) => s.date === today);
+
+  // Hero card
+  const exercises = selDay ? (sel.short && isToday ? trimExercises(selDay.exercises, 30) : selDay.exercises) : [];
+  const chips = topMuscleShares(weightedSets(exercises), 3);
+  let label = dayLabel(sel.date, today);
+  let labelColor: string = color.pink;
+  let name = selDay?.name ?? 'Rest day';
+  let meta = '';
+  if (done) {
+    label += ' · DONE';
+    meta = `${done.minutes} min · ${Math.round(done.volumeKg).toLocaleString('en-US')} kg`;
+  } else if (!selDay) {
+    labelColor = color.muted;
+    name = past ? 'Rested' : 'Rest day';
+    meta = past ? 'Recovery counts too.' : 'Nothing to lift. A 20 to 30 minute walk helps you recover.';
+  } else if (missed) {
+    label += ' · NOT DONE';
+    labelColor = color.muted;
+    meta = 'Plans change. You can fit it in today.';
+  } else {
+    meta = `${exercises.length} exercises · ${sessionMinutes(exercises)} min`;
+  }
+
+  // "Plans changed?" fixes
+  const fixes: { label: string; on?: boolean; run: () => void }[] = [];
+  if (!past) {
+    const next = swapWithNext(week, selIdx, today);
+    if (next && next.length) fixes.push({ label: `Swap with ${DOW[selIdx + 1]}`, run: () => void swap(selIdx, selIdx + 1) });
+    if (isToday && selDay) {
+      const shift = restTodayShift(week, today);
+      if (shift) fixes.push({ label: 'Rest today, shift the week', run: () => void run(shift, `Rest today. ${selDay.name} and what follows move one day later.`, today) });
+      fixes.push({ label: sel.short ? 'Back to full workout' : 'Short on time · 30 min', on: sel.short, run: () => void run(setShort(week, selIdx, !sel.short, today), null) });
+    }
+  }
+  const moveMissed = missed ? moveToToday(week, selIdx, today) : null;
+
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: color.bg }} contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 32, gap: 16 }}>
+      {/* TODO(step 9): History calendar button in this header. */}
+      <Rise>
+        <T v="title">Train</T>
+      </Rise>
+
+      <Rise delay={60}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <T v="strong" style={{ fontSize: 14 }}>This week</T>
+          <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: total, now: doneCount }} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: color.pinkTrack, overflow: 'hidden' }}>
+            <View style={{ width: `${total ? (doneCount / total) * 100 : 0}%`, height: '100%', backgroundColor: color.pink, borderRadius: 3 }} />
+          </View>
+          <T v="muted" style={{ fontFamily: font.bold, color: color.muted2 }}>{doneCount} of {total}</T>
+        </View>
+        <View style={{ marginTop: 10 }}>
+          <WeekStrip cells={cells} today={today} selected={selIdx} onSelect={(i) => setPicked(week[i]!.date)} onSwap={(a, b) => void swap(a, b)} />
+        </View>
+        <T v="muted" style={{ marginTop: 6 }}>Tap a day to see it. Press and hold one, then drag it onto another to swap.</T>
+      </Rise>
+
+      <Rise key={sel.date + sel.short} delay={0}>
+        <View style={{ borderRadius: 28, backgroundColor: color.surface1, padding: 20 }}>
+          <T v="label" style={{ color: labelColor, fontFamily: font.extrabold, letterSpacing: 1 }}>{label}</T>
+          <T v="title" style={{ fontSize: 34, lineHeight: 36, marginTop: 6 }}>{name}</T>
+          <T v="body" style={{ marginTop: 4, fontSize: 14 }}>{meta}</T>
+          {chips.length > 0 ? (
+            <View style={{ marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {chips.map((c) => (
+                <View key={c.muscle} style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12, backgroundColor: color.surface2 }}>
+                  <T v="label" style={{ color: color.text, fontFamily: font.bold }}>{cap(c.muscle)} {c.pct}%</T>
+                </View>
+              ))}
+            </View>
+          ) : null}
+          {/* TODO(step 6): Preview, Start and "See results" go to the workout flow. Disabled until it exists. */}
+          <View style={{ marginTop: 16, flexDirection: 'row', gap: 8 }}>
+            {done ? <Button kind="secondary" label="See results" onPress={() => {}} disabled style={{ flex: 1 }} /> : null}
+            {selDay && !done && !missed ? <Button kind="secondary" label="Preview" onPress={() => {}} disabled style={{ flex: 2 }} /> : null}
+            {selDay && !done && !missed && isToday ? <Button label={sel.short ? 'Start short version' : 'Start workout'} onPress={() => {}} disabled style={{ flex: 3 }} /> : null}
+            {selDay && !done && !missed && !isToday ? <Button label="Do it today" onPress={() => void swap(selIdx, todayIdx)} disabled={busy || todayIdx < 0} style={{ flex: 3 }} /> : null}
+            {missed && moveMissed ? <Button label="Do it today" onPress={() => void run(moveMissed, `${selDay!.name} is on today. Today's session moves to the next rest day.`, today)} disabled={busy} style={{ flex: 1 }} /> : null}
+          </View>
+        </View>
+      </Rise>
+
+      {fixes.length > 0 ? (
+        <View>
+          <T v="strong" style={{ fontSize: 13, color: color.muted }}>Plans changed?</T>
+          <View style={{ marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {fixes.map((f) => (
+              <Pressable
+                key={f.label}
+                accessibilityRole="button"
+                accessibilityState={{ selected: !!f.on, disabled: busy }}
+                disabled={busy}
+                onPress={f.run}
+                style={({ pressed }) => ({ height: 44, paddingHorizontal: 14, borderRadius: 22, justifyContent: 'center', borderWidth: 1.5, borderColor: f.on ? color.lime : '#3A3A3C', backgroundColor: f.on ? '#1E2410' : 'transparent', transform: [{ scale: pressed ? 0.96 : 1 }] })}
+              >
+                <T v="strong" style={{ fontSize: 13, color: f.on ? color.lime : color.text }}>{f.label}</T>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      ) : null}
+
+      {toast ? <Toast message={toast.message} onUndo={() => void undo()} onHide={hideToast} /> : null}
+    </ScrollView>
+  );
 }
