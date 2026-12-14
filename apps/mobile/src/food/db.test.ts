@@ -5,7 +5,7 @@ import { seedCatalog } from '../db/seed';
 import { createStore, type Store } from '../db/store';
 import { memoryDb } from '../db/testDb';
 import type { Db } from '../db/types';
-import { createCustomFood, dayTotals, loadFavourites, loadRecent, loadTargets, logMeal, searchFoods, toggleFavourite } from './db';
+import { createCustomFood, dayTotals, loadFavourites, loadFood, loadRecent, loadTargets, logMeal, searchFoods, toggleFavourite } from './db';
 
 const T0 = Date.UTC(2026, 11, 14, 19, 0, 0);
 let db: Db;
@@ -173,5 +173,16 @@ describe('loadTargets', () => {
     expect(await loadTargets(db)).toEqual({ kcal: null, protein: null });
     await store.insert('profile', { kcal_target: 2290, protein_g_target: 160, onboarded_at: T0 });
     expect(await loadTargets(db)).toEqual({ kcal: 2290, protein: 160 });
+  });
+});
+
+describe('loadFood', () => {
+  it('finds a catalog food or a custom one by id, and nothing for an unknown or deleted id', async () => {
+    expect((await loadFood(db, 'food-dal-tadka'))!.name).toBe('Dal tadka');
+    const id = await createCustomFood(store, { name: 'Amma dal', kcal100: 110, protein100: 6, carbs100: 15, fat100: 3, portions: [] });
+    expect(await loadFood(db, id)).toMatchObject({ name: 'Amma dal', source: 'custom' });
+    await store.remove('custom_foods', id);
+    expect(await loadFood(db, id)).toBeUndefined();
+    expect(await loadFood(db, 'nope')).toBeUndefined();
   });
 });

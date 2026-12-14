@@ -49,6 +49,11 @@ async function foodsByIds(db: Db, ids: string[], favs: Set<string>): Promise<Map
   return out;
 }
 
+/** One food by id, from the catalog or your own. Undefined if it does not exist or was deleted. */
+export async function loadFood(db: Db, id: string): Promise<FoodRef | undefined> {
+  return (await foodsByIds(db, [id], await favouriteIds(db))).get(id);
+}
+
 /** Foods whose name has every typed word, best match first. Works offline: the catalog is in the local database. */
 export async function searchFoods(db: Db, query: string, limit = 30): Promise<FoodRef[]> {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);

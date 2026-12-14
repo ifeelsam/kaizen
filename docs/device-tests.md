@@ -82,3 +82,18 @@ I checked: progression rule (9 tests), workout database layer (start, resume, lo
 - [ ] Do the same workout a second time a few days later: weights are prefilled from last time (and go up by the step if you hit the top of the rep range on every set)
 
 Not built in this step: the records card on Done (step 8: it needs the stats package), "Add to <day>" for skipped exercises, the exercise guide screen, reorder / add exercise in Preview, the 5-minute warm-up, editing a logged set, and the "Sets this week" card.
+
+## Step 7: food log
+
+I checked: nutrition maths and portion helpers (26 tests), the food database layer (search, favourites, custom foods, saving a meal atomically, day totals, recent foods: 32 tests, all against Node's SQLite), typecheck, `expo-doctor` and the Android bundle. **The Log screen and the custom food form have never run**: no phone or emulator here.
+
+- [ ] Today has a "Log food" button (Today is otherwise a placeholder until step 9). It opens "Log <meal>", with the meal picked from the time of day (before 11 breakfast, then lunch, snack from 3 pm, dinner from 6 pm and late night); tapping a chip changes it
+- [ ] Type `roti`: results appear instantly, best match first ("Roti, plain" on top), each with "1 roti · 119 cal · 4 g protein". Typing `dal tadka` or `tadka dal` both find "Dal tadka". `%` and `_` find nothing
+- [ ] Tap a result: it moves into the list above with a portion stepper. `+` / `−` change by 1 for rotis, by ½ for katori / bowl / glass; `−` at the smallest amount removes it. Tapping the amount text cycles through the food's portions and grams
+- [ ] The bottom sheet updates as you change amounts: "+N cal", "Day goes to X of <your target>", and the two rings show the day before (solid) and after (dim extension). It fills no further than a full ring when you go over
+- [ ] "Add to <meal>" saves and closes. Opening Log again shows what you ate under **Recent**; ☆ on a row makes it a **Favourite** (★) and it appears under Favourites
+- [ ] "Make your own food": saving with empty or silly numbers shows a message and does not save; a good one comes back to Log with the food already added. It then shows up in search, with its portion if you gave one
+- [ ] Airplane mode: everything above still works
+- [ ] Keyboard does not hide the bottom sheet's button or the field you are typing in
+
+Today's totals are not shown anywhere yet (the rings and "Your day" timeline are step 9), so a saved meal is only visible via Recent for now. The phase 3 seam is the TODO at the top of the search effect in `apps/mobile/src/app/log.tsx`.
