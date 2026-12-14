@@ -130,8 +130,13 @@ ALTER TABLE profile ADD COLUMN goal_weight_kg REAL;
 ALTER TABLE program_day_exercises ADD COLUMN step_kg REAL NOT NULL DEFAULT 2.5;
 `;
 
+// Device-only state that must survive the app closing but is not user data: never synced.
+// The running rest timer lives here, as its end time, so it is right when the app comes back.
+const v4 = `CREATE TABLE local_state (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, sql: v1 },
   { version: 2, sql: v2 },
   { version: 3, sql: v3 },
+  { version: 4, sql: v4 },
 ];

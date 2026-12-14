@@ -1,0 +1,181 @@
+import { trimExercises } from '@fitness/data';
+import { suggestNext, type SetResult, type Suggestion } from '@fitness/stats';
+import type { Store } from '../db/store';
+import type { Db } from '../db/types';
+
+export interface SessionSet {
+  id: string;
+  setIndex: number;
+  weightKg: number;
+  reps: number;
+  done: boolean;
+}
+
+export interface SessionExercise {
+  exerciseId: string;
+  name: string;
+  position: number;
+  repMin: number;
+  repMax: number;
+  stepKg: number;
+  /** What the progression rule suggested from last time. */
+  suggestion: Suggestion;
+  /** Last time's working sets, or null the first time. */
+  last: SetResult[] | null;
+  sets: SessionSet[];
+}
+
+export interface SessionData {
+  id: string;
+  date: string;
+  name: string;
+  programDayId: string | null;
+  startedAt: number;
+  endedAt: number | null;
+  status: string;
+  exercises: SessionExercise[];
+}
+
+const DEFAULT_RANGE = { repMin: 8, repMax: 12, stepKg: 2.5 };
+const SHORT_MINUTES = 30;
+
+const marks = (n: number) => Array(n).fill('?').join(', ');
+
+/** For each exercise, the working sets of the most recent finished session that has it. Exercises never done are absent. */
+export async function loadLastSets(db: Db, exerciseIds: string[]): Promise<Record<string, SetResult[]>> {
+  if (exerciseIds.length === 0) return {};
+  const rows = await db.all<{ exercise_id: string; session_id: string; weight_kg: number; reps: number }>(
+    `SELECT s.exercise_id, s.session_id, s.weight_kg, s.reps
+       FROM sets s JOIN sessions x ON x.id = s.session_id
+      WHERE s.deleted = 0 AND x.deleted = 0 AND x.status = 'done' AND s.done_at IS NOT NULL AND s.is_warmup = 0
+        AND s.exercise_id IN (${marks(exerciseIds.length)})
+      ORDER BY x.started_at DESC, s.session_id, s.set_index`,
+    exerciseIds,
+  );
+  const out: Record<string, SetResult[]> = {};
+  const session: Record<string, string> = {};
+  for (const r of rows) {
+    session[r.exercise_id] ??= r.session_id;
+    if (session[r.exercise_id] === r.session_id) (out[r.exercise_id] ??= []).push({ weightKg: r.weight_kg, reps: r.reps });
+  }
+  return out;
+}
+
+export async function activeSession(db: Db): Promise<{ id: string; date: string; name: string; programDayId: string | null } | null> {
+  const [s] = await db.all<{ id: string; date: string; name: string; program_day_id: string | null }>(
+    "SELECT id, date, name, program_day_id FROM sessions WHERE deleted = 0 AND status = 'active' ORDER BY started_at DESC LIMIT 1",
+  );
+  return s ? { id: s.id, date: s.date, name: s.name, programDayId: s.program_day_id } : null;
+}
+
+/**
+ * Starts today's session: one planned set per target set, prefilled from last time. If a workout is already running
+ * for that date it is resumed instead; one left running from an earlier day is closed first.
+ */
+export async function startWorkout(db: Db, store: Store, { dayId, date, short, now }: { dayId: string; date: string; short: boolean; now: number }): Promise<string> {
+  const [day] = await db.all<{ id: string; name: string }>('SELECT id, name FROM program_days WHERE id = ? AND deleted = 0', [dayId]);
+  if (!day) throw new Error(`program day ${dayId} not found`);
+
+  const running = await activeSession(db);
+  if (running) {
+    if (running.date === date) return running.id;
+    await finishWorkout(db, store, running.id, now);
+  }
+
+  const rows = await db.all<{ exercise_id: string; target_sets: number; rep_min: number; rep_max: number; step_kg: number }>(
+    'SELECT exercise_id, target_sets, rep_min, rep_max, step_kg FROM program_day_exercises WHERE program_day_id = ? AND deleted = 0 ORDER BY position',
+    [dayId],
+  );
+  const planned = rows.map((r) => ({ exerciseId: r.exercise_id, sets: r.target_sets, repMin: r.rep_min, repMax: r.rep_max, stepKg: r.step_kg }));
+  const chosen = short ? trimExercises(planned, SHORT_MINUTES) : planned;
+  const last = await loadLastSets(db, chosen.map((e) => e.exerciseId));
+
+  return store.batch(async (tx) => {
+    const sessionId = await tx.insert('sessions', { date, program_day_id: dayId, name: day.name, started_at: now, status: 'active' });
+    for (const [position, e] of chosen.entries()) {
+      const s = suggestNext(last[e.exerciseId] ?? null, e, e.stepKg);
+      for (let i = 0; i < e.sets; i++) {
+        await tx.insert('sets', { session_id: sessionId, exercise_id: e.exerciseId, position, set_index: i, weight_kg: s.weightKg, reps: s.reps });
+      }
+    }
+    return sessionId;
+  });
+}
+
+export async function loadSession(db: Db, sessionId: string): Promise<SessionData> {
+  const [s] = await db.all<{ id: string; date: string; name: string; program_day_id: string | null; started_at: number; ended_at: number | null; status: string }>(
+    'SELECT id, date, name, program_day_id, started_at, ended_at, status FROM sessions WHERE id = ? AND deleted = 0',
+    [sessionId],
+  );
+  if (!s) throw new Error(`session ${sessionId} not found`);
+  const sets = await db.all<{ id: string; exercise_id: string; position: number; set_index: number; weight_kg: number; reps: number; done_at: number | null }>(
+    'SELECT id, exercise_id, position, set_index, weight_kg, reps, done_at FROM sets WHERE session_id = ? AND deleted = 0 ORDER BY position, set_index',
+    [sessionId],
+  );
+  const ids = [...new Set(sets.map((x) => x.exercise_id))];
+  const names = ids.length ? await db.all<{ id: string; name: string }>(`SELECT id, name FROM exercises WHERE id IN (${marks(ids.length)})`, ids) : [];
+  const targets = s.program_day_id
+    ? await db.all<{ exercise_id: string; rep_min: number; rep_max: number; step_kg: number }>('SELECT exercise_id, rep_min, rep_max, step_kg FROM program_day_exercises WHERE program_day_id = ? AND deleted = 0', [s.program_day_id])
+    : [];
+  const last = await loadLastSets(db, ids);
+
+  const exercises: SessionExercise[] = [];
+  for (const x of sets) {
+    let e = exercises.find((y) => y.position === x.position);
+    if (!e) {
+      const t = targets.find((r) => r.exercise_id === x.exercise_id);
+      const range = t ? { repMin: t.rep_min, repMax: t.rep_max, stepKg: t.step_kg } : DEFAULT_RANGE;
+      e = {
+        exerciseId: x.exercise_id,
+        name: names.find((n) => n.id === x.exercise_id)?.name ?? x.exercise_id,
+        position: x.position,
+        ...range,
+        suggestion: suggestNext(last[x.exercise_id] ?? null, range, range.stepKg),
+        last: last[x.exercise_id] ?? null,
+        sets: [],
+      };
+      exercises.push(e);
+    }
+    e.sets.push({ id: x.id, setIndex: x.set_index, weightKg: x.weight_kg, reps: x.reps, done: x.done_at !== null });
+  }
+  return { id: s.id, date: s.date, name: s.name, programDayId: s.program_day_id, startedAt: s.started_at, endedAt: s.ended_at, status: s.status, exercises };
+}
+
+/** Records a set as done. Calling it again corrects the numbers. */
+export async function logSet(store: Store, setId: string, { weightKg, reps }: { weightKg: number; reps: number }, now: number = Date.now()): Promise<void> {
+  if (!Number.isFinite(weightKg) || weightKg < 0 || weightKg > 1000) throw new Error('weight must be 0 to 1000 kg');
+  if (!Number.isInteger(reps) || reps < 0 || reps > 1000) throw new Error('reps must be a whole number from 0 to 1000');
+  await store.update('sets', setId, { weight_kg: weightKg, reps, done_at: now });
+}
+
+export async function finishWorkout(db: Db, store: Store, sessionId: string, now: number = Date.now()): Promise<void> {
+  const [s] = await db.all<{ status: string; started_at: number }>('SELECT status, started_at FROM sessions WHERE id = ? AND deleted = 0', [sessionId]);
+  if (!s) throw new Error(`session ${sessionId} not found`);
+  if (s.status === 'done') return;
+  await store.update('sessions', sessionId, { status: 'done', ended_at: Math.max(now, s.started_at) });
+}
+
+/** Throws the workout away (soft delete) so it never counts as history. */
+export async function discardWorkout(db: Db, store: Store, sessionId: string): Promise<void> {
+  const sets = await db.all<{ id: string }>('SELECT id FROM sets WHERE session_id = ? AND deleted = 0', [sessionId]);
+  await store.batch(async (tx) => {
+    for (const s of sets) await tx.remove('sets', s.id);
+    await tx.remove('sessions', sessionId);
+  });
+}
+
+export interface Rest {
+  /** When the rest ends, ms since epoch. The timer is this timestamp, so it stays right while the app is closed. */
+  endAt: number;
+  totalMs: number;
+}
+
+export async function getRest(db: Db): Promise<Rest | null> {
+  const [r] = await db.all<{ value: string }>("SELECT value FROM local_state WHERE key = 'rest'");
+  return r ? (JSON.parse(r.value) as Rest) : null;
+}
+
+export async function setRest(db: Db, rest: Rest | null): Promise<void> {
+  if (rest === null) await db.run("DELETE FROM local_state WHERE key = 'rest'");
+  else await db.run("INSERT INTO local_state (key, value) VALUES ('rest', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", [JSON.stringify(rest)]);
+}

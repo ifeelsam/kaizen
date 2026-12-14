@@ -1,0 +1,193 @@
+import { catalogVersion, exercises, foods } from '@fitness/data';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { migrate } from '../db/migrate';
+import { seedCatalog } from '../db/seed';
+import { createStore, type Store } from '../db/store';
+import { memoryDb } from '../db/testDb';
+import type { Db } from '../db/types';
+import { saveOnboarding, type Answers } from '../onboarding/save';
+import { activeSession, discardWorkout, finishWorkout, getRest, loadLastSets, loadSession, logSet, setRest, startWorkout } from './db';
+
+const DAY = 86_400_000;
+const T0 = Date.UTC(2026, 11, 14, 9, 0, 0); // Mon 14 Dec 2026, 09:00
+const MON = '2026-12-14', WED = '2026-12-16';
+
+const answers: Answers = {
+  sex: 'male', ageYears: 30, heightCm: 180, weightKg: 80, goal: 'maintain', goalWeightKg: null, paceKgPerWeek: 0,
+  activity: 'moderate', kcalTarget: 2700, proteinG: 130, experience: 'beginner', daysPerWeek: 3, minutesPerSession: 90,
+  equipment: 'gym', templateId: 'fullbody-3', weekdays: [0, 2, 4], startWeekday: 0, reminderTime: null,
+};
+
+let db: Db;
+let store: Store;
+let dayA: string;
+const all = <T>(sql: string, p: (string | number)[] = []) => db.all<T>(sql, p);
+
+beforeEach(async () => {
+  db = memoryDb();
+  await migrate(db);
+  await seedCatalog(db, { version: catalogVersion, exercises, foods });
+  store = createStore(db, { now: () => T0 });
+  await saveOnboarding(store, answers, MON, T0);
+  dayA = (await all<{ id: string }>("SELECT id FROM program_days WHERE name = 'Full body A'"))[0]!.id;
+});
+
+/** A finished earlier session with the given sets of one exercise. */
+async function history(exerciseId: string, sets: [number, number][], at = T0 - 7 * DAY, extra: Record<string, number | string> = {}) {
+  const s = await store.insert('sessions', { date: '2026-12-07', program_day_id: dayA, name: 'Full body A', started_at: at, ended_at: at + 3_000_000, status: 'done', ...extra });
+  for (const [i, [kg, reps]] of sets.entries()) await store.insert('sets', { session_id: s, exercise_id: exerciseId, position: 0, set_index: i, weight_kg: kg, reps, done_at: at + i });
+  return s;
+}
+
+describe('startWorkout', () => {
+  it('creates an active session with every planned set, in order', async () => {
+    const id = await startWorkout(db, store, { dayId: dayA, date: MON, short: false, now: T0 });
+    const s = await loadSession(db, id);
+    expect(s).toMatchObject({ date: MON, name: 'Full body A', programDayId: dayA, startedAt: T0, endedAt: null, status: 'active' });
+    expect(s.exercises.map((e) => e.exerciseId)).toEqual(['Barbell_Squat', 'Barbell_Bench_Press_-_Medium_Grip', 'Seated_Cable_Rows', 'Side_Lateral_Raise', 'Cable_Crunch']);
+    expect(s.exercises.map((e) => e.sets.length)).toEqual([3, 3, 3, 2, 2]);
+    expect(s.exercises[0]).toMatchObject({ name: 'Barbell Squat', repMin: 6, repMax: 10, stepKg: 5 });
+    expect(s.exercises.flatMap((e) => e.sets).every((x) => !x.done)).toBe(true);
+    expect(s.exercises[0]!.sets.map((x) => x.setIndex)).toEqual([0, 1, 2]);
+  });
+
+  it('prefills the first time at zero weight and the bottom of the rep range', async () => {
+    const s = await loadSession(db, await startWorkout(db, store, { dayId: dayA, date: MON, short: false, now: T0 }));
+    expect(s.exercises[0]!.sets[0]).toMatchObject({ weightKg: 0, reps: 6 });
+    expect(s.exercises[0]!.suggestion.kind).toBe('first');
+  });
+
+  it('prefills from last time using the progression rule: add the step when every set hit the top', async () => {
+    await history('Barbell_Squat', [[60, 10], [60, 10], [60, 10]]);
+    const s = await loadSession(db, await startWorkout(db, store, { dayId: dayA, date: MON, short: false, now: T0 }));
+    expect(s.exercises[0]!.sets.map((x) => [x.weightKg, x.reps])).toEqual([[65, 6], [65, 6], [65, 6]]);
+    expect(s.exercises[0]!.suggestion.kind).toBe('up');
+  });
+
+  it('keeps the weight and adds a rep when the top was missed', async () => {
+    await history('Barbell_Squat', [[60, 8], [60, 7], [60, 6]]);
+    const s = await loadSession(db, await startWorkout(db, store, { dayId: dayA, date: MON, short: false, now: T0 }));
+    expect(s.exercises[0]!.sets[0]).toMatchObject({ weightKg: 60, reps: 7 });
+  });
+
+  it('the short version fits 30 minutes', async () => {
+    const s = await loadSession(db, await startWorkout(db, store, { dayId: dayA, date: MON, short: true, now: T0 }));
+    expect(s.exercises.flatMap((e) => e.sets).length).toBeLessThanOrEqual(10);
+  });
+
+  it('resumes the running workout instead of starting a second one', async () => {
+    const a = await startWorkout(db, store, { dayId: dayA, date: MON, short: false, now: T0 });
+    const b = await startWorkout(db, store, { dayId: dayA, date: MON, short: false, now: T0 + 5000 });
+    expect(b).toBe(a);
+    expect((await all('SELECT 1 FROM sessions')).length).toBe(1);
+    expect((await all('SELECT 1 FROM sets')).length).toBe(13);
+  });
+
+  it('closes a workout left running from an earlier day before starting a new one', async () => {
+    const old = await startWorkout(db, store, { dayId: dayA, date: MON, short: false, now: T0 });
+    const fresh = await startWorkout(db, store, { dayId: dayA, date: WED, short: false, now: T0 + 2 * DAY });
+    expect(fresh).not.toBe(old);
+    expect((await loadSession(db, old)).status).toBe('done');
+    expect((await activeSession(db))!.id).toBe(fresh);
+  });
+
+  it('refuses a program day that does not exist', async () => {
+    await expect(startWorkout(db, store, { dayId: 'nope', date: MON, short: false, now: T0 })).rejects.toThrow(/program day/);
+  });
+});
+
+describe('logSet', () => {
+  it('records weight, reps and the time, and queues it for sync', async () => {
+    const id = await startWorkout(db, store, { dayId: dayA, date: MON, short: false, now: T0 });
+    const set = (await loadSession(db, id)).exercises[0]!.sets[0]!;
+    await logSet(store, set.id, { weightKg: 62.5, reps: 8 }, T0 + 60_000);
+    const after = (await loadSession(db, id)).exercises[0]!.sets[0]!;
+    expect(after).toMatchObject({ weightKg: 62.5, reps: 8, done: true });
+    expect((await all<{ done_at: number }>('SELECT done_at FROM sets WHERE id = ?', [set.id]))[0]!.done_at).toBe(T0 + 60_000);
+    expect((await all('SELECT 1 FROM outbox WHERE row_id = ?', [set.id])).length).toBe(1);
+  });
+
+  it('can correct a set that was already logged', async () => {
+    const id = await startWorkout(db, store, { dayId: dayA, date: MON, short: false, now: T0 });
+    const set = (await loadSession(db, id)).exercises[0]!.sets[0]!;
+    await logSet(store, set.id, { weightKg: 60, reps: 8 });
+    await logSet(store, set.id, { weightKg: 60, reps: 9 });
+    expect((await loadSession(db, id)).exercises[0]!.sets[0]).toMatchObject({ reps: 9, done: true });
+  });
+
+  it('rejects impossible values and unknown sets', async () => {
+    const id = await startWorkout(db, store, { dayId: dayA, date: MON, short: false, now: T0 });
+    const set = (await loadSession(db, id)).exercises[0]!.sets[0]!;
+    await expect(logSet(store, set.id, { weightKg: -1, reps: 5 })).rejects.toThrow(/weight/);
+    await expect(logSet(store, set.id, { weightKg: 50, reps: 1.5 })).rejects.toThrow(/reps/);
+    await expect(logSet(store, set.id, { weightKg: Number.NaN, reps: 5 })).rejects.toThrow(/weight/);
+    await expect(logSet(store, 'nope', { weightKg: 50, reps: 5 })).rejects.toThrow(/not found/);
+  });
+});
+
+describe('finishWorkout and discardWorkout', () => {
+  it('finishing ends the session and it stops being the active one', async () => {
+    const id = await startWorkout(db, store, { dayId: dayA, date: MON, short: false, now: T0 });
+    expect((await activeSession(db))!.id).toBe(id);
+    await finishWorkout(db, store, id, T0 + 47 * 60_000);
+    expect(await activeSession(db)).toBeNull();
+    expect(await loadSession(db, id)).toMatchObject({ status: 'done', endedAt: T0 + 47 * 60_000 });
+  });
+
+  it('finishing twice keeps the first end time', async () => {
+    const id = await startWorkout(db, store, { dayId: dayA, date: MON, short: false, now: T0 });
+    await finishWorkout(db, store, id, T0 + 1000);
+    await finishWorkout(db, store, id, T0 + 9000);
+    expect((await loadSession(db, id)).endedAt).toBe(T0 + 1000);
+  });
+
+  it('discarding soft-deletes the session and its sets, so it never counts as history', async () => {
+    const id = await startWorkout(db, store, { dayId: dayA, date: MON, short: false, now: T0 });
+    const set = (await loadSession(db, id)).exercises[0]!.sets[0]!;
+    await logSet(store, set.id, { weightKg: 60, reps: 8 });
+    await discardWorkout(db, store, id);
+    expect(await activeSession(db)).toBeNull();
+    expect((await all<{ deleted: number }>('SELECT deleted FROM sessions'))[0]!.deleted).toBe(1);
+    expect((await all('SELECT 1 FROM sets WHERE deleted = 0')).length).toBe(0);
+    expect(await loadLastSets(db, ['Barbell_Squat'])).toEqual({});
+  });
+});
+
+describe('loadLastSets', () => {
+  it('uses the most recent finished session that has the exercise', async () => {
+    await history('Barbell_Squat', [[50, 10]], T0 - 14 * DAY);
+    await history('Barbell_Squat', [[60, 9], [60, 8]], T0 - 7 * DAY);
+    expect(await loadLastSets(db, ['Barbell_Squat'])).toEqual({ Barbell_Squat: [{ weightKg: 60, reps: 9 }, { weightKg: 60, reps: 8 }] });
+  });
+
+  it('ignores warm-ups, sets never done, deleted sets, running sessions and other exercises', async () => {
+    const s = await history('Barbell_Squat', [[60, 9]]);
+    await store.insert('sets', { session_id: s, exercise_id: 'Barbell_Squat', position: 0, set_index: 1, weight_kg: 20, reps: 10, is_warmup: 1, done_at: T0 });
+    await store.insert('sets', { session_id: s, exercise_id: 'Barbell_Squat', position: 0, set_index: 2, weight_kg: 70, reps: 5, done_at: null });
+    const gone = await store.insert('sets', { session_id: s, exercise_id: 'Barbell_Squat', position: 0, set_index: 3, weight_kg: 99, reps: 1, done_at: T0 });
+    await store.remove('sets', gone);
+    await history('Barbell_Squat', [[100, 1]], T0 - DAY, { status: 'active' });
+    expect(await loadLastSets(db, ['Barbell_Squat', 'Seated_Cable_Rows'])).toEqual({ Barbell_Squat: [{ weightKg: 60, reps: 9 }] });
+  });
+
+  it('is empty for no exercise ids', async () => {
+    expect(await loadLastSets(db, [])).toEqual({});
+  });
+});
+
+describe('rest timer state', () => {
+  it('is saved, read back and cleared', async () => {
+    expect(await getRest(db)).toBeNull();
+    await setRest(db, { endAt: T0 + 90_000, totalMs: 90_000 });
+    expect(await getRest(db)).toEqual({ endAt: T0 + 90_000, totalMs: 90_000 });
+    await setRest(db, { endAt: T0 + 105_000, totalMs: 105_000 }); // replaced, not duplicated
+    expect(await getRest(db)).toEqual({ endAt: T0 + 105_000, totalMs: 105_000 });
+    await setRest(db, null);
+    expect(await getRest(db)).toBeNull();
+  });
+
+  it('never reaches the sync outbox', async () => {
+    await setRest(db, { endAt: 1, totalMs: 1 });
+    expect((await all("SELECT 1 FROM outbox WHERE table_name = 'local_state'")).length).toBe(0);
+  });
+});
