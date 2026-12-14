@@ -127,3 +127,44 @@ describe('every synced table accepts a write', () => {
     expect((await outbox()).length).toBe(11);
   });
 });
+
+describe('batch', () => {
+  it('runs several writes as one unit and returns what the callback returns', async () => {
+    const ids = await store.batch(async (tx) => {
+      const prog = await tx.insert('programs', { name: 'P', started_on: '2026-12-14' });
+      const day = await tx.insert('program_days', { program_id: prog, position: 0, name: 'Day 1' });
+      return { prog, day };
+    });
+    expect(await row('programs', ids.prog)).toBeDefined();
+    expect(await row('program_days', ids.day)).toMatchObject({ program_id: ids.prog });
+    expect((await outbox()).length).toBe(2);
+  });
+
+  it('leaves nothing behind, rows or outbox, if a later write fails', async () => {
+    await expect(
+      store.batch(async (tx) => {
+        await tx.insert('programs', { name: 'P', started_on: '2026-12-14' });
+        await tx.insert('weigh_ins', { measured_at: now, weight_kg: 80 });
+        await tx.insert('program_days', { program_id: 'no-such-program', position: 0, name: 'Day 1' }); // foreign key fails
+      }),
+    ).rejects.toThrow();
+    expect(await db.all('SELECT 1 FROM programs')).toEqual([]);
+    expect(await db.all('SELECT 1 FROM weigh_ins')).toEqual([]);
+    expect(await outbox()).toEqual([]);
+  });
+
+  it('supports update and remove inside the batch', async () => {
+    const id = await store.insert('weigh_ins', { measured_at: now, weight_kg: 80 });
+    await store.batch(async (tx) => {
+      await tx.update('weigh_ins', id, { weight_kg: 79 });
+      await tx.remove('weigh_ins', id);
+    });
+    expect(await row('weigh_ins', id)).toMatchObject({ weight_kg: 79, deleted: 1 });
+  });
+
+  it('a failed batch does not poison the next write', async () => {
+    await expect(store.batch(async (tx) => { await tx.insert('weigh_ins', { measured_at: now, weight_kg: 80 }); throw new Error('boom'); })).rejects.toThrow('boom');
+    await store.insert('weigh_ins', { measured_at: now, weight_kg: 81 });
+    expect((await outbox()).length).toBe(1);
+  });
+});

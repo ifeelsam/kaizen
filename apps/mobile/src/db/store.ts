@@ -5,12 +5,17 @@ import type { Db, Value } from './types';
 type Row = Record<string, Value>;
 const RESERVED = ['id', 'updated_at', 'deleted', 'seq'];
 
-export interface Store {
+export interface Tx {
   /** Inserts a row with a new UUIDv7, queues it in the outbox, returns the id. */
   insert(table: string, values: Row): Promise<string>;
   update(table: string, id: string, patch: Row): Promise<void>;
   /** Soft delete. There is no hard delete: the tombstone has to reach the server. */
   remove(table: string, id: string): Promise<void>;
+}
+
+export interface Store extends Tx {
+  /** Runs several writes as one transaction: all of them land, with their outbox entries, or none do. */
+  batch<T>(fn: (tx: Tx) => Promise<T>): Promise<T>;
 }
 
 // Every write goes through here so it is also recorded in the outbox, in the same transaction.
@@ -52,14 +57,14 @@ export function createStore(db: Db, opts: { now?: () => number; newId?: (ms: num
     await queue(table, id, at);
   }
 
-  return {
+  const ops = (wrap: <T>(fn: () => Promise<T>) => Promise<T>): Tx => ({
     async insert(table, values) {
       await check(table, values, false);
       const at = now();
       const id = newId(at);
       const all: Row = { ...values, id, updated_at: at, deleted: 0, seq: null };
       const keys = Object.keys(all);
-      await db.transaction(async () => {
+      await wrap(async () => {
         await db.run(`INSERT INTO ${table} (${keys.join(', ')}) VALUES (${keys.map(() => '?').join(', ')})`, keys.map((k) => all[k]!));
         await queue(table, id, at);
       });
@@ -69,17 +74,23 @@ export function createStore(db: Db, opts: { now?: () => number; newId?: (ms: num
     async update(table, id, patch) {
       if (Object.keys(patch).length === 0) throw new Error('empty patch');
       await check(table, patch, false);
-      await db.transaction(() => touch(table, id, patch));
+      await wrap(() => touch(table, id, patch));
     },
 
     async remove(table, id) {
       await cols(table);
-      await db.transaction(async () => {
+      await wrap(async () => {
         const [row] = await db.all<{ deleted: number }>(`SELECT deleted FROM ${table} WHERE id = ?`, [id]);
         if (!row) throw new Error(`${table} ${id} not found`);
         if (row.deleted) return; // already a tombstone; nothing new to push
         await touch(table, id, { deleted: 1 });
       });
     },
+  });
+
+  const inTx = ops((fn) => fn());
+  return {
+    ...ops((fn) => db.transaction(fn)),
+    batch: (fn) => db.transaction(() => fn(inTx)),
   };
 }
