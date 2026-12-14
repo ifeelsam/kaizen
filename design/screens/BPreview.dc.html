@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>B, workout preview</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#000}
+a{color:#F5F5F7;text-decoration:none}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes riseB{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.7)}60%{opacity:1;transform:scale(1.07)}100%{opacity:1;transform:scale(1)}}
+@keyframes popB{0%{opacity:0;transform:scale(.7)}60%{opacity:1;transform:scale(1.07)}100%{opacity:1;transform:scale(1)}}
+@keyframes bump{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes bumpB{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes draw{from{stroke-dasharray:0 1000}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes growY{from{transform:scaleY(0)}}
+@keyframes fadeA{from{opacity:0;transform:translateY(10px)}}
+@keyframes fadeB{from{opacity:0;transform:translateY(10px)}}
+@keyframes sheet{from{transform:translateY(100%)}}
+@keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(245,245,247,.45)}50%{box-shadow:0 0 0 7px rgba(245,245,247,0)}}
+.r{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.pop{animation:pop .55s cubic-bezier(.2,.8,.2,1) both}
+.draw{animation:draw 1.3s cubic-bezier(.3,.7,.2,1) both}
+.grow{transform-origin:left center;animation:grow 1s cubic-bezier(.3,.7,.2,1) both}
+.sheet{animation:sheet .55s cubic-bezier(.2,.8,.2,1) both}
+.pulse{animation:pulse 2s ease-in-out infinite}
+button,a{transition:transform .16s ease,background-color .25s ease,border-color .25s ease,color .25s ease,box-shadow .25s ease}
+button:active,a:active{transform:scale(.96)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="width:390px;height:1100px;position:relative;overflow:hidden;background:#000;color:#F5F5F7;font-family:'Plus Jakarta Sans',system-ui,sans-serif;box-sizing:border-box">
+<div style="padding:52px 20px 130px;display:flex;flex-direction:column;gap:18px">
+
+<div class="r"  style="display:flex;justify-content:space-between;align-items:center">
+<a href="BTrain.dc.html" aria-label="Back to Train" style="width:44px;height:44px;border-radius:50%;background:#1C1C1E;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a>
+<a href="BPreview.dc.html" style="height:44px;padding:0 16px;border-radius:22px;background:#1C1C1E;display:flex;align-items:center;font-size:14px;font-weight:700">Edit</a>
+</div>
+
+<header class="r" style="animation-delay:0.06s">
+<div style="font-size:12px;font-weight:700;letter-spacing:0.08em;color:#FF5C8A">TODAY · WED</div>
+<h1 style="margin:4px 0 0;font-size:40px;font-weight:800;letter-spacing:-0.03em;line-height:1.05">Pull</h1>
+<div style="margin-top:4px;font-size:15px;color:#8E8E93">6 exercises · 17 sets · about 45 min</div>
+</header>
+
+<section class="r"  style="animation-delay:0.12s;border-radius:24px;background:#1C1C1E;padding:16px 18px">
+<div style="font-size:14px;font-weight:700">Where the work goes</div>
+<div style="margin-top:12px;display:flex;flex-direction:column;gap:10px">
+<div style="display:grid;grid-template-columns:88px minmax(0, 1fr) 40px;align-items:center;gap:10px;font-size:13px"><span style="font-weight:600">Back</span><span style="height:8px;border-radius:4px;background:#3D1520;overflow:hidden"><span class="grow" style="animation-delay:0.30s;display:block;height:100%;width:100%;background:#FF5C8A;border-radius:4px"></span></span><span style="text-align:right;color:#AEAEB2">53%</span></div>
+<div style="display:grid;grid-template-columns:88px minmax(0, 1fr) 40px;align-items:center;gap:10px;font-size:13px"><span style="font-weight:600">Biceps</span><span style="height:8px;border-radius:4px;background:#3D1520;overflow:hidden"><span class="grow" style="animation-delay:0.38s;display:block;height:100%;width:55%;background:#FF5C8A;border-radius:4px"></span></span><span style="text-align:right;color:#AEAEB2">29%</span></div>
+<div style="display:grid;grid-template-columns:88px minmax(0, 1fr) 40px;align-items:center;gap:10px;font-size:13px"><span style="font-weight:600">Rear delts</span><span style="height:8px;border-radius:4px;background:#3D1520;overflow:hidden"><span class="grow" style="animation-delay:0.46s;display:block;height:100%;width:34%;background:#FF5C8A;border-radius:4px"></span></span><span style="text-align:right;color:#AEAEB2">18%</span></div>
+</div>
+</section>
+
+<section class="r" style="animation-delay:0.20s">
+<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px"><h2 style="margin:0;font-size:19px;font-weight:700">Exercises</h2><span style="font-size:13px;color:#8E8E93">Hold to reorder</span></div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<sc-for list="{{ex}}" as="x" hint-placeholder-count="6">
+<a href="BExercise.dc.html" class="r" style="animation-delay:{{x.delay}};display:flex;align-items:center;gap:12px;padding:14px 12px 14px 14px;border-radius:20px;background:#1C1C1E">
+<span style="width:30px;height:30px;border-radius:50%;background:#2C2C2E;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex-shrink:0">{{x.num}}</span>
+<span style="flex:1;min-width:0">
+<span style="display:block;font-size:16px;font-weight:700">{{x.n}}</span>
+<span style="display:block;margin-top:2px;font-size:13px;color:#8E8E93">{{x.sub}}</span>
+<sc-if value="{{x.up}}" hint-placeholder-val="{{false}}"><span style="margin-top:8px;display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:12px;background:#1E2410;color:#D7FF3F;font-size:12px;font-weight:700"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>{{x.tip}}</span></sc-if>
+<sc-if value="{{x.down}}" hint-placeholder-val="{{false}}"><span style="margin-top:8px;display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:12px;background:#2C2C2E;color:#F5F5F7;font-size:12px;font-weight:700"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>{{x.tip}}</span></sc-if>
+</span>
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#48484A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+</a>
+</sc-for>
+<a href="BPreview.dc.html" class="r"  style="animation-delay:0.65s;height:52px;border-radius:20px;border:1.5px dashed #3A3A3C;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:700;color:#AEAEB2">+ Add exercise</a>
+</div>
+</section>
+</div>
+
+<div class="sheet"  style="animation-delay:0.25s;position:absolute;left:0;right:0;bottom:0;padding:14px 20px 28px;background:#0A0A0B;border-top:1px solid #1C1C1E;display:grid;grid-template-columns:minmax(0, 1fr) minmax(0, 1.4fr);gap:10px">
+<a href="BPreview.dc.html" style="height:54px;border-radius:27px;background:#2C2C2E;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700">Warm-up · 5 min</a>
+<a href="BWorkout.dc.html" style="height:54px;border-radius:27px;background:#F5F5F7;color:#000;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:800"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5l13 7.5-13 7.5z"/></svg>Start workout</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ex = [
+      ['Lat pulldown', '3 × 8–12 · last 35 kg × 9', 'up', 'Add weight: 15 reps at 30 kg'],
+      ['Lat-focused cable row', '4 × 10–15 · last 25 kg × 6, 11', 'down', 'Go lighter: set 1 was 6 reps'],
+      ['Reverse pec deck', '3 × 10–15 · last 35 kg × 13', '', ''],
+      ['Machine preacher curl', '3 × 8–12 · last 25 kg × 10', '', ''],
+      ['Hammer curl', '2 × 8–12 · first time', '', ''],
+      ['Standing face pull', '2 × 10–15 · first time', '', '']
+    ];
+    return { ex: ex.map((x, i) => ({ delay: (0.26 + i * 0.06).toFixed(2) + 's', num: i + 1, n: x[0], sub: x[1], up: x[2] === 'up', down: x[2] === 'down', tip: x[3] })) };
+  }
+}
+</script>
+</body>
+</html>

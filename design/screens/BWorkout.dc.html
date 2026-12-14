@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>B, live workout</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#000}
+a{color:#F5F5F7;text-decoration:none}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes riseB{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.7)}60%{opacity:1;transform:scale(1.07)}100%{opacity:1;transform:scale(1)}}
+@keyframes popB{0%{opacity:0;transform:scale(.7)}60%{opacity:1;transform:scale(1.07)}100%{opacity:1;transform:scale(1)}}
+@keyframes bump{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes bumpB{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes draw{from{stroke-dasharray:0 1000}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes growY{from{transform:scaleY(0)}}
+@keyframes fadeA{from{opacity:0;transform:translateY(10px)}}
+@keyframes fadeB{from{opacity:0;transform:translateY(10px)}}
+@keyframes sheet{from{transform:translateY(100%)}}
+@keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(245,245,247,.45)}50%{box-shadow:0 0 0 7px rgba(245,245,247,0)}}
+.r{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.pop{animation:pop .55s cubic-bezier(.2,.8,.2,1) both}
+.draw{animation:draw 1.3s cubic-bezier(.3,.7,.2,1) both}
+.grow{transform-origin:left center;animation:grow 1s cubic-bezier(.3,.7,.2,1) both}
+.sheet{animation:sheet .55s cubic-bezier(.2,.8,.2,1) both}
+.pulse{animation:pulse 2s ease-in-out infinite}
+button,a{transition:transform .16s ease,background-color .25s ease,border-color .25s ease,color .25s ease,box-shadow .25s ease}
+button:active,a:active{transform:scale(.96)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#000;color:#F5F5F7;font-family:'Plus Jakarta Sans',system-ui,sans-serif;box-sizing:border-box">
+<div style="padding:52px 20px 0">
+
+<div class="r"  style="display:grid;grid-template-columns:44px minmax(0, 1fr) auto;align-items:center;gap:10px">
+<a href="BTrain.dc.html" aria-label="Minimize workout" style="width:44px;height:44px;border-radius:50%;background:#1C1C1E;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></a>
+<div style="text-align:center"><div style="font-size:16px;font-weight:800">Pull</div><div style="font-size:13px;color:#8E8E93;font-variant-numeric:tabular-nums">{{elapsed}}</div></div>
+<a href="BDone.dc.html" style="height:40px;padding:0 16px;border-radius:20px;border:1px solid #3A3A3C;display:flex;align-items:center;font-size:14px;font-weight:700">Finish</a>
+</div>
+
+<div aria-hidden="true" class="r" style="animation-delay:.05s;margin-top:18px;display:grid;grid-template-columns:repeat(6, minmax(0, 1fr));gap:5px"><span class="grow" style="animation-delay:.3s;height:4px;border-radius:2px;background:#FF5C8A"></span><span style="height:4px;border-radius:2px;background:#2C2C2E"></span><span style="height:4px;border-radius:2px;background:#2C2C2E"></span><span style="height:4px;border-radius:2px;background:#2C2C2E"></span><span style="height:4px;border-radius:2px;background:#2C2C2E"></span><span style="height:4px;border-radius:2px;background:#2C2C2E"></span></div>
+
+<h1 class="r"  style="animation-delay:0.10s;margin:20px 0 0;font-size:30px;font-weight:800;letter-spacing:-0.02em"><a href="BExercise.dc.html">Lat pulldown</a></h1>
+<div class="r"  style="animation-delay:0.14s;margin-top:4px;font-size:15px;color:#8E8E93">Set {{setNum}} of 3 · 8–12 reps</div>
+<div class="pop"  style="animation-delay:0.18s;margin-top:10px;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:14px;background:#1E2410;color:#D7FF3F;font-size:13px;font-weight:700"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Up from 30 kg: you hit 15 reps</div>
+
+<div class="r"  style="animation-delay:0.22s;margin-top:18px;display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:10px">
+<div style="border-radius:24px;background:#1C1C1E;padding:14px 10px 10px;text-align:center">
+<div style="font-size:12px;font-weight:700;color:#8E8E93;letter-spacing:0.06em">WEIGHT</div>
+<div style="font-size:52px;font-weight:800;letter-spacing:-0.04em;line-height:1.1;animation:{{kgAnim}}">{{kg}}<span style="font-size:16px;color:#8E8E93"> kg</span></div>
+<div style="margin-top:6px;display:flex;justify-content:space-between"><button aria-label="Less weight" onClick="{{kgDown}}" style="width:52px;height:44px;border-radius:22px;border:0;background:#2C2C2E;color:#F5F5F7;font-size:22px;cursor:pointer">−</button><button aria-label="More weight" onClick="{{kgUp}}" style="width:52px;height:44px;border-radius:22px;border:0;background:#2C2C2E;color:#F5F5F7;font-size:22px;cursor:pointer">+</button></div>
+</div>
+<div style="border-radius:24px;background:#1C1C1E;padding:14px 10px 10px;text-align:center">
+<div style="font-size:12px;font-weight:700;color:#8E8E93;letter-spacing:0.06em">REPS</div>
+<div style="font-size:52px;font-weight:800;letter-spacing:-0.04em;line-height:1.1;animation:{{repsAnim}}">{{reps}}</div>
+<div style="margin-top:6px;display:flex;justify-content:space-between"><button aria-label="Fewer reps" onClick="{{repsDown}}" style="width:52px;height:44px;border-radius:22px;border:0;background:#2C2C2E;color:#F5F5F7;font-size:22px;cursor:pointer">−</button><button aria-label="More reps" onClick="{{repsUp}}" style="width:52px;height:44px;border-radius:22px;border:0;background:#2C2C2E;color:#F5F5F7;font-size:22px;cursor:pointer">+</button></div>
+</div>
+</div>
+
+<button onClick="{{logSet}}" class="r"  style="animation-delay:0.28s;margin-top:12px;width:100%;height:58px;border-radius:29px;border:0;background:#F5F5F7;color:#000;font-family:'Plus Jakarta Sans',sans-serif;font-size:17px;font-weight:800;cursor:pointer">{{doneLabel}}</button>
+
+<div class="r"  style="animation-delay:0.32s;margin-top:14px;display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:8px">
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="3">
+<div style="animation:{{c.anim}};height:52px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:background-color .3s,border-color .3s,color .3s;background:{{c.bg}};border:{{c.border}};color:{{c.color}}"><span style="font-size:11px;font-weight:700;opacity:0.8">SET {{c.num}}</span><span style="font-size:14px;font-weight:800">{{c.text}}</span></div>
+</sc-for>
+</div>
+
+<div class="r"  style="animation-delay:0.36s;margin-top:14px;display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:18px;background:#111112;border:1px solid #1F1F21">
+<span style="font-size:12px;font-weight:700;color:#8E8E93">NEXT</span>
+<span style="flex:1;font-size:15px;font-weight:700">Lat-focused cable row</span>
+<span style="font-size:13px;color:#8E8E93">4 × 10–15</span>
+</div>
+</div>
+
+<div class="sheet"  style="animation-delay:0.20s;position:absolute;left:0;right:0;bottom:0;padding:16px 20px 28px;background:#141416;border-radius:30px 30px 0 0;border-top:1px solid #2C2C2E">
+<div style="display:flex;align-items:center;justify-content:space-between">
+<div><div style="font-size:12px;font-weight:700;color:#8E8E93;letter-spacing:0.08em">WORKOUT TIME</div><div style="font-size:26px;font-weight:800;letter-spacing:-0.02em;font-variant-numeric:tabular-nums;line-height:1.15">{{elapsed}}</div></div>
+<div style="text-align:right"><div style="font-size:12px;font-weight:700;color:#8E8E93;letter-spacing:0.08em">SETS DONE</div><div style="font-size:26px;font-weight:800;letter-spacing:-0.02em;line-height:1.15">{{setsDone}}<span style="font-size:15px;color:#8E8E93"> / 17</span></div></div>
+</div>
+<div style="height:1px;background:#2C2C2E;margin:14px 0"></div>
+<div role="timer" aria-label="{{restAria}}" style="display:flex;align-items:center;gap:14px">
+<div style="position:relative;width:76px;height:76px;flex-shrink:0">
+<svg aria-hidden="true" width="76" height="76" viewBox="0 0 80 80"><g fill="none" stroke-width="7" stroke-linecap="round" transform="rotate(-90 40 40)"><circle cx="40" cy="40" r="34" stroke="#3D1520"/><circle cx="40" cy="40" r="34" stroke="#FF5C8A" stroke-dasharray="{{restDash}} 213.6" style="transition:stroke-dasharray .95s linear"/></g></svg>
+<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;animation:{{restAnim}}">{{restText}}</div>
+</div>
+<div style="flex:1;min-width:0">
+<div style="font-size:15px;font-weight:700">{{restTitle}}</div>
+<div style="margin-top:2px;font-size:13px;color:#8E8E93">{{restSub}}</div>
+<div style="margin-top:8px;display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:6px">
+<button onClick="{{less}}" aria-label="15 seconds less rest" style="height:44px;border-radius:22px;border:0;background:#2C2C2E;color:#F5F5F7;font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:700;cursor:pointer">−15 s</button>
+<button onClick="{{more}}" aria-label="15 seconds more rest" style="height:44px;border-radius:22px;border:0;background:#2C2C2E;color:#F5F5F7;font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:700;cursor:pointer">+15 s</button>
+<button onClick="{{restAction}}" style="height:44px;border-radius:22px;border:0;background:#FF5C8A;color:#000;font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:800;cursor:pointer">{{restActionLabel}}</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const now = Date.now();
+    this.state = { kN: 0, rN: 0, lN: 0, aN: 0, start: now - 760000, now: now, restEnd: 0, restLen: 90000, cur: 1, kg: 35, reps: 10,
+      log: [{ kg: 35, reps: 10 }, null, null], plan: [{ kg: 35, reps: 10 }, { kg: 35, reps: 10 }, { kg: 35, reps: 9 }] };
+  }
+  componentDidMount() { this.tick = setInterval(() => this.setState({ now: Date.now() }), 1000); }
+  componentWillUnmount() { clearInterval(this.tick); }
+  mmss(ms) { const t = Math.max(0, Math.round(ms / 1000)); const m = Math.floor(t / 60), s = t % 60; return m + ':' + (s < 10 ? '0' : '') + s; }
+  renderVals() {
+    const st = this.state;
+    const finished = st.cur > 2;
+    const chips = st.plan.map((p, i) => {
+      const done = !!st.log[i], now = i === st.cur;
+      return {
+        num: i + 1,
+        text: done ? st.log[i].kg + '×' + st.log[i].reps : now ? 'now' : p.kg + '×' + p.reps,
+        bg: done ? '#D7FF3F' : 'transparent', color: done ? '#000' : now ? '#F5F5F7' : '#8E8E93',
+        border: done ? '0' : now ? '2px solid #F5F5F7' : '1px solid #2C2C2E',
+        anim: (st.lN > 0 && i === st.cur - 1) ? ((st.lN % 2 ? 'popB' : 'pop') + ' .5s cubic-bezier(.2,.8,.2,1) both') : 'none'
+      };
+    });
+    const left = st.restEnd - st.now;
+    const resting = left > 0;
+    const nextPlan = st.plan[Math.min(st.cur, 2)];
+    return {
+      elapsed: this.mmss(st.now - st.start), setNum: Math.min(st.cur + 1, 3), kg: st.kg, reps: st.reps, chips: chips,
+      doneLabel: finished ? 'All sets done' : 'Done · set ' + (st.cur + 1),
+      kgAnim: st.kN ? ((st.kN % 2 ? 'bump' : 'bumpB') + ' .28s ease') : 'none', repsAnim: st.rN ? ((st.rN % 2 ? 'bump' : 'bumpB') + ' .28s ease') : 'none',
+      restAnim: st.aN ? ((st.aN % 2 ? 'bump' : 'bumpB') + ' .3s ease') : 'none',
+      kgUp: () => this.setState({ kg: st.kg + 2.5, kN: st.kN + 1 }), kgDown: () => this.setState({ kg: Math.max(0, st.kg - 2.5), kN: st.kN + 1 }),
+      repsUp: () => this.setState({ reps: st.reps + 1, rN: st.rN + 1 }), repsDown: () => this.setState({ reps: Math.max(0, st.reps - 1), rN: st.rN + 1 }),
+      logSet: () => {
+        if (finished) return;
+        const log = st.log.slice(); log[st.cur] = { kg: st.kg, reps: st.reps };
+        const cur = st.cur + 1;
+        const nxt = st.plan[Math.min(cur, 2)];
+        this.setState({ lN: st.lN + 1, aN: st.aN + 1, log: log, cur: cur, kg: nxt.kg, reps: nxt.reps, restEnd: cur <= 2 ? Date.now() + st.restLen : 0, restDur: st.restLen, now: Date.now() });
+      },
+      setsDone: st.log.filter((x) => !!x).length,
+      restText: resting ? this.mmss(left) : this.mmss(st.restLen),
+      restDash: (213.6 * (resting ? Math.max(0, Math.min(1, left / (st.restDur || st.restLen))) : 1)).toFixed(1),
+      restTitle: resting ? 'Resting' : 'Rest timer',
+      restSub: resting ? 'Then ' + nextPlan.kg + ' kg × ' + nextPlan.reps : 'Starts when you log a set',
+      restAria: resting ? 'Rest, ' + this.mmss(left) + ' left' : 'Rest timer set to ' + this.mmss(st.restLen),
+      restActionLabel: resting ? 'Skip' : 'Start',
+      restAction: () => this.setState(resting ? { restEnd: 0 } : { restEnd: Date.now() + st.restLen, restDur: st.restLen, now: Date.now() }),
+      less: () => this.setState(Object.assign({ aN: st.aN + 1 }, resting ? { restEnd: st.restEnd - 15000 } : { restLen: Math.max(15000, st.restLen - 15000) })),
+      more: () => this.setState(Object.assign({ aN: st.aN + 1 }, resting ? { restEnd: st.restEnd + 15000, restDur: (st.restDur || st.restLen) + 15000 } : { restLen: st.restLen + 15000 }))
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>B, settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#000}
+a{color:#F5F5F7;text-decoration:none}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes riseB{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.7)}60%{opacity:1;transform:scale(1.07)}100%{opacity:1;transform:scale(1)}}
+@keyframes popB{0%{opacity:0;transform:scale(.7)}60%{opacity:1;transform:scale(1.07)}100%{opacity:1;transform:scale(1)}}
+@keyframes bump{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes bumpB{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes draw{from{stroke-dasharray:0 1000}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes growY{from{transform:scaleY(0)}}
+@keyframes fadeA{from{opacity:0;transform:translateY(10px)}}
+@keyframes fadeB{from{opacity:0;transform:translateY(10px)}}
+@keyframes sheet{from{transform:translateY(100%)}}
+@keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(245,245,247,.45)}50%{box-shadow:0 0 0 7px rgba(245,245,247,0)}}
+.r{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.pop{animation:pop .55s cubic-bezier(.2,.8,.2,1) both}
+.draw{animation:draw 1.3s cubic-bezier(.3,.7,.2,1) both}
+.grow{transform-origin:left center;animation:grow 1s cubic-bezier(.3,.7,.2,1) both}
+.sheet{animation:sheet .55s cubic-bezier(.2,.8,.2,1) both}
+.pulse{animation:pulse 2s ease-in-out infinite}
+button,a{transition:transform .16s ease,background-color .25s ease,border-color .25s ease,color .25s ease,box-shadow .25s ease}
+button:active,a:active{transform:scale(.96)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="width:390px;height:1400px;position:relative;overflow:hidden;background:#000;color:#F5F5F7;font-family:'Plus Jakarta Sans',system-ui,sans-serif;box-sizing:border-box">
+<div style="padding:52px 20px 40px;display:flex;flex-direction:column;gap:22px">
+
+<div class="r"  style="display:flex;align-items:center;gap:12px">
+<a href="DirB.dc.html" aria-label="Back" style="width:44px;height:44px;border-radius:50%;background:#1C1C1E;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a>
+<h1 style="margin:0;font-size:30px;font-weight:800;letter-spacing:-0.02em">Settings</h1>
+</div>
+
+<div class="r"  style="animation-delay:0.05s;display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:24px;background:#1C1C1E">
+<span style="width:52px;height:52px;border-radius:50%;background:#2C2C2E;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800">S</span>
+<div style="flex:1"><div style="font-size:17px;font-weight:800">Sam</div><div style="font-size:13px;color:#8E8E93">Signed in with Google</div></div>
+</div>
+
+<section class="r" style="animation-delay:0.10s">
+<h2 style="margin:0 0 8px 6px;font-size:13px;font-weight:700;color:#8E8E93">Goal and targets</h2>
+<div style="border-radius:22px;background:#1C1C1E;padding:0 16px">
+<sc-for list="{{targets}}" as="t" hint-placeholder-count="4">
+<a href="BSettings.dc.html" style="display:flex;align-items:center;gap:10px;min-height:54px;border-bottom:{{t.divider}}">
+<span style="width:10px;height:10px;border-radius:50%;background:{{t.color}};flex-shrink:0"></span>
+<span style="flex:1;font-size:15px;font-weight:600">{{t.label}}</span>
+<span style="font-size:14px;color:#8E8E93">{{t.value}}</span>
+<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#48484A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+</a>
+</sc-for>
+</div>
+</section>
+
+<section class="r" style="animation-delay:0.15s">
+<h2 style="margin:0 0 8px 6px;font-size:13px;font-weight:700;color:#8E8E93">Training</h2>
+<div style="border-radius:22px;background:#1C1C1E;padding:0 16px">
+<a href="BTrain.dc.html" style="display:flex;align-items:center;gap:10px;min-height:62px;border-bottom:1px solid #2C2C2E"><span style="flex:1"><span style="display:block;font-size:15px;font-weight:600">Program</span><span style="display:block;margin-top:1px;font-size:13px;color:#8E8E93">5-day split · Upper, Lower, Push, Pull</span></span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#48484A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a>
+<div style="display:flex;align-items:center;gap:10px;min-height:62px;border-bottom:1px solid #2C2C2E">
+<span style="flex:1"><span style="display:block;font-size:15px;font-weight:600">Default rest</span><span style="display:block;margin-top:1px;font-size:13px;color:#8E8E93">Change any rest by 15 s mid-workout</span></span>
+<div style="display:flex;align-items:center;border-radius:22px;background:#2C2C2E">
+<button aria-label="15 seconds less" onClick="{{restDown}}" style="width:44px;height:44px;border:0;background:transparent;color:#F5F5F7;font-size:20px;cursor:pointer">−</button>
+<span style="min-width:44px;text-align:center;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;display:inline-block;animation:{{restBump}}">{{rest}}</span>
+<button aria-label="15 seconds more" onClick="{{restUp}}" style="width:44px;height:44px;border:0;background:transparent;color:#F5F5F7;font-size:20px;cursor:pointer">+</button>
+</div>
+</div>
+<div style="display:flex;align-items:center;gap:10px;min-height:62px">
+<span style="flex:1;font-size:15px;font-weight:600">Week starts on</span>
+<div role="group" aria-label="Week starts on" style="display:flex;padding:3px;border-radius:22px;background:#2C2C2E">
+<sc-for list="{{week}}" as="o" hint-placeholder-count="2"><button onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="min-width:56px;height:38px;border:0;border-radius:19px;font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:700;cursor:pointer;background:{{o.bg}};color:{{o.color}}">{{o.label}}</button></sc-for>
+</div>
+</div>
+</div>
+</section>
+
+<section class="r" style="animation-delay:0.20s">
+<h2 style="margin:0 0 8px 6px;font-size:13px;font-weight:700;color:#8E8E93">Health Connect</h2>
+<div style="border-radius:22px;background:#1C1C1E;padding:0 16px">
+<sc-for list="{{syncs}}" as="t" hint-placeholder-count="3">
+<div style="display:flex;align-items:center;gap:12px;min-height:62px;border-bottom:{{t.divider}}">
+<span style="flex:1"><span style="display:block;font-size:15px;font-weight:600">{{t.label}}</span><span style="display:block;margin-top:1px;font-size:13px;color:#8E8E93">{{t.sub}}</span></span>
+<button role="switch" aria-checked="{{t.on}}" aria-label="{{t.label}}" onClick="{{t.flip}}" style="width:52px;height:32px;border-radius:16px;border:0;padding:3px;cursor:pointer;display:flex;justify-content:flex-start;background:{{t.track}}"><span style="width:26px;height:26px;border-radius:50%;background:{{t.knob}};transform:translateX({{t.x}});transition:transform .28s cubic-bezier(.2,.8,.2,1), background-color .28s"></span></button>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section class="r" style="animation-delay:0.25s">
+<h2 style="margin:0 0 8px 6px;font-size:13px;font-weight:700;color:#8E8E93">Units</h2>
+<div style="border-radius:22px;background:#1C1C1E;padding:0 16px">
+<sc-for list="{{units}}" as="u" hint-placeholder-count="3">
+<div style="display:flex;align-items:center;gap:12px;min-height:58px;border-bottom:{{u.divider}}">
+<span style="flex:1;font-size:15px;font-weight:600">{{u.label}}</span>
+<div role="group" aria-label="{{u.label}}" style="display:flex;padding:3px;border-radius:22px;background:#2C2C2E">
+<sc-for list="{{u.opts}}" as="o" hint-placeholder-count="2"><button onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="min-width:52px;height:38px;border:0;border-radius:19px;font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:700;cursor:pointer;background:{{o.bg}};color:{{o.color}}">{{o.label}}</button></sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section class="r" style="animation-delay:0.30s">
+<h2 style="margin:0 0 8px 6px;font-size:13px;font-weight:700;color:#8E8E93">Your data</h2>
+<div style="border-radius:22px;background:#1C1C1E;padding:0 16px">
+<a href="BSettings.dc.html" style="display:flex;align-items:center;gap:10px;min-height:62px;border-bottom:1px solid #2C2C2E"><span style="flex:1"><span style="display:block;font-size:15px;font-weight:600">Export everything</span><span style="display:block;margin-top:1px;font-size:13px;color:#8E8E93">Workouts, food and weight as CSV</span></span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#48484A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a>
+<a href="BSettings.dc.html" style="display:flex;align-items:center;min-height:54px;font-size:15px;font-weight:700;color:#FF6961">Delete all my data</a>
+</div>
+</section>
+<p class="r"  style="animation-delay:0.35s;margin:0;text-align:center;font-size:12px;color:#8E8E93">Version 0.1.0</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1400}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { rest: 90, week: 'Mon', steps: true, weight: true, workouts: false, w: 'kg', d: 'km', m: 'cm' };
+  }
+  seg(key, list) {
+    return list.map((label) => {
+      const on = this.state[key] === label;
+      return { label: label, on: on, bg: on ? '#F5F5F7' : 'transparent', color: on ? '#000' : '#AEAEB2', pick: () => this.setState({ [key]: label }) };
+    });
+  }
+  renderVals() {
+    const t = [['Goal', 'Lose 0.68 kg a week', '#F5F5F7'], ['Calories', '2,290 a day', '#D7FF3F'], ['Protein', '160 g a day', '#4FC3FF'], ['Steps', '5,000 a day', '#FF5C8A']];
+    const sw = [['steps', 'Steps', 'Count steps automatically'], ['weight', 'Weight', 'Fill in weight from your scale'], ['workouts', 'Share workouts', 'Write finished workouts back']];
+    const units = [['Weight', 'w', ['kg', 'lb']], ['Distance', 'd', ['km', 'mi']], ['Body measurements', 'm', ['cm', 'in']]];
+    const r = this.state.rest;
+    return {
+      targets: t.map((x, i) => ({ label: x[0], value: x[1], color: x[2], divider: i < t.length - 1 ? '1px solid #2C2C2E' : '0' })),
+      rest: Math.floor(r / 60) + ':' + (r % 60 < 10 ? '0' : '') + (r % 60),
+      restBump: this.state.n ? ((this.state.n % 2 ? 'bump' : 'bumpB') + ' .3s ease') : 'none',
+      restDown: () => this.setState({ rest: Math.max(15, r - 15), n: (this.state.n || 0) + 1 }),
+      restUp: () => this.setState({ rest: Math.min(600, r + 15), n: (this.state.n || 0) + 1 }),
+      week: this.seg('week', ['Mon', 'Sun']),
+      syncs: sw.map((s, i) => {
+        const on = this.state[s[0]];
+        return { label: s[1], sub: s[2], on: on, divider: i < sw.length - 1 ? '1px solid #2C2C2E' : '0', x: on ? '20px' : '0px', track: on ? '#D7FF3F' : '#3A3A3C', knob: on ? '#000' : '#AEAEB2', flip: () => this.setState({ [s[0]]: !on }) };
+      }),
+      units: units.map((u, i) => ({ label: u[0], divider: i < units.length - 1 ? '1px solid #2C2C2E' : '0', opts: this.seg(u[1], u[2]) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

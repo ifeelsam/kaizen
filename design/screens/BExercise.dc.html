@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>B, exercise guide</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#000}
+a{color:#F5F5F7;text-decoration:none}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes riseB{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.7)}60%{opacity:1;transform:scale(1.07)}100%{opacity:1;transform:scale(1)}}
+@keyframes popB{0%{opacity:0;transform:scale(.7)}60%{opacity:1;transform:scale(1.07)}100%{opacity:1;transform:scale(1)}}
+@keyframes bump{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes bumpB{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes draw{from{stroke-dasharray:0 1000}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes growY{from{transform:scaleY(0)}}
+@keyframes fadeA{from{opacity:0;transform:translateY(10px)}}
+@keyframes fadeB{from{opacity:0;transform:translateY(10px)}}
+@keyframes sheet{from{transform:translateY(100%)}}
+@keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(245,245,247,.45)}50%{box-shadow:0 0 0 7px rgba(245,245,247,0)}}
+.r{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.pop{animation:pop .55s cubic-bezier(.2,.8,.2,1) both}
+.draw{animation:draw 1.3s cubic-bezier(.3,.7,.2,1) both}
+.grow{transform-origin:left center;animation:grow 1s cubic-bezier(.3,.7,.2,1) both}
+.sheet{animation:sheet .55s cubic-bezier(.2,.8,.2,1) both}
+.pulse{animation:pulse 2s ease-in-out infinite}
+button,a{transition:transform .16s ease,background-color .25s ease,border-color .25s ease,color .25s ease,box-shadow .25s ease}
+button:active,a:active{transform:scale(.96)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="width:390px;height:900px;position:relative;overflow:hidden;background:#000;color:#F5F5F7;font-family:'Plus Jakarta Sans',system-ui,sans-serif;box-sizing:border-box">
+<div style="padding:52px 20px 40px;display:flex;flex-direction:column;gap:16px">
+
+<div class="r"  style="display:flex;align-items:center;gap:12px">
+<a href="BPreview.dc.html" aria-label="Back" style="width:44px;height:44px;border-radius:50%;background:#1C1C1E;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a>
+<h1 style="margin:0;font-size:26px;font-weight:800;letter-spacing:-0.02em">Reverse pec deck</h1>
+</div>
+
+<div data-picture-slot class="pop" style="animation-delay:.06s;width:100%;aspect-ratio:16 / 9;border-radius:24px;background:#1C1C1E;display:flex;align-items:center;justify-content:center;color:#8E8E93;font-size:14px;font-weight:600">Form video</div>
+
+<div role="tablist" aria-label="Exercise info" class="r"  style="animation-delay:0.14s;display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:4px;padding:4px;border-radius:24px;background:#1C1C1E">
+<button role="tab" aria-selected="{{howOn}}" onClick="{{showHow}}" style="height:44px;border-radius:20px;border:0;font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:700;cursor:pointer;background:{{howBg}};color:{{howColor}}">How to</button>
+<button role="tab" aria-selected="{{histOn}}" onClick="{{showHist}}" style="height:44px;border-radius:20px;border:0;font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:700;cursor:pointer;background:{{histBg}};color:{{histColor}}">Your history</button>
+</div>
+
+<sc-if value="{{howOn}}" hint-placeholder-val="{{true}}">
+<div style="animation:{{tabAnim}};display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<span style="padding:7px 14px;border-radius:16px;background:#FF5C8A;color:#000;font-size:13px;font-weight:800">Rear delts · main</span>
+<span style="padding:7px 14px;border-radius:16px;background:#2C2C2E;font-size:13px;font-weight:700">Upper back · helps</span>
+</div>
+<ol style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px">
+<li style="display:flex;gap:12px"><span style="width:28px;height:28px;border-radius:50%;background:#2C2C2E;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex-shrink:0">1</span><span style="font-size:15px;line-height:1.5;color:#E5E5EA">Set the seat so the handles sit at shoulder height. Grip them with palms facing each other.</span></li>
+<li style="display:flex;gap:12px"><span style="width:28px;height:28px;border-radius:50%;background:#2C2C2E;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex-shrink:0">2</span><span style="font-size:15px;line-height:1.5;color:#E5E5EA">Sweep your arms out and back in a wide arc. Keep a soft bend in the elbows and don't let it change.</span></li>
+<li style="display:flex;gap:12px"><span style="width:28px;height:28px;border-radius:50%;background:#2C2C2E;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex-shrink:0">3</span><span style="font-size:15px;line-height:1.5;color:#E5E5EA">Pause at the back, then return slowly, about two seconds on the way in.</span></li>
+</ol>
+<div style="padding:14px 16px;border-radius:20px;background:#1C1C1E">
+<div style="font-size:13px;font-weight:800;color:#FF5C8A">Watch for</div>
+<p style="margin:4px 0 0;font-size:14px;line-height:1.5;color:#AEAEB2">Shoulders creeping up toward your ears. If you shrug, the weight is too heavy and your traps are taking over.</p>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{histOn}}" hint-placeholder-val="{{false}}">
+<div style="animation:{{tabAnim}};display:flex;flex-direction:column;gap:12px">
+<div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:10px">
+<div style="border-radius:20px;background:#1C1C1E;padding:14px 16px"><div style="font-size:13px;color:#8E8E93">Best set</div><div style="margin-top:2px;font-size:24px;font-weight:800">35 × 13</div><div style="font-size:12px;color:#8E8E93">Fri, Dec 4</div></div>
+<div style="border-radius:20px;background:#1C1C1E;padding:14px 16px"><div style="font-size:13px;color:#8E8E93">Since Nov 16</div><div style="margin-top:2px;font-size:24px;font-weight:800;color:#D7FF3F">+10 kg</div><div style="font-size:12px;color:#8E8E93">on your top set</div></div>
+</div>
+<div style="border-radius:20px;background:#1C1C1E;padding:16px">
+<div style="font-size:13px;color:#8E8E93">Top set, last 6 sessions</div>
+<div aria-hidden="true" style="margin-top:12px;height:84px;display:flex;align-items:flex-end;gap:8px">
+<span style="transform-origin:bottom;animation:growY .8s cubic-bezier(.3,.7,.2,1) 0.20s both;flex:1;height:50%;border-radius:8px;background:#3D1520"></span><span style="transform-origin:bottom;animation:growY .8s cubic-bezier(.3,.7,.2,1) 0.26s both;flex:1;height:70%;border-radius:8px;background:#3D1520"></span><span style="transform-origin:bottom;animation:growY .8s cubic-bezier(.3,.7,.2,1) 0.32s both;flex:1;height:70%;border-radius:8px;background:#3D1520"></span><span style="transform-origin:bottom;animation:growY .8s cubic-bezier(.3,.7,.2,1) 0.38s both;flex:1;height:70%;border-radius:8px;background:#3D1520"></span><span style="transform-origin:bottom;animation:growY .8s cubic-bezier(.3,.7,.2,1) 0.44s both;flex:1;height:100%;border-radius:8px;background:#3D1520"></span><span style="transform-origin:bottom;animation:growY .8s cubic-bezier(.3,.7,.2,1) 0.50s both;flex:1;height:100%;border-radius:8px;background:#FF5C8A"></span>
+</div>
+<div style="margin-top:6px;display:flex;justify-content:space-between;font-size:11px;font-weight:600;color:#8E8E93"><span>25 kg</span><span>35 kg</span></div>
+</div>
+<div style="border-radius:20px;background:#1C1C1E;padding:0 16px">
+<div style="display:flex;justify-content:space-between;height:46px;align-items:center;border-bottom:1px solid #2C2C2E;font-size:14px"><span style="color:#8E8E93">Fri, Dec 4</span><span style="font-weight:700">35 kg × 13, 12, 11</span></div>
+<div style="display:flex;justify-content:space-between;height:46px;align-items:center;border-bottom:1px solid #2C2C2E;font-size:14px"><span style="color:#8E8E93">Mon, Nov 30</span><span style="font-weight:700">35 kg × 12, 11, 10</span></div>
+<div style="display:flex;justify-content:space-between;height:46px;align-items:center;font-size:14px"><span style="color:#8E8E93">Fri, Nov 27</span><span style="font-weight:700">30 kg × 15, 14, 13</span></div>
+</div>
+</div>
+</sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { tab: 'how', n: 0 }; }
+  renderVals() {
+    const how = this.state.tab === 'how';
+    return {
+      howOn: how, histOn: !how,
+      howBg: how ? '#3A3A3C' : 'transparent', howColor: how ? '#F5F5F7' : '#8E8E93',
+      histBg: how ? 'transparent' : '#3A3A3C', histColor: how ? '#8E8E93' : '#F5F5F7',
+      tabAnim: this.state.n === 0 ? 'fadeA .5s cubic-bezier(.2,.8,.2,1) .2s both' : ((this.state.n % 2 ? 'fadeB' : 'fadeA') + ' .35s cubic-bezier(.2,.8,.2,1) both'),
+      showHow: () => this.setState({ tab: 'how', n: this.state.n + 1 }), showHist: () => this.setState({ tab: 'hist', n: this.state.n + 1 })
+    };
+  }
+}
+</script>
+</body>
+</html>

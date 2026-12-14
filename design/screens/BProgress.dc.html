@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>B, progress</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#000}
+a{color:#F5F5F7;text-decoration:none}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes riseB{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.7)}60%{opacity:1;transform:scale(1.07)}100%{opacity:1;transform:scale(1)}}
+@keyframes popB{0%{opacity:0;transform:scale(.7)}60%{opacity:1;transform:scale(1.07)}100%{opacity:1;transform:scale(1)}}
+@keyframes bump{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes bumpB{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes draw{from{stroke-dasharray:0 1000}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes sheet{from{transform:translateY(100%)}}
+@keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(245,245,247,.45)}50%{box-shadow:0 0 0 7px rgba(245,245,247,0)}}
+.r{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.pop{animation:pop .55s cubic-bezier(.2,.8,.2,1) both}
+.draw{animation:draw 1.3s cubic-bezier(.3,.7,.2,1) both}
+.grow{transform-origin:left center;animation:grow 1s cubic-bezier(.3,.7,.2,1) both}
+.sheet{animation:sheet .55s cubic-bezier(.2,.8,.2,1) both}
+.pulse{animation:pulse 2s ease-in-out infinite}
+button,a{transition:transform .16s ease,background-color .25s ease,border-color .25s ease,color .25s ease,box-shadow .25s ease}
+button:active,a:active{transform:scale(.96)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#000;color:#F5F5F7;font-family:'Plus Jakarta Sans',system-ui,sans-serif;box-sizing:border-box">
+<div style="padding:52px 20px 0">
+
+<div class="r"  style="display:flex;justify-content:space-between;align-items:flex-start">
+<div>
+<h1 style="margin:0;font-size:30px;font-weight:800;letter-spacing:-0.02em;line-height:1.1">Progress</h1>
+<div style="margin-top:2px;font-size:15px;color:#8E8E93">Losing 0.68 kg a week since Nov 27</div>
+</div>
+<a href="BSettings.dc.html" aria-label="Edit goal" style="width:44px;height:44px;border-radius:50%;background:#1C1C1E;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></a>
+</div>
+
+<section class="r"  style="animation-delay:0.08s;margin-top:18px;border-radius:26px;background:#1C1C1E;padding:18px 18px 14px">
+<div style="display:flex;align-items:baseline;gap:10px">
+<span style="font-size:40px;font-weight:800;letter-spacing:-0.03em;line-height:1">112.9<span style="font-size:16px;color:#8E8E93;font-weight:600"> kg</span></span>
+<span style="padding:4px 10px;border-radius:12px;background:#2C2C2E;font-size:13px;font-weight:700">−0.5 kg</span>
+</div>
+<div style="margin-top:6px;font-size:14px;color:#AEAEB2">0.7 kg behind target pace. Too early to read much into it.</div>
+<svg role="img" aria-label="Weight trend from 113.4 to 112.9 kilograms against a target pace line falling to 112.2" viewBox="0 0 350 170" width="314" height="152" style="display:block;margin-top:10px">
+<g stroke="#2C2C2E" stroke-width="1"><line x1="0" y1="35.3" x2="350" y2="35.3"/><line x1="0" y1="74.2" x2="350" y2="74.2"/><line x1="0" y1="113.1" x2="350" y2="113.1"/></g>
+<line x1="12" y1="43.1" x2="336" y2="134.1" stroke="#D7FF3F" stroke-width="2.5" stroke-dasharray="5 6" class="r" style="animation-delay:.3s" stroke-linecap="round"/>
+<g fill="#48484A"><circle cx="12" cy="43.1" r="3.5"/><circle cx="39" cy="27.6" r="3.5"/><circle cx="66" cy="66.4" r="3.5"/><circle cx="93" cy="50.9" r="3.5"/><circle cx="120" cy="74.2" r="3.5"/><circle cx="147" cy="97.6" r="3.5"/><circle cx="174" cy="58.7" r="3.5"/><circle cx="201" cy="82" r="3.5"/><circle cx="228" cy="74.2" r="3.5"/><circle cx="255" cy="105.3" r="3.5"/><circle cx="282" cy="82" r="3.5"/><circle cx="309" cy="105.3" r="3.5"/><circle cx="336" cy="97.6" r="3.5"/></g>
+<polyline pathLength="1" style="stroke-dasharray:1;animation:trace 1.4s .35s cubic-bezier(.4,.1,.2,1) both" points="12,43.1 39,41.6 66,43.9 93,44.7 120,47.8 147,53.2 174,54 201,58.7 228,60.2 255,66.4 282,68 309,74.2 336,78.1" fill="none" stroke="#F5F5F7" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle class="pop" style="animation-delay:1.6s;transform-origin:336px 78.1px" cx="336" cy="78.1" r="7" fill="#F5F5F7" stroke="#1C1C1E" stroke-width="3"/>
+<g font-family="Plus Jakarta Sans, sans-serif" font-size="11" font-weight="600" fill="#8E8E93"><text x="12" y="164">Nov 27</text><text x="174" y="164" text-anchor="middle">Dec 3</text><text x="340" y="164" text-anchor="end">Today</text></g>
+</svg>
+<div style="margin-top:4px;display:flex;gap:16px;font-size:12px;font-weight:600;color:#AEAEB2">
+<span style="display:flex;align-items:center;gap:6px"><span style="width:14px;height:4px;border-radius:2px;background:#F5F5F7"></span>Trend</span>
+<span style="display:flex;align-items:center;gap:6px"><span style="width:14px;border-top:2.5px dashed #D7FF3F"></span>Target pace</span>
+</div>
+</section>
+
+<div class="r"  style="animation-delay:0.40s;margin-top:20px;display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-size:19px;font-weight:700">Your week</h2><span style="font-size:13px;color:#8E8E93">calories · protein · steps</span></div>
+<div style="margin-top:10px;display:grid;grid-template-columns:repeat(7, minmax(0, 1fr));gap:4px;text-align:center">
+<sc-for list="{{week}}" as="d" hint-placeholder-count="7">
+<div>
+<svg role="img" aria-label="{{d.aria}}" width="44" height="44" viewBox="0 0 40 40" style="display:block;margin:0 auto"><g fill="none" stroke-width="4" stroke-linecap="round" transform="rotate(-90 20 20)">
+<circle cx="20" cy="20" r="16" stroke="#2A3310"/><circle cx="20" cy="20" r="16" stroke="#D7FF3F" stroke-dasharray="{{d.c1}} 100.5" class="draw" style="animation-delay:{{d.d1}}"/>
+<circle cx="20" cy="20" r="11" stroke="#0F2D3D"/><circle cx="20" cy="20" r="11" stroke="#4FC3FF" stroke-dasharray="{{d.c2}} 69.1" class="draw" style="animation-delay:{{d.d2}}"/>
+<circle cx="20" cy="20" r="6" stroke="#3D1520"/><circle cx="20" cy="20" r="6" stroke="#FF5C8A" stroke-dasharray="{{d.c3}} 37.7" class="draw" style="animation-delay:{{d.d3}}"/>
+</g></svg>
+<div style="margin-top:4px;font-size:12px;font-weight:{{d.weight}};color:{{d.color}}">{{d.label}}</div>
+</div>
+</sc-for>
+</div>
+
+<div class="r"  style="animation-delay:0.70s;margin-top:18px;display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:10px">
+<div style="border-radius:20px;background:#1C1C1E;padding:14px 16px"><div style="font-size:13px;color:#8E8E93">Workouts</div><div style="margin-top:2px;font-size:26px;font-weight:800">12<span style="font-size:15px;color:#8E8E93"> of 15</span></div><div style="font-size:12px;color:#8E8E93">last 3 weeks</div></div>
+<div style="border-radius:20px;background:#1C1C1E;padding:14px 16px"><div style="font-size:13px;color:#8E8E93">Food logged</div><div style="margin-top:2px;font-size:26px;font-weight:800">4<span style="font-size:15px;color:#8E8E93"> of 7</span></div><div style="font-size:12px;color:#8E8E93">days this week</div></div>
+</div>
+</div>
+
+<nav aria-label="Main" style="position:absolute;left:0;right:0;bottom:0;height:84px;background:#0A0A0B;border-top:1px solid #1C1C1E;display:flex;justify-content:space-around;padding:8px 24px 20px;box-sizing:border-box">
+<a href="DirB.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:72px;font-size:11px;font-weight:600;color:#8E8E93"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/></svg>Today</a>
+<a href="BTrain.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:72px;font-size:11px;font-weight:600;color:#8E8E93"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg>Train</a>
+<a href="BProgress.dc.html" aria-current="page" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:72px;font-size:11px;font-weight:700"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Progress</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const days = [['M', 0.96, 0.82, 1.1], ['T', 0.64, 0.55, 0.86], ['W', 0.58, 0.4, 0.64], ['T', 0, 0, 0], ['F', 0, 0, 0], ['S', 0, 0, 0], ['S', 0, 0, 0]];
+    const f = (v, c) => (c * Math.min(1, v)).toFixed(1);
+    return {
+      week: days.map((d, i) => ({
+        d1: (0.45 + i * 0.07).toFixed(2) + 's', d2: (0.5 + i * 0.07).toFixed(2) + 's', d3: (0.55 + i * 0.07).toFixed(2) + 's', label: d[0], c1: f(d[1], 100.5), c2: f(d[2], 69.1), c3: f(d[3], 37.7),
+        weight: i === 2 ? '800' : '600', color: i === 2 ? '#F5F5F7' : '#8E8E93',
+        aria: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][i] + ': calories ' + Math.round(d[1] * 100) + '%, protein ' + Math.round(d[2] * 100) + '%, steps ' + Math.round(d[3] * 100) + '%'
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>B, log food</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#000}
+a{color:#F5F5F7;text-decoration:none}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes riseB{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.7)}60%{opacity:1;transform:scale(1.07)}100%{opacity:1;transform:scale(1)}}
+@keyframes popB{0%{opacity:0;transform:scale(.7)}60%{opacity:1;transform:scale(1.07)}100%{opacity:1;transform:scale(1)}}
+@keyframes bump{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes bumpB{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes draw{from{stroke-dasharray:0 1000}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes sheet{from{transform:translateY(100%)}}
+@keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(245,245,247,.45)}50%{box-shadow:0 0 0 7px rgba(245,245,247,0)}}
+.r{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.pop{animation:pop .55s cubic-bezier(.2,.8,.2,1) both}
+.draw{animation:draw 1.3s cubic-bezier(.3,.7,.2,1) both}
+.grow{transform-origin:left center;animation:grow 1s cubic-bezier(.3,.7,.2,1) both}
+.sheet{animation:sheet .55s cubic-bezier(.2,.8,.2,1) both}
+.pulse{animation:pulse 2s ease-in-out infinite}
+button,a{transition:transform .16s ease,background-color .25s ease,border-color .25s ease,color .25s ease,box-shadow .25s ease}
+button:active,a:active{transform:scale(.96)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#000;color:#F5F5F7;font-family:'Plus Jakarta Sans',system-ui,sans-serif;box-sizing:border-box">
+<div style="padding:52px 20px 0">
+
+<div class="r"  style="display:flex;justify-content:space-between;align-items:center">
+<div>
+<h1 style="margin:0;font-size:28px;font-weight:800;letter-spacing:-0.02em">Log dinner</h1>
+<div style="margin-top:2px;font-size:14px;color:#8E8E93">9:02 pm · tap a meal to change</div>
+</div>
+<a href="DirB.dc.html" aria-label="Close" style="width:44px;height:44px;border-radius:50%;background:#1C1C1E;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+</div>
+
+<div class="r"  style="animation-delay:0.08s;margin-top:18px;display:flex;align-items:flex-start;gap:10px;padding:14px 8px 14px 16px;border-radius:22px;background:#1C1C1E">
+<label for="b-food" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">What did you eat?</label>
+<textarea id="b-food" rows="2" value="{{query}}" onChange="{{onQuery}}" style="flex:1;resize:none;border:0;outline:none;background:transparent;color:#F5F5F7;font-family:'Plus Jakarta Sans',sans-serif;font-size:17px;font-weight:500;line-height:24px;padding:0;margin:0"></textarea>
+<button aria-label="Speak instead" style="width:44px;height:44px;border-radius:50%;border:0;background:#D7FF3F;color:#000;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+</div>
+
+<div style="margin-top:16px;display:flex;flex-direction:column;gap:8px">
+<sc-for list="{{items}}" as="it" hint-placeholder-count="4">
+<div class="r" style="animation-delay:{{it.delay}};display:flex;align-items:center;gap:12px;padding:10px 10px 10px 16px;border-radius:18px;background:#111112;border:1px solid #1F1F21">
+<div style="flex:1;min-width:0">
+<div style="font-size:15px;font-weight:700">{{it.name}}</div>
+<div style="margin-top:4px;display:flex;gap:10px;font-size:13px;font-weight:600"><span style="color:#D7FF3F;display:inline-block;animation:{{it.bump}}">{{it.cal}} cal</span><span style="color:#4FC3FF">{{it.p}} g protein</span></div>
+</div>
+<div style="display:flex;align-items:center;border-radius:22px;background:#2C2C2E">
+<button aria-label="Less {{it.name}}" onClick="{{it.dec}}" style="width:44px;height:44px;border:0;background:transparent;color:#F5F5F7;font-size:20px;cursor:pointer">−</button>
+<span style="min-width:62px;text-align:center;font-size:13px;font-weight:700">{{it.portion}}</span>
+<button aria-label="More {{it.name}}" onClick="{{it.inc}}" style="width:44px;height:44px;border:0;background:transparent;color:#F5F5F7;font-size:20px;cursor:pointer">+</button>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div class="sheet"  style="animation-delay:0.30s;position:absolute;left:0;right:0;bottom:0;padding:18px 20px 28px;background:#0A0A0B;border-top:1px solid #1C1C1E;border-radius:28px 28px 0 0">
+<div style="display:flex;align-items:center;gap:18px">
+<svg role="img" aria-label="{{ringLabel}}" width="96" height="96" viewBox="0 0 100 100" style="flex-shrink:0">
+<g fill="none" stroke-width="11" stroke-linecap="round" transform="rotate(-90 50 50)">
+<circle cx="50" cy="50" r="42" stroke="#2A3310"/>
+<circle cx="50" cy="50" r="42" stroke="#6B7F1F" stroke-dasharray="{{calAfter}} 263.9" style="transition:stroke-dasharray .45s cubic-bezier(.2,.8,.2,1)"/>
+<circle cx="50" cy="50" r="42" stroke="#D7FF3F" stroke-dasharray="{{calBefore}} 263.9" style="transition:stroke-dasharray .45s cubic-bezier(.2,.8,.2,1)"/>
+<circle cx="50" cy="50" r="27" stroke="#0F2D3D"/>
+<circle cx="50" cy="50" r="27" stroke="#2A6F91" stroke-dasharray="{{pAfter}} 169.6" style="transition:stroke-dasharray .45s cubic-bezier(.2,.8,.2,1)"/>
+<circle cx="50" cy="50" r="27" stroke="#4FC3FF" stroke-dasharray="{{pBefore}} 169.6" style="transition:stroke-dasharray .45s cubic-bezier(.2,.8,.2,1)"/>
+</g>
+</svg>
+<div style="flex:1;min-width:0">
+<div style="font-size:26px;font-weight:800;letter-spacing:-0.02em;display:inline-block;animation:{{totalBump}}">+{{totalCal}} cal</div>
+<div style="margin-top:2px;font-size:13px;color:#8E8E93;line-height:1.5">Day goes to {{dayCal}} of 2,290<br>Protein to {{dayP}} of 160 g</div>
+</div>
+</div>
+<a href="DirB.dc.html" style="margin-top:16px;height:54px;border-radius:27px;background:#F5F5F7;color:#000;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800">Add to dinner</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { n: 0, last: null, query: '2 rotis, dal makhani, half bowl rice, salad', qty: { roti: 2, dal: 1, rice: 0.5, salad: 1 } };
+  }
+  fmt(q) { const w = Math.floor(q), h = q - w >= 0.5; if (w === 0 && h) return '½'; return h ? w + '½' : String(w); }
+  renderVals() {
+    const base = [
+      { id: 'roti', name: 'Roti', unit: 'piece', units: 'pieces', step: 1, cal: 120, p: 3 },
+      { id: 'dal', name: 'Dal makhani', unit: 'katori', units: 'katoris', step: 0.5, cal: 230, p: 9 },
+      { id: 'rice', name: 'Rice, cooked', unit: 'bowl', units: 'bowls', step: 0.5, cal: 260, p: 6 },
+      { id: 'salad', name: 'Kachumber salad', unit: 'bowl', units: 'bowls', step: 0.5, cal: 35, p: 1 }
+    ];
+    let tc = 0, tp = 0;
+    const items = base.map((b) => {
+      const q = this.state.qty[b.id];
+      const cal = Math.round(b.cal * q), p = Math.round(b.p * q);
+      tc += cal; tp += p;
+      const set = (n) => this.setState({ qty: Object.assign({}, this.state.qty, { [b.id]: Math.max(0, n) }), n: this.state.n + 1, last: b.id });
+      const k = base.indexOf(b); const fresh = this.state.n > 0; return { delay: (0.14 + k * 0.06).toFixed(2) + 's', bump: fresh && this.state.last === b.id ? ((this.state.n % 2 ? 'bump' : 'bumpB') + ' .35s ease') : 'none', name: b.name, cal: cal, p: p, portion: this.fmt(q) + ' ' + (q > 1 ? b.units : b.unit), inc: () => set(q + b.step), dec: () => set(q - b.step) };
+    });
+    const C1 = 263.9, C2 = 169.6;
+    const dayCal = 1330 + tc, dayP = 64 + tp;
+    return {
+      items: items, query: this.state.query, totalBump: this.state.n > 0 ? ((this.state.n % 2 ? 'bump' : 'bumpB') + ' .35s ease') : 'none',
+      onQuery: (e) => this.setState({ query: e.target.value }),
+      totalCal: tc, dayCal: dayCal.toLocaleString('en-IN'), dayP: dayP,
+      calBefore: (C1 * 1330 / 2290).toFixed(1), calAfter: (C1 * Math.min(1, dayCal / 2290)).toFixed(1),
+      pBefore: (C2 * 64 / 160).toFixed(1), pAfter: (C2 * Math.min(1, dayP / 160)).toFixed(1),
+      ringLabel: 'After this meal: calories ' + Math.round(dayCal / 2290 * 100) + ' percent, protein ' + Math.round(dayP / 160 * 100) + ' percent of target'
+    };
+  }
+}
+</script>
+</body>
+</html>

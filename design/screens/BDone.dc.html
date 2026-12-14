@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>B, workout done</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#000}
+a{color:#F5F5F7;text-decoration:none}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes riseB{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.7)}60%{opacity:1;transform:scale(1.07)}100%{opacity:1;transform:scale(1)}}
+@keyframes popB{0%{opacity:0;transform:scale(.7)}60%{opacity:1;transform:scale(1.07)}100%{opacity:1;transform:scale(1)}}
+@keyframes bump{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes bumpB{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes draw{from{stroke-dasharray:0 1000}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes growY{from{transform:scaleY(0)}}
+@keyframes fadeA{from{opacity:0;transform:translateY(10px)}}
+@keyframes fadeB{from{opacity:0;transform:translateY(10px)}}
+@keyframes sheet{from{transform:translateY(100%)}}
+@keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(245,245,247,.45)}50%{box-shadow:0 0 0 7px rgba(245,245,247,0)}}
+.r{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.pop{animation:pop .55s cubic-bezier(.2,.8,.2,1) both}
+.draw{animation:draw 1.3s cubic-bezier(.3,.7,.2,1) both}
+.grow{transform-origin:left center;animation:grow 1s cubic-bezier(.3,.7,.2,1) both}
+.sheet{animation:sheet .55s cubic-bezier(.2,.8,.2,1) both}
+.pulse{animation:pulse 2s ease-in-out infinite}
+button,a{transition:transform .16s ease,background-color .25s ease,border-color .25s ease,color .25s ease,box-shadow .25s ease}
+button:active,a:active{transform:scale(.96)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="width:390px;height:1260px;position:relative;overflow:hidden;background:#000;color:#F5F5F7;font-family:'Plus Jakarta Sans',system-ui,sans-serif;box-sizing:border-box">
+<div style="padding:52px 20px 120px;display:flex;flex-direction:column;gap:16px">
+
+<div class="r"  style="display:flex;justify-content:space-between;align-items:center">
+<a href="DirB.dc.html" aria-label="Close" style="width:44px;height:44px;border-radius:50%;background:#1C1C1E;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+<span style="font-size:13px;font-weight:600;color:#8E8E93">Wed, Dec 9 · 6:30 pm</span>
+<button aria-label="Share workout" style="width:44px;height:44px;border-radius:50%;border:0;background:#1C1C1E;color:#F5F5F7;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>
+</div>
+
+<div style="display:flex;flex-direction:column;align-items:center;text-align:center">
+<div style="position:relative;width:128px;height:128px">
+<svg aria-hidden="true" width="128" height="128" viewBox="0 0 128 128"><g fill="none" stroke-width="14" stroke-linecap="round" transform="rotate(-90 64 64)"><circle cx="64" cy="64" r="52" stroke="#3D1520"/><circle cx="64" cy="64" r="52" stroke="#FF5C8A" stroke-dasharray="290.2 326.7" class="draw" style="animation-delay:.1s"/></g></svg>
+<div class="pop"  style="animation-delay:0.95s;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#FF5C8A"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></div>
+</div>
+<h1 class="r"  style="animation-delay:0.35s;margin:12px 0 0;font-size:34px;font-weight:800;letter-spacing:-0.02em">Pull done</h1>
+<div class="pop"  style="animation-delay:0.50s;margin-top:8px;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:14px;background:#1E2410;color:#D7FF3F;font-size:14px;font-weight:700"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>8% more volume than last Pull</div>
+</div>
+
+<div class="r"  style="animation-delay:0.60s;display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:8px">
+<div style="border-radius:20px;background:#1C1C1E;padding:12px 14px"><div style="font-size:12px;color:#8E8E93">Time</div><div style="margin-top:2px;font-size:22px;font-weight:800">47:12</div></div>
+<div style="border-radius:20px;background:#1C1C1E;padding:12px 14px"><div style="font-size:12px;color:#8E8E93">Sets</div><div style="margin-top:2px;font-size:22px;font-weight:800">15<span style="font-size:14px;color:#8E8E93"> / 17</span></div></div>
+<div style="border-radius:20px;background:#1C1C1E;padding:12px 14px"><div style="font-size:12px;color:#8E8E93">Volume, kg</div><div style="margin-top:2px;font-size:22px;font-weight:800">2,140</div></div>
+</div>
+
+<section class="r"  style="animation-delay:0.70s;border-radius:24px;background:#1C1C1E;padding:16px 18px 6px">
+<h2 style="margin:0;font-size:17px;font-weight:800">2 new records</h2>
+<div style="margin-top:6px">
+<div style="display:flex;align-items:center;gap:12px;height:60px;border-bottom:1px solid #2C2C2E">
+<span style="width:34px;height:34px;border-radius:50%;background:#1E2410;color:#D7FF3F;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></span>
+<span style="flex:1"><span style="display:block;font-size:15px;font-weight:700">Lat pulldown</span><span style="display:block;font-size:13px;color:#8E8E93">Heaviest set · 35 kg × 10</span></span>
+<span style="font-size:14px;font-weight:800;color:#D7FF3F">+5 kg</span>
+</div>
+<div style="display:flex;align-items:center;gap:12px;height:60px">
+<span style="width:34px;height:34px;border-radius:50%;background:#1E2410;color:#D7FF3F;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></span>
+<span style="flex:1"><span style="display:block;font-size:15px;font-weight:700">Reverse pec deck</span><span style="display:block;font-size:13px;color:#8E8E93">Most reps at 35 kg · 14</span></span>
+<span style="font-size:14px;font-weight:800;color:#D7FF3F">+1 rep</span>
+</div>
+</div>
+</section>
+
+<section class="r"  style="animation-delay:0.80s;border-radius:24px;background:#1C1C1E;padding:16px 18px">
+<h2 style="margin:0;font-size:17px;font-weight:800">Skipped hammer curl</h2>
+<p style="margin:4px 0 0;font-size:14px;line-height:1.5;color:#AEAEB2">2 sets left. Saturday's Upper has room for them.</p>
+<sc-if value="{{notMoved}}" hint-placeholder-val="{{true}}">
+<div style="margin-top:12px;display:grid;grid-template-columns:minmax(0, 1.4fr) minmax(0, 1fr);gap:8px">
+<button onClick="{{moveIt}}" style="height:46px;border-radius:23px;border:0;background:#F5F5F7;color:#000;font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Add to Saturday</button>
+<button onClick="{{dropIt}}" style="height:46px;border-radius:23px;border:0;background:#2C2C2E;color:#F5F5F7;font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:700;cursor:pointer">Let it go</button>
+</div>
+</sc-if>
+<sc-if value="{{moved}}" hint-placeholder-val="{{false}}">
+<div role="status" class="pop"  style="margin-top:12px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:#D7FF3F"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>{{movedText}}</div>
+</sc-if>
+</section>
+
+<section class="r"  style="animation-delay:0.90s;border-radius:24px;background:#1C1C1E;padding:16px 18px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-size:17px;font-weight:800">Sets this week</h2><span style="font-size:12px;color:#8E8E93">done / target</span></div>
+<div style="margin-top:12px;display:flex;flex-direction:column;gap:12px">
+<sc-for list="{{muscles}}" as="m" hint-placeholder-count="6">
+<div>
+<div style="display:flex;justify-content:space-between;font-size:14px"><span style="font-weight:600">{{m.name}}</span><span style="color:#8E8E93"><strong style="color:#F5F5F7">{{m.done}}</strong> / {{m.target}}</span></div>
+<div style="margin-top:6px;height:8px;border-radius:4px;background:#3D1520;overflow:hidden"><div class="grow" style="animation-delay:{{m.delay}};height:100%;border-radius:4px;background:#FF5C8A;width:{{m.pct}}"></div></div>
+</div>
+</sc-for>
+</div>
+<p style="margin:12px 0 0;font-size:13px;color:#8E8E93">Legs come up Thursday and Friday.</p>
+</section>
+</div>
+
+<div class="sheet"  style="animation-delay:0.40s;position:absolute;left:0;right:0;bottom:0;padding:14px 20px 28px;background:#0A0A0B;border-top:1px solid #1C1C1E;display:grid;grid-template-columns:minmax(0, 1fr) minmax(0, 1.6fr);gap:10px">
+<button style="height:54px;border-radius:27px;border:0;background:#2C2C2E;color:#F5F5F7;font-family:'Plus Jakarta Sans',sans-serif;font-size:15px;font-weight:700;cursor:pointer">Share</button>
+<a href="DirB.dc.html" style="height:54px;border-radius:27px;background:#F5F5F7;color:#000;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800">Done</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1260}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { moved: null }; }
+  renderVals() {
+    const rows = [['Chest', 10, 12], ['Back', 9, 14], ['Rear delts', 5, 8], ['Biceps', 3, 10], ['Triceps', 4, 10], ['Legs', 0, 30]];
+    const m = this.state.moved;
+    return {
+      muscles: rows.map((r, i) => ({ delay: (1.05 + i * 0.07).toFixed(2) + 's', name: r[0], done: r[1], target: r[2], pct: Math.round(Math.min(1, r[1] / r[2]) * 100) + '%' })),
+      moved: m !== null, notMoved: m === null,
+      movedText: m === 'sat' ? 'Added to Saturday. Upper is now about 60 min.' : 'Skipped for this week.',
+      moveIt: () => this.setState({ moved: 'sat' }), dropIt: () => this.setState({ moved: 'drop' })
+    };
+  }
+}
+</script>
+</body>
+</html>

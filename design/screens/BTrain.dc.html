@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>B, train</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#000}
+a{color:#F5F5F7;text-decoration:none}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes riseB{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.7)}60%{opacity:1;transform:scale(1.07)}100%{opacity:1;transform:scale(1)}}
+@keyframes popB{0%{opacity:0;transform:scale(.7)}60%{opacity:1;transform:scale(1.07)}100%{opacity:1;transform:scale(1)}}
+@keyframes bump{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes bumpB{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes draw{from{stroke-dasharray:0 1000}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes growY{from{transform:scaleY(0)}}
+@keyframes fadeA{from{opacity:0;transform:translateY(10px)}}
+@keyframes fadeB{from{opacity:0;transform:translateY(10px)}}
+@keyframes sheet{from{transform:translateY(100%)}}
+@keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(245,245,247,.45)}50%{box-shadow:0 0 0 7px rgba(245,245,247,0)}}
+.r{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.pop{animation:pop .55s cubic-bezier(.2,.8,.2,1) both}
+.draw{animation:draw 1.3s cubic-bezier(.3,.7,.2,1) both}
+.grow{transform-origin:left center;animation:grow 1s cubic-bezier(.3,.7,.2,1) both}
+.sheet{animation:sheet .55s cubic-bezier(.2,.8,.2,1) both}
+.pulse{animation:pulse 2s ease-in-out infinite}
+button,a{transition:transform .16s ease,background-color .25s ease,border-color .25s ease,color .25s ease,box-shadow .25s ease}
+button:active,a:active{transform:scale(.96)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#000;color:#F5F5F7;font-family:'Plus Jakarta Sans',system-ui,sans-serif;box-sizing:border-box">
+<div style="padding:52px 20px 0;display:flex;flex-direction:column;gap:16px">
+
+<div class="r"  style="display:flex;justify-content:space-between;align-items:center">
+<h1 style="margin:0;font-size:30px;font-weight:800;letter-spacing:-0.02em">Train</h1>
+<a href="BHistory.dc.html" aria-label="Workout history" style="width:44px;height:44px;border-radius:50%;background:#1C1C1E;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/></svg></a>
+</div>
+
+<section aria-label="This week" class="r" style="animation-delay:0.06s">
+<div style="display:flex;align-items:center;gap:10px">
+<span style="font-size:14px;font-weight:700">This week</span>
+<span aria-hidden="true" style="flex:1;height:6px;border-radius:3px;background:#3D1520;overflow:hidden"><span style="display:block;height:100%;width:{{weekPct}};background:#FF5C8A;border-radius:3px"></span></span>
+<span style="font-size:13px;font-weight:700;color:#AEAEB2">{{doneCount}} of {{totalCount}}</span>
+</div>
+<div style="margin-top:10px;display:grid;grid-template-columns:repeat(7, minmax(0, 1fr));gap:5px">
+<sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+<button draggable="{{d.movable}}" onDragStart="{{d.onDragStart}}" onDragOver="{{d.onDragOver}}" onDrop="{{d.onDrop}}" onDragEnd="{{d.onDragEnd}}" onClick="{{d.pick}}" aria-label="{{d.aria}}" aria-pressed="{{d.selected}}" style="animation:{{d.anim}};height:76px;padding:0;border-radius:16px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-family:'Plus Jakarta Sans',sans-serif;background:{{d.bg}};border:{{d.border}};color:{{d.color}};box-shadow:{{d.halo}};opacity:{{d.opacity}}">
+<span style="font-size:11px;font-weight:700;opacity:0.75">{{d.dow}}</span>
+<span style="font-size:17px;font-weight:800;line-height:1">{{d.date}}</span>
+<span style="font-size:10px;font-weight:700;letter-spacing:0.02em">{{d.short}}</span>
+</button>
+</sc-for>
+</div>
+<div style="margin-top:6px;font-size:12px;color:#8E8E93">Tap a day to see it. Drag one onto another to swap.</div>
+</section>
+
+<section style="animation:{{heroAnim}};border-radius:28px;background:#1C1C1E;padding:20px">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:12px;font-weight:800;letter-spacing:0.08em;color:{{hero.labelColor}}">{{hero.label}}</span><span style="font-size:12px;font-weight:600;color:#8E8E93">{{hero.side}}</span></div>
+<h2 style="margin:6px 0 0;font-size:34px;font-weight:800;letter-spacing:-0.03em;line-height:1.05">{{hero.name}}</h2>
+<div style="margin-top:4px;font-size:14px;color:#AEAEB2">{{hero.meta}}</div>
+
+<sc-if value="{{hero.hasChips}}" hint-placeholder-val="{{true}}">
+<div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap">
+<sc-for list="{{hero.chips}}" as="c" hint-placeholder-count="3"><span style="padding:5px 10px;border-radius:12px;background:#2C2C2E;font-size:12px;font-weight:700">{{c}}</span></sc-for>
+</div>
+</sc-if>
+<sc-if value="{{hero.hasTips}}" hint-placeholder-val="{{true}}">
+<div style="margin-top:12px;display:flex;flex-direction:column;gap:6px">
+<sc-for list="{{hero.tips}}" as="t" hint-placeholder-count="2"><div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:{{t.color}}"><span style="width:6px;height:6px;border-radius:50%;background:{{t.color}};flex-shrink:0"></span>{{t.text}}</div></sc-for>
+</div>
+</sc-if>
+
+<div style="margin-top:16px;display:grid;grid-template-columns:{{hero.cols}};gap:8px">
+<sc-if value="{{hero.showPreview}}" hint-placeholder-val="{{true}}"><a href="BPreview.dc.html" style="height:54px;border-radius:27px;background:#2C2C2E;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700">Preview</a></sc-if>
+<sc-if value="{{hero.isStart}}" hint-placeholder-val="{{true}}"><a href="BWorkout.dc.html" style="height:54px;border-radius:27px;background:#F5F5F7;color:#000;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:800"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5l13 7.5-13 7.5z"/></svg>{{hero.startLabel}}</a></sc-if>
+<sc-if value="{{hero.isMove}}" hint-placeholder-val="{{false}}"><button onClick="{{hero.doToday}}" style="height:54px;border-radius:27px;border:0;background:#F5F5F7;color:#000;font-family:'Plus Jakarta Sans',sans-serif;font-size:16px;font-weight:800;cursor:pointer">Do it today</button></sc-if>
+<sc-if value="{{hero.isResults}}" hint-placeholder-val="{{false}}"><a href="BDone.dc.html" style="height:54px;border-radius:27px;background:#2C2C2E;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700">See results</a></sc-if>
+</div>
+</section>
+
+<sc-if value="{{hasFixes}}" hint-placeholder-val="{{true}}">
+<section aria-label="Change today" style="animation:{{fixAnim}}">
+<div style="font-size:13px;font-weight:700;color:#8E8E93">Plans changed?</div>
+<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px">
+<sc-for list="{{fixes}}" as="f" hint-placeholder-count="3"><button onClick="{{f.run}}" aria-pressed="{{f.on}}" style="height:44px;padding:0 14px;border-radius:22px;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;font-weight:700;background:{{f.bg}};color:{{f.color}};border:{{f.border}}">{{f.label}}</button></sc-for>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{hasToast}}" hint-placeholder-val="{{false}}">
+<div role="status" class="pop"  style="display:flex;align-items:center;gap:10px;padding:6px 6px 6px 16px;border-radius:22px;background:#2C2C2E">
+<span style="flex:1;font-size:13px;font-weight:600;line-height:1.35">{{toast}}</span>
+<button onClick="{{undo}}" style="height:40px;padding:0 16px;border:0;border-radius:20px;background:#F5F5F7;color:#000;font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Undo</button>
+</div>
+</sc-if>
+</div>
+
+<nav aria-label="Main" style="position:absolute;left:0;right:0;bottom:0;height:84px;background:#0A0A0B;border-top:1px solid #1C1C1E;display:flex;justify-content:space-around;padding:8px 24px 20px;box-sizing:border-box">
+<a href="DirB.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:72px;font-size:11px;font-weight:600;color:#8E8E93"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/></svg>Today</a>
+<a href="BTrain.dc.html" aria-current="page" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:72px;font-size:11px;font-weight:700"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg>Train</a>
+<a href="BProgress.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:72px;font-size:11px;font-weight:600;color:#8E8E93"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Progress</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { plan: ['push', 'rest', 'pull', 'lower1', 'lower2', 'upper', 'rest'], sel: 2, drag: null, prev: null, toast: '', short: false, n: 0, swapped: null };
+  }
+  lib() {
+    return {
+      rest: { name: 'Rest', short: 'Rest' },
+      push: { name: 'Push', short: 'Push', focus: 'Chest, shoulders, triceps', min: 55, n: 6, chips: ['Chest 46%', 'Triceps 30%', 'Shoulders 24%'], tips: ['Bench press: aim for 8, 8, 7'] },
+      pull: { name: 'Pull', short: 'Pull', focus: 'Back and biceps', min: 45, n: 6, chips: ['Back 53%', 'Biceps 29%', 'Rear delts 18%'], tips: ['Lat pulldown: add 5 kg', 'Cable row: go lighter, set 1 was 6 reps'] },
+      lower1: { name: 'Lower 1', short: 'Leg 1', focus: 'Quads first', min: 50, n: 6, chips: ['Quads 48%', 'Glutes 22%', 'Hamstrings 18%'], tips: ['Calf raise: add 2.5 kg'] },
+      lower2: { name: 'Lower 2', short: 'Leg 2', focus: 'Glutes first', min: 50, n: 6, chips: ['Glutes 44%', 'Hamstrings 34%', 'Calves 22%'], tips: ['Hip abduction: add 5 kg'] },
+      upper: { name: 'Upper', short: 'Upper', focus: 'Full upper body', min: 55, n: 6, chips: ['Chest 30%', 'Back 30%', 'Shoulders 22%'], tips: ['Push and pull in one session'] }
+    };
+  }
+  commit(plan, toast, extra) {
+    this.setState(Object.assign({ plan: plan, prev: { plan: this.state.plan, sel: this.state.sel, short: this.state.short }, toast: toast, drag: null, n: this.state.n + 1, swapped: null }, extra || {}));
+  }
+  swap(a, b) {
+    const today = 2;
+    if (a === null || a === b || a < today || b < today) return;
+    const L = this.lib(), dows = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const plan = this.state.plan.slice(); const t = plan[a]; plan[a] = plan[b]; plan[b] = t;
+    this.commit(plan, L[plan[b]].name + ' is now ' + dows[b] + ', ' + L[plan[a]].name + ' is ' + dows[a] + '.', { sel: b, swapped: [a, b] });
+  }
+  renderVals() {
+    const L = this.lib(), st = this.state, today = 2;
+    const dows = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const workouts = st.plan.filter((p) => p !== 'rest').length;
+    const done = 1;
+    const days = st.plan.map((id, i) => {
+      const w = L[id], past = i < today, rest = id === 'rest', isDone = past && !rest, sel = st.sel === i;
+      const movable = !past, target = st.drag !== null && st.drag !== i && movable;
+      let bg = rest ? 'transparent' : '#1C1C1E', color = rest ? '#8E8E93' : '#F5F5F7', border = rest ? '1.5px dashed #3A3A3C' : '1.5px solid transparent';
+      if (isDone) { bg = '#FF5C8A'; color = '#000'; border = '1.5px solid #FF5C8A'; }
+      if (i === today) border = '2px solid #F5F5F7';
+      if (target) border = '1.5px dashed #D7FF3F';
+      return {
+        dow: dows[i].charAt(0), date: 7 + i, short: isDone ? 'Done' : w.short, selected: sel, movable: movable,
+        bg: bg, color: color, border: border, opacity: past && rest ? '0.5' : '1',
+        halo: sel ? '0 0 0 3px #000, 0 0 0 5px #D7FF3F' : 'none',
+        aria: dows[i] + ' ' + (7 + i) + ', ' + w.name + (isDone ? ', done' : '') + (i === today ? ', today' : ''),
+        anim: (st.swapped && st.swapped.indexOf(i) >= 0) ? ((st.n % 2 ? 'popB' : 'pop') + ' .5s cubic-bezier(.2,.8,.2,1) both') : ('rise .5s cubic-bezier(.2,.8,.2,1) ' + (0.1 + i * 0.045).toFixed(3) + 's both'),
+        pick: () => this.setState({ sel: i, n: st.n + 1, swapped: null }),
+        onDragStart: (e) => { if (!movable) { e.preventDefault(); return; } e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(i)); this.setState({ drag: i }); },
+        onDragOver: (e) => { if (movable) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; } },
+        onDrop: (e) => { e.preventDefault(); const f = parseInt(e.dataTransfer.getData('text/plain'), 10); this.swap(isNaN(f) ? st.drag : f, i); },
+        onDragEnd: () => this.setState({ drag: null })
+      };
+    });
+
+    const s = st.sel, id = st.plan[s], w = L[id], rest = id === 'rest', past = s < today, isToday = s === today;
+    const dayLabel = isToday ? 'TODAY' : dows[s].toUpperCase() + ' ' + (7 + s);
+    let hero;
+    if (past && !rest) {
+      hero = { label: dayLabel + ' · DONE', labelColor: '#FF5C8A', side: '', name: w.name, meta: '61 min · 2,640 kg · 4 records', chips: [], tips: [], showPreview: false, isStart: false, isMove: false, isResults: true, cols: '1fr' };
+    } else if (rest) {
+      hero = { label: dayLabel, labelColor: '#8E8E93', side: '', name: past ? 'Rested' : 'Rest day', meta: past ? 'Recovery counts too.' : 'Nothing to lift. A 20 to 30 minute walk helps you recover.', chips: [], tips: [], showPreview: false, isStart: false, isMove: false, isResults: false, cols: '1fr' };
+    } else {
+      const short = st.short && isToday;
+      hero = {
+        label: dayLabel, labelColor: '#FF5C8A', side: isToday ? 'Last time 46 min' : '',
+        name: w.name,
+        meta: short ? w.focus + ' · 4 exercises · 30 min' : w.focus + ' · ' + w.n + ' exercises · ' + w.min + ' min',
+        chips: w.chips,
+        tips: w.tips.map((t, k) => ({ text: t, color: k === 0 ? '#D7FF3F' : '#AEAEB2' })),
+        showPreview: true, isStart: isToday, isMove: !isToday, isResults: false, cols: 'minmax(0, 1fr) minmax(0, 1.5fr)',
+        startLabel: short ? 'Start short version' : 'Start workout',
+        doToday: () => this.swap(s, today)
+      };
+    }
+    hero.hasChips = hero.chips.length > 0; hero.hasTips = hero.tips.length > 0;
+
+    const fixes = [];
+    if (!past && s < 6) fixes.push({ label: 'Swap with ' + dows[s + 1], run: () => this.swap(s, s + 1) });
+    if (isToday && !rest && st.plan[6] === 'rest') fixes.push({ label: 'Rest today, shift the week', run: () => {
+      const p = st.plan.slice(0, today).concat(['rest']).concat(st.plan.slice(today, 6));
+      this.commit(p, 'Rest today. Everything from ' + w.name + ' on moves one day later.', { sel: today, short: false });
+    } });
+    if (isToday && !rest) fixes.push({ label: st.short ? 'Back to full workout' : 'Short on time · 30 min', on: st.short, run: () => this.setState({ short: !st.short, n: st.n + 1, swapped: null }) });
+    fixes.forEach((f) => { f.on = !!f.on; f.bg = f.on ? '#1E2410' : 'transparent'; f.color = f.on ? '#D7FF3F' : '#F5F5F7'; f.border = f.on ? '1.5px solid #D7FF3F' : '1.5px solid #3A3A3C'; });
+
+    return {
+      days: days, hero: hero, fixes: fixes, hasFixes: fixes.length > 0,
+      doneCount: done, totalCount: workouts, weekPct: Math.round(done / workouts * 100) + '%',
+      hasToast: !!st.toast, toast: st.toast,
+      heroAnim: st.n === 0 ? 'rise .6s cubic-bezier(.2,.8,.2,1) .35s both' : ((st.n % 2 ? 'riseB' : 'rise') + ' .42s cubic-bezier(.2,.8,.2,1) both'),
+      fixAnim: st.n === 0 ? 'rise .6s cubic-bezier(.2,.8,.2,1) .5s both' : ((st.n % 2 ? 'fadeB' : 'fadeA') + ' .35s cubic-bezier(.2,.8,.2,1) both'),
+      undo: () => this.setState(Object.assign({ prev: null, toast: '', n: st.n + 1, swapped: null }, st.prev || {}))
+    };
+  }
+}
+</script>
+</body>
+</html>

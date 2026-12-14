@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>B, history</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#000}
+a{color:#F5F5F7;text-decoration:none}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes riseB{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.7)}60%{opacity:1;transform:scale(1.07)}100%{opacity:1;transform:scale(1)}}
+@keyframes popB{0%{opacity:0;transform:scale(.7)}60%{opacity:1;transform:scale(1.07)}100%{opacity:1;transform:scale(1)}}
+@keyframes bump{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes bumpB{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes draw{from{stroke-dasharray:0 1000}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes growY{from{transform:scaleY(0)}}
+@keyframes fadeA{from{opacity:0;transform:translateY(10px)}}
+@keyframes fadeB{from{opacity:0;transform:translateY(10px)}}
+@keyframes sheet{from{transform:translateY(100%)}}
+@keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(245,245,247,.45)}50%{box-shadow:0 0 0 7px rgba(245,245,247,0)}}
+.r{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.pop{animation:pop .55s cubic-bezier(.2,.8,.2,1) both}
+.draw{animation:draw 1.3s cubic-bezier(.3,.7,.2,1) both}
+.grow{transform-origin:left center;animation:grow 1s cubic-bezier(.3,.7,.2,1) both}
+.sheet{animation:sheet .55s cubic-bezier(.2,.8,.2,1) both}
+.pulse{animation:pulse 2s ease-in-out infinite}
+button,a{transition:transform .16s ease,background-color .25s ease,border-color .25s ease,color .25s ease,box-shadow .25s ease}
+button:active,a:active{transform:scale(.96)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="width:390px;height:940px;position:relative;overflow:hidden;background:#000;color:#F5F5F7;font-family:'Plus Jakarta Sans',system-ui,sans-serif;box-sizing:border-box">
+<div style="padding:52px 20px 110px;display:flex;flex-direction:column;gap:16px">
+
+<div class="r"  style="display:flex;align-items:center;gap:12px">
+<a href="BTrain.dc.html" aria-label="Back to Train" style="width:44px;height:44px;border-radius:50%;background:#1C1C1E;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a>
+<h1 style="margin:0;font-size:30px;font-weight:800;letter-spacing:-0.02em">History</h1>
+</div>
+
+<section class="r"  style="animation-delay:0.06s;border-radius:26px;background:#1C1C1E;padding:10px 12px 16px">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<button aria-label="Previous month" style="width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:#F5F5F7;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+<span style="font-size:17px;font-weight:800">December 2026</span>
+<button aria-label="Next month" style="width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:#F5F5F7;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+</div>
+<div aria-hidden="true" style="margin-top:4px;display:grid;grid-template-columns:repeat(7, minmax(0, 1fr));font-size:12px;font-weight:700;color:#8E8E93;text-align:center"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+<div style="margin-top:8px;display:grid;grid-template-columns:repeat(7, minmax(0, 1fr));row-gap:6px;justify-items:center">
+<sc-for list="{{cells}}" as="c" hint-placeholder-count="32">
+<sc-if value="{{c.blank}}" hint-placeholder-val="{{false}}"><span></span></sc-if>
+<sc-if value="{{c.real}}" hint-placeholder-val="{{true}}">
+<button onClick="{{c.pick}}" aria-label="{{c.aria}}" aria-pressed="{{c.selected}}" style="animation:pop .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:{{c.delay}};width:44px;height:44px;border-radius:50%;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;padding:0;background:{{c.bg}};color:{{c.color}};border:{{c.border}};font-weight:{{c.weight}};box-shadow:{{c.halo}}">
+<span>{{c.day}}</span>
+<span style="width:4px;height:4px;border-radius:50%;margin-top:1px;background:{{c.dot}}"></span>
+</button>
+</sc-if>
+</sc-for>
+</div>
+<div style="margin-top:12px;display:flex;justify-content:center;gap:16px;font-size:12px;font-weight:600;color:#8E8E93">
+<span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:#FF5C8A"></span>Trained</span>
+<span style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;border:2px solid #F5F5F7;box-sizing:border-box"></span>Today</span>
+<span style="display:flex;align-items:center;gap:6px"><span style="width:5px;height:5px;border-radius:50%;background:#636366"></span>Planned</span>
+</div>
+</section>
+
+<section style="animation:{{selAnim}};border-radius:26px;background:#1C1C1E;padding:16px 18px">
+<div style="font-size:12px;font-weight:700;letter-spacing:0.08em;color:#FF5C8A">{{sel.date}}</div>
+<div style="margin-top:4px;font-size:24px;font-weight:800;letter-spacing:-0.02em">{{sel.title}}</div>
+<div style="margin-top:2px;font-size:14px;color:#AEAEB2">{{sel.meta}}</div>
+<sc-if value="{{sel.open}}" hint-placeholder-val="{{true}}">
+<a href="BDone.dc.html" style="margin-top:12px;height:46px;border-radius:23px;background:#2C2C2E;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700">Open workout</a>
+</sc-if>
+</section>
+
+<div class="r"  style="animation-delay:0.55s;display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:8px">
+<div style="border-radius:20px;background:#1C1C1E;padding:12px 14px"><div style="font-size:12px;color:#8E8E93">Workouts</div><div style="margin-top:2px;font-size:22px;font-weight:800">4</div></div>
+<div style="border-radius:20px;background:#1C1C1E;padding:12px 14px"><div style="font-size:12px;color:#8E8E93">Time</div><div style="margin-top:2px;font-size:22px;font-weight:800">3h 30m</div></div>
+<div style="border-radius:20px;background:#1C1C1E;padding:12px 14px"><div style="font-size:12px;color:#8E8E93">Volume, kg</div><div style="margin-top:2px;font-size:22px;font-weight:800">10,600</div></div>
+</div>
+</div>
+
+<nav aria-label="Main" style="position:absolute;left:0;right:0;bottom:0;height:84px;background:#0A0A0B;border-top:1px solid #1C1C1E;display:flex;justify-content:space-around;padding:8px 24px 20px;box-sizing:border-box">
+<a href="DirB.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:72px;font-size:11px;font-weight:600;color:#8E8E93"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/></svg>Today</a>
+<a href="BTrain.dc.html" aria-current="page" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:72px;font-size:11px;font-weight:700"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg>Train</a>
+<a href="BProgress.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:72px;font-size:11px;font-weight:600;color:#8E8E93"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Progress</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":940}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { sel: 7, n: 0 }; }
+  renderVals() {
+    const today = 9;
+    const done = {
+      2: ['Lower 1', '54 min · 3,120 kg · 2 records'], 3: ['Lower 2', '49 min · 2,860 kg'],
+      4: ['Pull', '46 min · 1,980 kg · 1 record'], 7: ['Push', '61 min · 2,640 kg · 4 records']
+    };
+    const plan = ['Push', 'Rest', 'Pull', 'Lower 1', 'Lower 2', 'Upper', 'Rest'];
+    const dows = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const cells = [{ blank: true, real: false }];
+    for (let d = 1; d <= 31; d++) {
+      const dow = d % 7;
+      const isDone = !!done[d], isToday = d === today, sel = this.state.sel === d;
+      const isPlanned = d > today && plan[dow] !== 'Rest';
+      let bg = 'transparent', color = d < today && !isDone ? '#636366' : '#F5F5F7', border = '0';
+      if (isDone) { bg = '#FF5C8A'; color = '#000'; }
+      if (isToday) border = '2px solid #F5F5F7';
+      cells.push({
+        blank: false, real: true, delay: (0.12 + d * 0.012).toFixed(3) + 's', day: d, selected: sel, bg: bg, color: color, border: border,
+        weight: isDone || isToday ? '800' : '600',
+        halo: sel ? '0 0 0 3px #000, 0 0 0 5px #D7FF3F' : 'none',
+        dot: isPlanned ? '#636366' : 'transparent',
+        aria: dows[dow] + ' Dec ' + d + (isDone ? ', ' + done[d][0] + ' done' : isToday ? ', today' : isPlanned ? ', ' + plan[dow] + ' planned' : ''),
+        pick: () => this.setState({ sel: d, n: this.state.n + 1 })
+      });
+    }
+    const s = this.state.sel, sd = s % 7;
+    let sel;
+    if (done[s]) sel = { title: done[s][0], meta: done[s][1], open: true };
+    else if (s === today) sel = { title: 'Pull', meta: 'Today · in progress', open: false };
+    else if (plan[sd] === 'Rest') sel = { title: 'Rest day', meta: s < today ? 'Rested' : 'Planned rest', open: false };
+    else if (s > today) sel = { title: plan[sd], meta: 'Planned', open: false };
+    else sel = { title: plan[sd], meta: 'Skipped. No harm done.', open: false };
+    sel.date = (dows[sd] + ', Dec ' + s).toUpperCase();
+    return { cells: cells, sel: sel, selAnim: this.state.n === 0 ? 'rise .6s cubic-bezier(.2,.8,.2,1) .45s both' : ((this.state.n % 2 ? 'fadeB' : 'fadeA') + ' .35s cubic-bezier(.2,.8,.2,1) both') };
+  }
+}
+</script>
+</body>
+</html>
