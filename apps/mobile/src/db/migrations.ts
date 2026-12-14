@@ -19,6 +19,7 @@ export const SYNCED_TABLES = [
   'meals',
   'meal_items',
   'custom_foods',
+  'food_favourites',
   'weigh_ins',
   'daily_steps',
 ] as const;
@@ -134,9 +135,16 @@ ALTER TABLE program_day_exercises ADD COLUMN step_kg REAL NOT NULL DEFAULT 2.5;
 // The running rest timer lives here, as its end time, so it is right when the app comes back.
 const v4 = `CREATE TABLE local_state (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);`;
 
+// Favourite foods: user data, so it syncs. food_id is a catalog id or a custom food id. One live row per food.
+const v5 = `
+${synced('food_favourites', 'food_id TEXT NOT NULL')}
+CREATE UNIQUE INDEX food_favourites_food ON food_favourites(food_id) WHERE deleted = 0;
+`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, sql: v1 },
   { version: 2, sql: v2 },
   { version: 3, sql: v3 },
   { version: 4, sql: v4 },
+  { version: 5, sql: v5 },
 ];
