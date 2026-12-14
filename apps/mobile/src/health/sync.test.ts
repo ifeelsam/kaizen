@@ -46,7 +46,8 @@ describe('first sync', () => {
 
   it('does not lose a reading that arrives while the first read is running: the token was taken before it', async () => {
     bridge.add(weight('w1', 5, 80));
-    bridge.afterRead = () => {
+    bridge.afterRead = (type) => {
+      if (type !== 'weight') return;
       bridge.afterRead = null;
       bridge.add(weight('late', 0, 79.5));
     };

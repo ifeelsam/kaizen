@@ -18,7 +18,7 @@ export class FakeBridge implements HealthBridge {
   failChanges: ReadType | null = null;
   failWrite = false;
   /** Runs just after a read returns: a record arriving while the sync is in progress. */
-  afterRead: (() => void) | null = null;
+  afterRead: ((type: ReadType) => void) | null = null;
 
   calls = {
     tokens: [] as ReadType[],
@@ -80,7 +80,7 @@ export class FakeBridge implements HealthBridge {
   readSince = async (type: ReadType, since: number) => {
     this.calls.readSince.push({ type, since });
     const found = this.records.filter((r) => r.kind === type && (r.kind === 'weight' ? r.time : r.start) >= since);
-    this.afterRead?.();
+    this.afterRead?.(type);
     return found;
   };
 
