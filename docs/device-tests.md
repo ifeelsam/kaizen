@@ -18,3 +18,11 @@ I checked: 26 unit tests (migrations, UUIDv7, outbox writes, soft delete) runnin
 - [ ] App still opens to the three tabs after a splash (it now waits for the database to open and migrate; a hang on the splash means the migration failed)
 - [ ] Kill the app and reopen: still opens (second launch skips the already-applied migration)
 - [ ] After a fresh install, clearing app data and reopening also works
+
+## Step 3: seed data
+
+I checked: 11 data tests (ids exist, templates cover 2 to 6 days, food numbers add up), 7 seeding tests on Node's SQLite, typecheck, `expo-doctor`, and that Metro bundles the data (bundle 3.3 MB). I did not run the seeding on a phone.
+
+- [ ] First launch after install is not painfully slow on the splash. It now loads 887 exercises and 244 foods into SQLite once (should be a second or two, then never again)
+- [ ] Second launch is as fast as before (catalog version unchanged, nothing reloads)
+- [ ] **Foods list is approximate.** Skim `data/foods.txt` for dishes you eat daily (your dal, your rotis) and correct the numbers to your recipes

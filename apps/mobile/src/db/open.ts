@@ -1,6 +1,8 @@
+import { catalogVersion, exercises, foods } from '@fitness/data';
 import { getRandomBytes } from 'expo-crypto';
 import { openDatabaseAsync } from 'expo-sqlite';
 import { migrate } from './migrate';
+import { seedCatalog } from './seed';
 import { createStore, type Store } from './store';
 import type { Db } from './types';
 import { createUuidv7 } from './uuid';
@@ -30,6 +32,7 @@ export function getApp(): Promise<App> {
       },
     };
     await migrate(db);
+    await seedCatalog(db, { version: catalogVersion, exercises, foods });
     return { db, store: createStore(db, { newId: createUuidv7(getRandomBytes) }) };
   })();
   return opened;

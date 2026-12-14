@@ -103,4 +103,27 @@ const v1 = [
 );`,
 ].join('\n');
 
-export const MIGRATIONS: Migration[] = [{ version: 1, sql: v1 }];
+// Reference catalogs shipped with the app. Not synced: they are replaced wholesale when the bundled data changes.
+// Muscles, instructions and images are JSON arrays. Portions are JSON [{unit, grams}].
+const v2 = `
+CREATE TABLE exercises (
+  id TEXT PRIMARY KEY NOT NULL,
+  name TEXT NOT NULL,
+  equipment TEXT, level TEXT, mechanic TEXT, force TEXT, category TEXT NOT NULL,
+  primary_muscles TEXT NOT NULL, secondary_muscles TEXT NOT NULL, instructions TEXT NOT NULL, images TEXT NOT NULL
+);
+CREATE INDEX exercises_name ON exercises(name COLLATE NOCASE);
+CREATE TABLE foods (
+  id TEXT PRIMARY KEY NOT NULL,
+  name TEXT NOT NULL, category TEXT NOT NULL,
+  kcal_100g REAL NOT NULL, protein_100g REAL NOT NULL, carbs_100g REAL NOT NULL, fat_100g REAL NOT NULL,
+  portions TEXT NOT NULL
+);
+CREATE INDEX foods_name ON foods(name COLLATE NOCASE);
+CREATE TABLE catalog_meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);
+`;
+
+export const MIGRATIONS: Migration[] = [
+  { version: 1, sql: v1 },
+  { version: 2, sql: v2 },
+];
