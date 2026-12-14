@@ -170,3 +170,8 @@ Known gaps, by design for this step:
 - **Outside workouts show on Today only**, not yet on Train.
 - **Two phones on one server (phase 2):** each phone reads its own Health Connect, so the same outside workout could be imported by both. That needs a dedupe rule when sync arrives.
 - iPhone and Apple Health: phase 4.
+
+### What I tried on the emulator (step 10), and what it showed
+This machine has a `Pixel_9a` virtual device (Android 37, 16 KB memory pages, Health Connect included). I booted it, built the dev app for it (`expo run:android` works: Gradle succeeds in about a minute, the APK has the Kotlin module in it and passes a 16 KB alignment check) and installed it. **The app would not start on that emulator** ("Activity class app.kaizen.fitness.MainActivity does not exist", though the class is in the APK). I ruled out my Health Connect manifest additions by removing all of them and rebuilding: same failure. I did not uninstall the app from the emulator (that would erase its data), and I stopped the emulator I had started. Your own Metro process was left alone.
+- So **no screen from any step has been seen running by me**, still, and I cannot tell whether this is the emulator image or something in the app itself. If the dev build does not open on your phone either, that is the first thing to tell me.
+- Something worth trying on your side if the emulator behaves the same for you: wipe the emulator's data (`adb uninstall app.kaizen.fitness`, then `pnpm android` again) in case its package state is stale.
