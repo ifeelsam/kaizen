@@ -40,3 +40,29 @@ export function trendWeight(weighings: Weighing[]): TrendPoint[] {
   }
   return out;
 }
+
+const spanDays = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
+
+/** Change in trend weight per week over the last `windowDays`. Null until there is at least a week of readings. */
+export function trendRatePerWeek(points: TrendPoint[], windowDays = 28): number | null {
+  const last = points[points.length - 1];
+  if (!last) return null;
+  const from = points.find((p) => spanDays(p.date, last.date) <= windowDays);
+  if (!from) return null;
+  const days = spanDays(from.date, last.date);
+  return days < 7 ? null : ((last.trendKg - from.trendKg) / days) * 7;
+}
+
+/**
+ * Where the trend is against the target pace line from the starting weight (positive behindKg = behind the line).
+ * The line stops at the goal weight. Null for maintain or with no pace.
+ */
+export function paceStatus(a: { startKg: number; startDate: string; goal: 'lose' | 'maintain' | 'gain'; goalKg: number | null; paceKgPerWeek: number; trendKg: number; today: string }): { expectedKg: number; behindKg: number } | null {
+  if (a.goal === 'maintain' || a.paceKgPerWeek <= 0) return null;
+  const weeks = Math.max(0, spanDays(a.startDate, a.today)) / 7;
+  const moved = a.paceKgPerWeek * weeks;
+  const lose = a.goal === 'lose';
+  let expected = lose ? a.startKg - moved : a.startKg + moved;
+  if (a.goalKg !== null) expected = lose ? Math.max(expected, a.goalKg) : Math.min(expected, a.goalKg);
+  return { expectedKg: expected, behindKg: lose ? a.trendKg - expected : expected - a.trendKg };
+}

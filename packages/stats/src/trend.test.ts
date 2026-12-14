@@ -58,3 +58,52 @@ describe('trendWeight', () => {
     expect(t[1]!.trendKg).toBe(80);
   });
 });
+
+import { paceStatus, trendRatePerWeek } from './trend';
+
+const pt = (date: string, trendKg: number) => ({ date, weightKg: trendKg, trendKg });
+
+describe('trendRatePerWeek', () => {
+  it('is the change in trend per week over the recent span', () => {
+    expect(trendRatePerWeek([pt('2026-12-01', 80), pt('2026-12-15', 79)])).toBeCloseTo(-0.5, 5);
+  });
+  it('is null with one point or under a week of data: too early to say', () => {
+    expect(trendRatePerWeek([])).toBeNull();
+    expect(trendRatePerWeek([pt('2026-12-01', 80)])).toBeNull();
+    expect(trendRatePerWeek([pt('2026-12-01', 80), pt('2026-12-06', 79)])).toBeNull();
+  });
+  it('only looks at the last 28 days', () => {
+    const r = trendRatePerWeek([pt('2026-10-01', 90), pt('2026-11-17', 80), pt('2026-12-15', 78)]);
+    expect(r).toBeCloseTo(-0.5, 5); // 80 -> 78 over 28 days, not the long fall before
+  });
+  it('is positive when gaining', () => {
+    expect(trendRatePerWeek([pt('2026-12-01', 70), pt('2026-12-15', 71)])).toBeCloseTo(0.5, 5);
+  });
+});
+
+describe('paceStatus', () => {
+  const base = { startKg: 80, startDate: '2026-12-01', paceKgPerWeek: 0.5, today: '2026-12-15' };
+  it('says how far behind a lose target the trend is (positive = behind)', () => {
+    const s = paceStatus({ ...base, goal: 'lose', goalKg: 70, trendKg: 79.5 })!;
+    expect(s.expectedKg).toBeCloseTo(79, 5); // 2 weeks at 0.5
+    expect(s.behindKg).toBeCloseTo(0.5, 5);
+  });
+  it('is negative when ahead of it', () => {
+    expect(paceStatus({ ...base, goal: 'lose', goalKg: 70, trendKg: 78.4 })!.behindKg).toBeCloseTo(-0.6, 5);
+  });
+  it('works for gaining: behind means lighter than the line', () => {
+    const s = paceStatus({ startKg: 70, startDate: '2026-12-01', paceKgPerWeek: 0.25, today: '2026-12-15', goal: 'gain', goalKg: 75, trendKg: 70.2 })!;
+    expect(s.expectedKg).toBeCloseTo(70.5, 5);
+    expect(s.behindKg).toBeCloseTo(0.3, 5);
+  });
+  it('the line stops at the goal weight', () => {
+    expect(paceStatus({ ...base, goal: 'lose', goalKg: 79.5, trendKg: 79.5 })!.expectedKg).toBe(79.5);
+  });
+  it('has no line to compare with for maintain, or with no pace', () => {
+    expect(paceStatus({ ...base, goal: 'maintain', goalKg: null, trendKg: 80 })).toBeNull();
+    expect(paceStatus({ ...base, goal: 'lose', goalKg: 70, paceKgPerWeek: 0, trendKg: 80 })).toBeNull();
+  });
+  it('is on the start weight on the first day', () => {
+    expect(paceStatus({ ...base, today: '2026-12-01', goal: 'lose', goalKg: 70, trendKg: 80 })!.behindKg).toBe(0);
+  });
+});
