@@ -20,6 +20,7 @@ export const SYNCED_TABLES = [
   'meal_items',
   'custom_foods',
   'food_favourites',
+  'activities',
   'weigh_ins',
   'daily_steps',
 ] as const;
@@ -141,10 +142,27 @@ ${synced('food_favourites', 'food_id TEXT NOT NULL')}
 CREATE UNIQUE INDEX food_favourites_food ON food_favourites(food_id) WHERE deleted = 0;
 `;
 
+// Health Connect. activities: workouts done outside this app (a walk, a run), read in. Synced like any record.
+// health_links is phone-only (a Health Connect id means nothing on another device): which local row is which Health Connect
+// record, and the version last written, so a row is never written twice and a deletion coming back can be mapped to its row.
+const v6 = `
+${synced('activities', `started_at INTEGER NOT NULL, ended_at INTEGER NOT NULL, kind TEXT NOT NULL, title TEXT, source TEXT NOT NULL DEFAULT 'health_connect'`)}
+CREATE INDEX activities_started ON activities(started_at);
+CREATE TABLE health_links (
+  local_table TEXT NOT NULL,
+  local_id TEXT NOT NULL,
+  hc_id TEXT NOT NULL,
+  version INTEGER NOT NULL,
+  PRIMARY KEY (local_table, local_id)
+);
+CREATE UNIQUE INDEX health_links_hc ON health_links(local_table, hc_id);
+`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, sql: v1 },
   { version: 2, sql: v2 },
   { version: 3, sql: v3 },
   { version: 4, sql: v4 },
   { version: 5, sql: v5 },
+  { version: 6, sql: v6 },
 ];
