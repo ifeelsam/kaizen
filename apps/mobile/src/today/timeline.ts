@@ -1,5 +1,5 @@
 import type { Slot } from '../food/portions';
-import { fmtKg } from '../workout/format';
+import { fmtWeight, weightLabel, type Units } from '../units/convert';
 
 export interface DayMeal {
   id: string;
@@ -49,9 +49,9 @@ const TYPICAL: [Slot, number][] = [
  * The "Your day" list: what happened, in time order, then a marker for now, today's planned workout, and one prompt
  * for the next usual meal that is not logged yet. Late in the evening there is no prompt, so a missed meal is never pointed out.
  */
-export function buildTimeline(a: { now: number; meals: DayMeal[]; weighIns: DayWeighIn[]; sessions: DaySession[]; activities?: DayActivity[]; planned: PlannedWorkout | null }): TimelineItem[] {
+export function buildTimeline(a: { now: number; meals: DayMeal[]; weighIns: DayWeighIn[]; sessions: DaySession[]; activities?: DayActivity[]; planned: PlannedWorkout | null; units?: Units }): TimelineItem[] {
   const logged: Extract<TimelineItem, { id: string }>[] = [
-    ...a.weighIns.map((w) => ({ kind: 'weigh-in' as const, at: w.at, id: w.id, title: 'Weigh-in', value: `${fmtKg(w.kg)} kg` })),
+    ...a.weighIns.map((w) => ({ kind: 'weigh-in' as const, at: w.at, id: w.id, title: 'Weigh-in', value: `${fmtWeight(w.kg, a.units ?? 'metric')} ${weightLabel(a.units ?? 'metric')}` })),
     ...a.meals.map((m) => ({ kind: 'meal' as const, at: m.at, id: m.id, title: m.names.join(', '), value: String(Math.round(m.kcal)) })),
     ...(a.activities ?? []).map((x) => ({ kind: 'activity' as const, at: x.at, id: x.id, title: x.title, value: `${x.minutes} min` })),
     ...a.sessions.map((s) => ({ kind: 'workout-done' as const, at: s.at, id: s.id, title: `${s.name} done`, value: `${s.minutes} min` })),

@@ -102,7 +102,7 @@ describe('loadProgress', () => {
     await logMeal(store, { date: '2026-12-01', eatenAt: at(1, 8), slot: 'breakfast', items: [item('Old', 100)] });
     const p = await loadProgress(db, '2026-12-14');
     expect(p.weighings.map((w) => [w.date, w.weightKg])).toEqual([['2026-12-07', 80], ['2026-12-10', 81.2]]);
-    expect(p.profile).toMatchObject({ goal: 'lose', paceKgPerWeek: 0.5, goalKg: 74, kcal: 2200, protein: 160 });
+    expect(p.profile).toMatchObject({ goal: 'lose', paceKgPerWeek: 0.5, goalKg: 74, kcal: 2200, protein: 160, stepsTarget: 5000 });
     expect(p.program).toMatchObject({ startedOn: '2026-12-07' });
     expect(p.program!.days.map((d) => d.weekday)).toEqual([0, 2, 4]);
     expect(p.doneDates).toEqual(['2026-12-09']);

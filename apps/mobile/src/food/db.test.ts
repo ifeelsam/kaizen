@@ -170,9 +170,11 @@ describe('loadRecent', () => {
 
 describe('loadTargets', () => {
   it('is null before onboarding, and the profile targets after', async () => {
-    expect(await loadTargets(db)).toEqual({ kcal: null, protein: null });
+    expect(await loadTargets(db)).toEqual({ kcal: null, protein: null, steps: 5000 });
     await store.insert('profile', { kcal_target: 2290, protein_g_target: 160, onboarded_at: T0 });
-    expect(await loadTargets(db)).toEqual({ kcal: 2290, protein: 160 });
+    expect(await loadTargets(db)).toEqual({ kcal: 2290, protein: 160, steps: 5000 });
+    await db.run('UPDATE profile SET steps_target = 8000');
+    expect((await loadTargets(db)).steps).toBe(8000);
   });
 });
 

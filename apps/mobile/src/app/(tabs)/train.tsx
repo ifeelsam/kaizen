@@ -6,6 +6,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { useAppState } from '../../state';
+import { useUnits } from '../../units/useUnits';
 import { color, font } from '../../theme';
 import { cap, DOW, dayLabel, shortName, swapMessage } from '../../train/format';
 import { commitSlots } from '../../train/queries';
@@ -25,6 +26,7 @@ interface ToastState {
 
 export default function Train() {
   const { app } = useAppState();
+  const u = useUnits();
   const insets = useSafeAreaInsets();
   const { today, data, active, refresh } = useWeek();
   const [picked, setPicked] = useState<string | null>(null); // a date; null = today
@@ -109,7 +111,7 @@ export default function Train() {
   let meta = '';
   if (done) {
     label += ' · DONE';
-    meta = `${done.minutes} min · ${Math.round(done.volumeKg).toLocaleString('en-US')} kg`;
+    meta = `${done.minutes} min · ${u.vol(done.volumeKg)} ${u.label}`;
   } else if (!selDay) {
     labelColor = color.muted;
     name = past ? 'Rested' : 'Rest day';

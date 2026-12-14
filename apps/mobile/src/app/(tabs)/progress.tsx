@@ -1,7 +1,7 @@
 import { addDays, localDate, loggingConsistency, paceStatus, ringFraction, trendRatePerWeek, trendWeight, weekStartOf, workoutStreak, workoutsInRecentWeeks } from '@fitness/stats';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, G, Line, Polyline, Text as SvgText } from 'react-native-svg';
 import { chartGeometry } from '../../progress/chart';
@@ -12,9 +12,9 @@ import { Button } from '../../ui/Button';
 import { Rings } from '../../ui/Rings';
 import { Rise } from '../../ui/Rise';
 import { T } from '../../ui/Text';
-import { fmtKg } from '../../workout/format';
+import { useUnits } from '../../units/useUnits';
+import { GearIcon } from '../../ui/GearIcon';
 
-const STEPS_TARGET = 5000;
 const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const DOW_FULL = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const short = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
@@ -22,6 +22,7 @@ const short = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-U
 export default function Progress() {
   const { app } = useAppState();
   const insets = useSafeAreaInsets();
+  const u = useUnits();
   const [data, setData] = useState<ProgressData | null>(null);
   const [week, setWeek] = useState<{ date: string; kcal: number; protein: number; steps: number }[]>([]);
   const [width, setWidth] = useState(314);
@@ -56,8 +57,8 @@ export default function Progress() {
   const { series, first, last, rate, pace, span, streak, recent, food } = view;
   const p = data.profile;
 
-  const subtitle = rate === null ? 'Weigh in over a week or two to see your trend' : Math.abs(rate) < 0.05 ? `Holding steady since ${short(first!.date)}` : `${rate < 0 ? 'Losing' : 'Gaining'} ${Math.abs(rate).toFixed(2)} kg a week since ${short(first!.date)}`;
-  const paceText = pace ? (Math.abs(pace.behindKg) < 0.05 ? 'On target pace.' : pace.behindKg > 0 ? `${pace.behindKg.toFixed(1)} kg behind target pace.` : `${Math.abs(pace.behindKg).toFixed(1)} kg ahead of target pace.`) + (span < 14 ? ' Too early to read much into it.' : '') : '';
+  const subtitle = rate === null ? 'Weigh in over a week or two to see your trend' : Math.abs(rate) < 0.05 ? `Holding steady since ${short(first!.date)}` : `${rate < 0 ? 'Losing' : 'Gaining'} ${u.fixed(Math.abs(rate), 2)} ${u.label} a week since ${short(first!.date)}`;
+  const paceText = pace ? (Math.abs(pace.behindKg) < 0.05 ? 'On target pace.' : pace.behindKg > 0 ? `${u.fixed(pace.behindKg, 1)} ${u.label} behind target pace.` : `${u.fixed(Math.abs(pace.behindKg), 1)} ${u.label} ahead of target pace.`) + (span < 14 ? ' Too early to read much into it.' : '') : '';
   const delta = last && first ? last.trendKg - first.weightKg : 0;
 
   const geo = chartGeometry({
@@ -68,9 +69,15 @@ export default function Progress() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: color.bg }} contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 32, gap: 18 }}>
       <Rise>
-        {/* TODO(step 11): the "edit goal" button (Settings) sits at the right of this header. */}
-        <T v="title">Progress</T>
-        <T v="body" style={{ color: color.muted }}>{subtitle}</T>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          <View style={{ flex: 1 }}>
+            <T v="title">Progress</T>
+            <T v="body" style={{ color: color.muted }}>{subtitle}</T>
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Edit goal and targets" onPress={() => router.push('/settings')} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: color.surface1, alignItems: 'center', justifyContent: 'center' }}>
+            <GearIcon />
+          </Pressable>
+        </View>
       </Rise>
 
       <Rise delay={80}>
@@ -78,17 +85,17 @@ export default function Progress() {
           {last ? (
             <>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
-                <T v="title" style={{ fontSize: 40, lineHeight: 44, letterSpacing: -1.2 }}>{last.trendKg.toFixed(1)}<T v="muted" style={{ fontSize: 16 }}> kg</T></T>
+                <T v="title" style={{ fontSize: 40, lineHeight: 44, letterSpacing: -1.2 }}>{u.fixed(last.trendKg, 1)}<T v="muted" style={{ fontSize: 16 }}> {u.label}</T></T>
                 {series.length > 1 ? (
                   <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: color.surface2 }}>
-                    <T v="strong" style={{ fontSize: 13 }}>{delta > 0 ? '+' : '−'}{Math.abs(delta).toFixed(1)} kg</T>
+                    <T v="strong" style={{ fontSize: 13 }}>{delta > 0 ? '+' : '−'}{u.fixed(Math.abs(delta), 1)} {u.label}</T>
                   </View>
                 ) : null}
               </View>
               {paceText ? <T v="body" style={{ marginTop: 6, fontSize: 14 }}>{paceText}</T> : null}
               <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ marginTop: 10 }}>
                 {geo ? (
-                  <Svg width={width} height={170} accessibilityRole="image" accessibilityLabel={`Weight trend from ${fmtKg(first!.weightKg)} to ${last.trendKg.toFixed(1)} kilograms`}>
+                  <Svg width={width} height={170} accessibilityRole="image" accessibilityLabel={`Weight trend from ${u.w(first!.weightKg)} to ${u.fixed(last.trendKg, 1)} ${u.units === 'imperial' ? 'pounds' : 'kilograms'}`}>
                     <G stroke={color.surface2} strokeWidth={1}>
                       {geo.ticks.map((t, i) => <Line key={i} x1={0} x2={width} y1={t.y} y2={t.y} />)}
                     </G>
@@ -123,7 +130,7 @@ export default function Progress() {
         </View>
         <View style={{ marginTop: 10, flexDirection: 'row', justifyContent: 'space-between' }}>
           {week.map((d, i) => {
-            const f: [number, number, number] = [ringFraction(d.kcal, p?.kcal ?? null), ringFraction(d.protein, p?.protein ?? null), ringFraction(d.steps, STEPS_TARGET)];
+            const f: [number, number, number] = [ringFraction(d.kcal, p?.kcal ?? null), ringFraction(d.protein, p?.protein ?? null), ringFraction(d.steps, p?.stepsTarget ?? 5000)];
             const isToday = d.date === today;
             return (
               <View key={d.date} style={{ alignItems: 'center', gap: 4 }}>

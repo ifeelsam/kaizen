@@ -20,6 +20,11 @@ describe('buildTimeline', () => {
     expect(t[2]).toMatchObject({ title: 'Rajma chawal', value: '520' });
   });
 
+  it('shows a weigh-in in pounds when that is the unit', () => {
+    const t = buildTimeline({ now: at(12), meals: [], weighIns: [{ id: 'w', at: at(7), kg: 80 }], sessions: [], planned: null, units: 'imperial' });
+    expect(t[0]).toMatchObject({ title: 'Weigh-in', value: '176.4 lb' });
+  });
+
   it('shows a finished workout where it happened', () => {
     const t = buildTimeline({ now: at(20), meals: [], weighIns: [], sessions: [{ id: 's', at: at(18, 30), name: 'Pull', minutes: 47 }], planned: null });
     expect(t[0]).toMatchObject({ kind: 'workout-done', title: 'Pull done', value: '47 min', id: 's' });

@@ -180,7 +180,8 @@ export async function dayTotals(db: Db, date: string): Promise<Nutrition> {
   return sumNutrition([{ kcal: r?.kcal ?? 0, protein: r?.p ?? 0, carbs: r?.c ?? 0, fat: r?.f ?? 0 }]);
 }
 
-export async function loadTargets(db: Db): Promise<{ kcal: number | null; protein: number | null }> {
-  const [p] = await db.all<{ kcal_target: number | null; protein_g_target: number | null }>('SELECT kcal_target, protein_g_target FROM profile WHERE deleted = 0 LIMIT 1');
-  return { kcal: p?.kcal_target ?? null, protein: p?.protein_g_target ?? null };
+/** Daily targets from the profile. Steps fall back to 5,000 when never set. */
+export async function loadTargets(db: Db): Promise<{ kcal: number | null; protein: number | null; steps: number }> {
+  const [p] = await db.all<{ kcal_target: number | null; protein_g_target: number | null; steps_target: number | null }>('SELECT kcal_target, protein_g_target, steps_target FROM profile WHERE deleted = 0 LIMIT 1');
+  return { kcal: p?.kcal_target ?? null, protein: p?.protein_g_target ?? null, steps: p?.steps_target ?? 5000 };
 }

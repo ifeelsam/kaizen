@@ -175,3 +175,24 @@ Known gaps, by design for this step:
 This machine has a `Pixel_9a` virtual device (Android 37, 16 KB memory pages, Health Connect included). I booted it, built the dev app for it (`expo run:android` works: Gradle succeeds in about a minute, the APK has the Kotlin module in it and passes a 16 KB alignment check) and installed it. **The app would not start on that emulator** ("Activity class app.kaizen.fitness.MainActivity does not exist", though the class is in the APK). I ruled out my Health Connect manifest additions by removing all of them and rebuilding: same failure. I did not uninstall the app from the emulator (that would erase its data), and I stopped the emulator I had started. Your own Metro process was left alone.
 - So **no screen from any step has been seen running by me**, still, and I cannot tell whether this is the emulator image or something in the app itself. If the dev build does not open on your phone either, that is the first thing to tell me.
 - Something worth trying on your side if the emulator behaves the same for you: wipe the emulator's data (`adb uninstall app.kaizen.fitness`, then `pnpm android` again) in case its package state is stale.
+
+## Step 11: Settings (last step of phase 1)
+
+I checked: settings storage and validation (28 tests), target suggestion, the JSON export (live rows only, no catalog, no phone-only tables), unit conversion (a weight typed in pounds comes back as the same pounds for every 2.5 lb step up to 700 lb), typecheck, `expo-doctor` and the Android bundle. **The Settings screen, the share sheet and the unit switch across the other screens have never run.**
+
+- [ ] Rebuild the dev build first (`cd apps/mobile && pnpm android`): this step added `expo-file-system` and `expo-sharing`
+- [ ] A gear button at the top right of **Today** and of **Progress** opens Settings; ‹ returns
+- [ ] **Goal and targets:** changing the goal chips works; "Lose fat" / "Build muscle" show a goal weight and pace chips, "Maintain" hides them. Calories, protein and steps fields save as you change them (leave and come back: still there). When your goal or latest weight no longer matches the numbers, a "Use the suggestion" button appears and applies the formula's calories and protein
+- [ ] Silly values are refused with a message and nothing changes
+- [ ] **Default rest:** −/+ change it by 15 s (0:15 to 10:00); start a workout and the rest ring starts at that length
+- [ ] **Units → lb:** weights show in pounds on Progress (trend weight, change, chart label), the weigh-in screen (and a weight you enter in lb is shown back as the same lb), Today's timeline, the workout (steppers move 5 lb, set chips, "Up from…"), Preview ("last 135 lb × 8"), Done (volume, records), History and Train volume. Switching back to kg restores everything. Nothing stored changes: still kg
+- [ ] In lb mode the progression rule is still kg underneath, so "add weight" next time is about 5.5 lb (2.5 kg), not a round 5. Tell me if you want pound-based steps
+- [ ] **Health Connect section** (Android): Allowed / switches match what you granted; "Allow selected" opens the system screen; "Sync now" reports what it wrote and removed
+- [ ] **Export:** "Export" opens the share sheet with `kaizen-export-<date>.json`. Open it: it has your weigh-ins, meals, workouts, program and profile, and no exercise or food catalog
+
+Left out of Settings on purpose:
+- **"Signed in with Google"**: needs the server (phase 2); the card says "This phone".
+- **"Week starts on"**: the whole app counts weeks from Monday; a Sunday start touches the streak, calendar and schedule and should be its own change.
+- **Distance and body-measurement units**: there is nothing in the app that shows either yet.
+- **"Delete all my data"**: a destructive wipe has to decide what happens to deletions once there is a server (tombstones versus erase), so it waits for phase 2.
+- **Changing your program** from Settings (it shows the name only).

@@ -50,3 +50,17 @@ describe('weightLabel and weightStep', () => {
     expect(fmtWeight(weightStep('imperial'), 'imperial')).toBe('5');
   });
 });
+
+import { fmtVolume, fmtWeightFixed } from './convert';
+
+describe('fmtWeightFixed and fmtVolume', () => {
+  it('shows a trend weight or a weekly rate in the chosen unit, to the decimals asked', () => {
+    expect(fmtWeightFixed(80.04, 'metric', 1)).toBe('80.0');
+    expect(fmtWeightFixed(80, 'imperial', 1)).toBe('176.4');
+    expect(fmtWeightFixed(0.5, 'imperial', 2)).toBe('1.10');
+  });
+  it('rounds a volume and adds thousands separators', () => {
+    expect(fmtVolume(2640.4, 'metric')).toBe('2,640');
+    expect(fmtVolume(1000, 'imperial')).toBe('2,205');
+  });
+});

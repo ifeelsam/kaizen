@@ -11,12 +11,14 @@ import { Button } from '../ui/Button';
 import { Rise } from '../ui/Rise';
 import { T } from '../ui/Text';
 import { loadDayPreview, startWorkout, type PreviewExercise } from '../workout/db';
-import { fmtKg, lastLabel } from '../workout/format';
+import { useUnits } from '../units/useUnits';
+import { lastLabel } from '../workout/format';
 
 export default function Preview() {
   const { dayId, date, short } = useLocalSearchParams<{ dayId: string; date: string; short?: string }>();
   const { app } = useAppState();
   const insets = useSafeAreaInsets();
+  const u = useUnits();
   const [day, setDay] = useState<{ name: string; exercises: PreviewExercise[] } | null>(null);
   const [starting, setStarting] = useState(false);
   const isShort = short === '1';
@@ -81,10 +83,10 @@ export default function Preview() {
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <T v="strong">{e.name}</T>
-                    <T v="muted" style={{ marginTop: 2 }}>{e.sets} × {e.repMin}–{e.repMax} · {lastLabel(e.last)}</T>
+                    <T v="muted" style={{ marginTop: 2 }}>{e.sets} × {e.repMin}–{e.repMax} · {lastLabel(e.last, u.units)}</T>
                     {s.kind === 'up' && topLast ? (
                       <View style={{ marginTop: 8, alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: '#1E2410' }}>
-                        <T v="label" style={{ color: color.lime, fontFamily: font.bold }}>↑ Add {fmtKg(e.stepKg)} kg: you hit {e.repMax} reps at {fmtKg(topLast.weightKg)} kg</T>
+                        <T v="label" style={{ color: color.lime, fontFamily: font.bold }}>↑ Add {u.w(e.stepKg)} {u.label}: you hit {e.repMax} reps at {u.w(topLast.weightKg)} {u.label}</T>
                       </View>
                     ) : null}
                     {s.kind === 'down' && topLast ? (

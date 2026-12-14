@@ -11,7 +11,7 @@ import { Rise } from '../ui/Rise';
 import { T } from '../ui/Text';
 import { clock, currentPosition, nextPosition, restLeftMs, totals } from '../workout/cursor';
 import { discardWorkout, finishWorkout, getRest, loadSession, logSet, setRest, type Rest, type SessionData } from '../workout/db';
-import { fmtKg } from '../workout/format';
+import { useUnits } from '../units/useUnits';
 
 const CIRCUMFERENCE = 2 * Math.PI * 34;
 
@@ -19,6 +19,7 @@ export default function Workout() {
   const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
   const { app } = useAppState();
   const insets = useSafeAreaInsets();
+  const u = useUnits();
   const [session, setSession] = useState<SessionData | null>(null);
   const [chosen, setChosen] = useState<number | null>(null);
   const [kg, setKg] = useState(0);
@@ -178,12 +179,12 @@ export default function Workout() {
           <Rise delay={80} key={ex.position}>
             <T v="title" style={{ marginTop: 20, fontSize: 30 }}>{ex.name}</T>
             <T v="body" style={{ marginTop: 4, color: color.muted }}>Set {setIdx + 1} of {ex.sets.length} · {ex.repMin}–{ex.repMax} reps</T>
-            {s?.kind === 'up' && topLast ? <Pill tone="up" text={`↑ Up from ${fmtKg(topLast.weightKg)} kg: you hit ${ex.repMax} reps`} /> : null}
+            {s?.kind === 'up' && topLast ? <Pill tone="up" text={`↑ Up from ${u.w(topLast.weightKg)} ${u.label}: you hit ${ex.repMax} reps`} /> : null}
             {s?.kind === 'down' && topLast ? <Pill tone="down" text={`↓ Lighter than last time: set 1 was ${topLast.reps} reps`} /> : null}
             {s?.kind === 'first' ? <Pill tone="down" text={`First time: find a weight you can do ${ex.repMin}+ reps with`} /> : null}
 
             <View style={{ marginTop: 18, flexDirection: 'row', gap: 10 }}>
-              {stepper('Weight', fmtKg(kg), 'kg', () => setKg((v) => Math.max(0, Number((v - 2.5).toFixed(2)))), () => setKg((v) => Number((v + 2.5).toFixed(2))))}
+              {stepper('Weight', u.w(kg), u.label, () => setKg((v) => Math.max(0, Number((v - u.step).toFixed(3)))), () => setKg((v) => Number((v + u.step).toFixed(3))))}
               {stepper('Reps', String(reps), '', () => setReps((v) => Math.max(0, v - 1)), () => setReps((v) => v + 1))}
             </View>
 
@@ -195,7 +196,7 @@ export default function Workout() {
                 return (
                   <View key={x.id} style={{ flexBasis: '31%', flexGrow: 1, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: x.done ? color.lime : 'transparent', borderWidth: x.done ? 0 : now_ ? 2 : 1, borderColor: now_ ? color.text : color.surface2 }}>
                     <T v="label" style={{ color: x.done ? '#000000' : color.muted, opacity: 0.8, fontFamily: font.bold, fontSize: 11 }}>SET {i + 1}</T>
-                    <T v="strong" style={{ fontSize: 14, fontFamily: font.extrabold, color: x.done ? '#000000' : now_ ? color.text : color.muted }}>{x.done ? `${fmtKg(x.weightKg)}×${x.reps}` : now_ ? 'now' : `${fmtKg(x.weightKg)}×${x.reps}`}</T>
+                    <T v="strong" style={{ fontSize: 14, fontFamily: font.extrabold, color: x.done ? '#000000' : now_ ? color.text : color.muted }}>{x.done ? `${u.w(x.weightKg)}×${x.reps}` : now_ ? 'now' : `${u.w(x.weightKg)}×${x.reps}`}</T>
                   </View>
                 );
               })}
@@ -245,7 +246,7 @@ export default function Workout() {
           </View>
           <View style={{ flex: 1 }}>
             <T v="strong" style={{ fontSize: 15 }}>{resting ? 'Resting' : 'Rest timer'}</T>
-            <T v="muted" style={{ marginTop: 2 }}>{resting && ex && set ? `Then ${fmtKg(kg)} kg × ${reps}` : 'Starts when you log a set'}</T>
+            <T v="muted" style={{ marginTop: 2 }}>{resting && ex && set ? `Then ${u.w(kg)} ${u.label} × ${reps}` : 'Starts when you log a set'}</T>
             <View style={{ marginTop: 8, flexDirection: 'row', gap: 6 }}>
               <Mini label="−15 s" a11y="15 seconds less rest" onPress={() => void nudgeRest(-15_000)} />
               <Mini label="+15 s" a11y="15 seconds more rest" onPress={() => void nudgeRest(15_000)} />

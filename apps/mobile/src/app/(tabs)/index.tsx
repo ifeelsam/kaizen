@@ -6,6 +6,8 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { loadTargets } from '../../food/db';
 import { useAppState } from '../../state';
+import { useUnits } from '../../units/useUnits';
+import { GearIcon } from '../../ui/GearIcon';
 import { color, font } from '../../theme';
 import { loadDay, type DayData } from '../../today/queries';
 import { buildTimeline, type PlannedWorkout, type TimelineItem } from '../../today/timeline';
@@ -14,18 +16,18 @@ import { Rings } from '../../ui/Rings';
 import { Rise } from '../../ui/Rise';
 import { T } from '../../ui/Text';
 
-const STEPS_TARGET = 5000; // TODO(step 11): editable in Settings
-
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
+const steps = (n: number) => (n % 1000 === 0 ? `${n / 1000}k` : fmt(n));
 const clockTime = (ms: number) => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/ ?[AP]M/i, '');
 const SLOT_LABEL = { breakfast: 'Breakfast', lunch: 'Lunch', snack: 'Snack', dinner: 'Dinner' } as const;
 
 export default function Today() {
   const { app } = useAppState();
+  const u = useUnits();
   const insets = useSafeAreaInsets();
   const [now, setNow] = useState(() => Date.now());
   const [day, setDay] = useState<DayData | null>(null);
-  const [targets, setTargets] = useState<{ kcal: number | null; protein: number | null }>({ kcal: null, protein: null });
+  const [targets, setTargets] = useState<{ kcal: number | null; protein: number | null; steps: number }>({ kcal: null, protein: null, steps: 5000 });
   const [planned, setPlanned] = useState<(PlannedWorkout & { short: boolean; date: string }) | null>(null);
 
   const load = useCallback(async () => {
@@ -46,9 +48,9 @@ export default function Today() {
   if (!day) return <View style={{ flex: 1, backgroundColor: color.bg }} />;
   const date = new Date(now);
   const totals = day.totals;
-  const fr: [number, number, number] = [ringFraction(totals.kcal, targets.kcal), ringFraction(totals.protein, targets.protein), ringFraction(day.steps ?? 0, STEPS_TARGET)];
+  const fr: [number, number, number] = [ringFraction(totals.kcal, targets.kcal), ringFraction(totals.protein, targets.protein), ringFraction(day.steps ?? 0, targets.steps)];
   const left = targets.kcal ? targets.kcal - totals.kcal : null;
-  const timeline = buildTimeline({ now, meals: day.meals, weighIns: day.weighIns, sessions: day.sessions, activities: day.activities, planned });
+  const timeline = buildTimeline({ now, meals: day.meals, weighIns: day.weighIns, sessions: day.sessions, activities: day.activities, planned, units: u.units });
   const pct = (f: number) => Math.round(f * 100);
 
   const stat = (name: string, tint: string, value: string, of: string) => (
@@ -62,9 +64,15 @@ export default function Today() {
     <View style={{ flex: 1, backgroundColor: color.bg }}>
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 150 }}>
         <Rise>
-          {/* TODO(step 11): the Settings button sits at the right of this header. */}
-          <T v="title">{date.toLocaleDateString('en-US', { weekday: 'long' })}</T>
-          <T v="body" style={{ color: color.muted }}>{date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}</T>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <View>
+              <T v="title">{date.toLocaleDateString('en-US', { weekday: 'long' })}</T>
+              <T v="body" style={{ color: color.muted }}>{date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}</T>
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/settings')} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: color.surface1, alignItems: 'center', justifyContent: 'center' }}>
+              <GearIcon />
+            </Pressable>
+          </View>
         </Rise>
 
         <View style={{ marginTop: 20, flexDirection: 'row', alignItems: 'center', gap: 22 }}>
@@ -72,7 +80,7 @@ export default function Today() {
           <Rise delay={250} style={{ gap: 14, flexShrink: 1 }}>
             {stat('Calories', color.lime, fmt(totals.kcal), targets.kcal ? ` / ${fmt(targets.kcal)}` : '')}
             {stat('Protein', color.blue, fmt(totals.protein), targets.protein ? ` / ${targets.protein} g` : ' g')}
-            {stat('Steps', color.pink, day.steps === null ? '—' : fmt(day.steps), ' / 5k')}
+            {stat('Steps', color.pink, day.steps === null ? '—' : fmt(day.steps), ` / ${steps(targets.steps)}`)}
           </Rise>
         </View>
 

@@ -9,6 +9,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { getApp, type App } from '../db/open';
 import { runHealthSync } from '../health/runtime';
 import { isOnboarded } from '../onboarding/save';
+import { loadSettings } from '../settings/db';
+import type { Units } from '../units/convert';
 import { AppContext } from '../state';
 import { color } from '../theme';
 
@@ -16,9 +18,9 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [loaded] = useFonts({ PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold });
-  const [ready, setReady] = useState<{ app: App; onboarded: boolean } | null>(null);
+  const [ready, setReady] = useState<{ app: App; onboarded: boolean; units: Units } | null>(null);
   useEffect(() => {
-    getApp().then(async (app) => setReady({ app, onboarded: await isOnboarded(app.db) }));
+    getApp().then(async (app) => setReady({ app, onboarded: await isOnboarded(app.db), units: (await loadSettings(app.db))?.units ?? 'metric' }));
   }, []);
   // Health Connect: sync when the app opens and each time it comes back to the front.
   useEffect(() => {
@@ -36,7 +38,7 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: color.bg }}>
     <SafeAreaProvider>
-      <AppContext.Provider value={{ app: ready.app, onboarded: ready.onboarded, finishOnboarding: () => setReady({ ...ready, onboarded: true }) }}>
+      <AppContext.Provider value={{ app: ready.app, onboarded: ready.onboarded, units: ready.units, setUnits: (units) => setReady({ ...ready, units }), finishOnboarding: () => setReady({ ...ready, onboarded: true }) }}>
         <StatusBar style="light" />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}>
           <Stack.Protected guard={ready.onboarded}>
@@ -47,6 +49,7 @@ export default function RootLayout() {
             <Stack.Screen name="custom-food" />
             <Stack.Screen name="weigh-in" />
             <Stack.Screen name="history" />
+            <Stack.Screen name="settings" />
             <Stack.Screen name="done" options={{ gestureEnabled: false }} />
           </Stack.Protected>
           <Stack.Protected guard={!ready.onboarded}>

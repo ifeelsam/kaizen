@@ -1,9 +1,13 @@
 import { createContext, useContext } from 'react';
 import type { App } from './db/open';
+import type { Units } from './units/convert';
 
 export interface AppState {
   app: App;
   onboarded: boolean;
+  /** The weight unit shown on screen. Stored weights are always kg. */
+  units: Units;
+  setUnits: (u: Units) => void;
   /** Called once onboarding has saved; the router then moves from onboarding to the tabs. */
   finishOnboarding: () => void;
 }

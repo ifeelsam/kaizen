@@ -71,7 +71,7 @@ export async function loadWeekRings(db: Db, weekStart: string): Promise<{ date: 
 
 export interface ProgressData {
   weighings: { date: string; weightKg: number }[];
-  profile: { goal: 'lose' | 'maintain' | 'gain'; paceKgPerWeek: number; goalKg: number | null; kcal: number | null; protein: number | null } | null;
+  profile: { goal: 'lose' | 'maintain' | 'gain'; paceKgPerWeek: number; goalKg: number | null; kcal: number | null; protein: number | null; stepsTarget: number } | null;
   program: { startedOn: string; days: PlanDay[] } | null;
   overrides: OverrideRow[];
   doneDates: string[];
@@ -89,7 +89,7 @@ export async function loadProgress(db: Db, today: string): Promise<ProgressData>
 
   const [p] = await db.all<{ goal: string | null; pace_kg_per_week: number | null; goal_weight_kg: number | null }>('SELECT goal, pace_kg_per_week, goal_weight_kg FROM profile WHERE deleted = 0 AND onboarded_at IS NOT NULL LIMIT 1');
   const targets = await loadTargets(db);
-  const profile = p ? { goal: (p.goal ?? 'maintain') as 'lose' | 'maintain' | 'gain', paceKgPerWeek: p.pace_kg_per_week ?? 0, goalKg: p.goal_weight_kg, kcal: targets.kcal, protein: targets.protein } : null;
+  const profile = p ? { goal: (p.goal ?? 'maintain') as 'lose' | 'maintain' | 'gain', paceKgPerWeek: p.pace_kg_per_week ?? 0, goalKg: p.goal_weight_kg, kcal: targets.kcal, protein: targets.protein, stepsTarget: targets.steps } : null;
 
   const [prog] = await db.all<{ id: string; started_on: string }>('SELECT id, started_on FROM programs WHERE deleted = 0 AND active = 1 ORDER BY updated_at DESC, id DESC LIMIT 1');
   const days = prog ? await db.all<PlanDay>('SELECT id, weekday FROM program_days WHERE program_id = ? AND deleted = 0 ORDER BY position', [prog.id]) : [];

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppState } from '../state';
+import { useUnits } from '../units/useUnits';
 import { color, font } from '../theme';
 import { loadHistoryMonth, type HistoryMonth } from '../today/queries';
 import { DOW, dowName } from '../train/format';
@@ -14,6 +15,7 @@ import { T } from '../ui/Text';
 export default function History() {
   const { app } = useAppState();
   const insets = useSafeAreaInsets();
+  const u = useUnits();
   const today = localDate(new Date());
   const [month, setMonth] = useState(monthStartOf(today));
   const [sel, setSel] = useState(today);
@@ -45,7 +47,7 @@ export default function History() {
   let title = 'Rest day', meta = sel < today ? 'Rested' : 'Planned rest';
   if (done) {
     title = done.name;
-    meta = `${done.minutes} min · ${Math.round(done.volumeKg).toLocaleString('en-US')} kg`;
+    meta = `${done.minutes} min · ${u.vol(done.volumeKg)} ${u.label}`;
   } else if (planned) {
     title = planned;
     meta = sel > today ? 'Planned' : sel === today ? 'Today' : 'Not done. No harm done.';
@@ -118,7 +120,7 @@ export default function History() {
 
         <Rise delay={200}>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            {[['Workouts', String(h.sessions.length)], ['Time', `${Math.floor(totalMin / 60)}h ${totalMin % 60}m`], ['Volume, kg', Math.round(totalKg).toLocaleString('en-US')]].map(([k, v]) => (
+            {[['Workouts', String(h.sessions.length)], ['Time', `${Math.floor(totalMin / 60)}h ${totalMin % 60}m`], [`Volume, ${u.label}`, u.vol(totalKg)]].map(([k, v]) => (
               <View key={k} style={{ flex: 1, borderRadius: 20, backgroundColor: color.surface1, paddingVertical: 12, paddingHorizontal: 14 }}>
                 <T v="muted">{k}</T>
                 <T v="title" style={{ fontSize: 22, lineHeight: 28 }}>{v}</T>

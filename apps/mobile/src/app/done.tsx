@@ -11,12 +11,13 @@ import { T } from '../ui/Text';
 import { clock, skipped, totals, volumeChange } from '../workout/cursor';
 import type { NewRecord } from '@fitness/stats';
 import { loadSession, loadSessionRecords, previousVolume, type SessionData } from '../workout/db';
-import { fmtKg } from '../workout/format';
+import { useUnits } from '../units/useUnits';
 
 export default function Done() {
   const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
   const { app } = useAppState();
   const insets = useSafeAreaInsets();
+  const u = useUnits();
   const [session, setSession] = useState<SessionData | null>(null);
   const [prev, setPrev] = useState<number | null>(null);
   const [records, setRecords] = useState<NewRecord[]>([]);
@@ -66,7 +67,7 @@ export default function Done() {
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {stat('Time', clock((session.endedAt ?? session.startedAt) - session.startedAt))}
             {stat('Sets', String(t.done), `/ ${t.total}`)}
-            {stat('Volume, kg', Math.round(t.volumeKg).toLocaleString('en-US'))}
+            {stat(`Volume, ${u.label}`, u.vol(t.volumeKg))}
           </View>
         </Rise>
 
@@ -81,9 +82,9 @@ export default function Done() {
                   </View>
                   <View style={{ flex: 1 }}>
                     <T v="strong" style={{ fontSize: 15 }} numberOfLines={1}>{session.exercises.find((e) => e.exerciseId === r.exerciseId)?.name ?? r.exerciseId}</T>
-                    <T v="muted">{describe(r)}</T>
+                    <T v="muted">{describe(r, u)}</T>
                   </View>
-                  <T v="strong" style={{ fontSize: 14, fontFamily: font.extrabold, color: color.lime }}>{gain(r)}</T>
+                  <T v="strong" style={{ fontSize: 14, fontFamily: font.extrabold, color: color.lime }}>{gain(r, u)}</T>
                 </View>
               ))}
             </View>
@@ -114,7 +115,9 @@ export default function Done() {
   );
 }
 
-const describe = (r: NewRecord) =>
-  r.kind === 'heaviest' ? `Heaviest set · ${fmtKg(r.weightKg)} kg × ${r.reps}` : r.kind === 'reps' ? `Most reps at ${fmtKg(r.weightKg)} kg · ${r.reps}` : `Estimated 1-rep max · ${fmtKg(r.weightKg)} kg × ${r.reps}`;
+type U = ReturnType<typeof useUnits>;
 
-const gain = (r: NewRecord) => (r.kind === 'reps' ? `+${r.change} ${r.change === 1 ? 'rep' : 'reps'}` : `+${fmtKg(Number(r.change.toFixed(1)))} kg`);
+const describe = (r: NewRecord, u: U) =>
+  r.kind === 'heaviest' ? `Heaviest set · ${u.w(r.weightKg)} ${u.label} × ${r.reps}` : r.kind === 'reps' ? `Most reps at ${u.w(r.weightKg)} ${u.label} · ${r.reps}` : `Estimated 1-rep max · ${u.w(r.weightKg)} ${u.label} × ${r.reps}`;
+
+const gain = (r: NewRecord, u: U) => (r.kind === 'reps' ? `+${r.change} ${r.change === 1 ? 'rep' : 'reps'}` : `+${u.w(Number(r.change.toFixed(1)))} ${u.label}`);

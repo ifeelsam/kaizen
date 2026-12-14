@@ -19,3 +19,9 @@ export const weightLabel = (units: Units) => (units === 'imperial' ? 'lb' : 'kg'
 
 /** One tap of + on a weight: 2.5 kg, or 5 lb. Returned in kg. */
 export const weightStep = (units: Units) => (units === 'imperial' ? lbToKg(5) : 2.5);
+
+/** A weight or a change in weight to a fixed number of decimals, in the user's unit (for trend weights and rates). */
+export const fmtWeightFixed = (kg: number, units: Units, decimals: number) => (units === 'imperial' ? kgToLb(kg) : kg).toFixed(decimals);
+
+/** Workout volume, rounded, with thousands separators, in the user's unit. */
+export const fmtVolume = (kg: number, units: Units) => Math.round(units === 'imperial' ? kgToLb(kg) : kg).toLocaleString('en-US');
