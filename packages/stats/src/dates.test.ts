@@ -52,3 +52,17 @@ describe('monthCells', () => {
     expect(monthCells('2027-02-01').filter((x) => x !== null)).toHaveLength(28);
   });
 });
+
+import { ageOn } from './dates';
+
+describe('ageOn', () => {
+  it('counts whole years, so the birthday itself is the first day of the new age', () => {
+    expect(ageOn('1996-07-01', '2026-06-30')).toBe(29);
+    expect(ageOn('1996-07-01', '2026-07-01')).toBe(30);
+    expect(ageOn('1996-07-01', '2026-12-14')).toBe(30);
+  });
+  it('handles a leap-day birthday', () => {
+    expect(ageOn('2000-02-29', '2026-02-28')).toBe(25);
+    expect(ageOn('2000-02-29', '2026-03-01')).toBe(26);
+  });
+});

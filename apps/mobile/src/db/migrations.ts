@@ -158,6 +158,9 @@ CREATE TABLE health_links (
 CREATE UNIQUE INDEX health_links_hc ON health_links(local_table, hc_id);
 `;
 
+// Daily steps target, editable in Settings. Null = the default (5,000).
+const v7 = `ALTER TABLE profile ADD COLUMN steps_target INTEGER;`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, sql: v1 },
   { version: 2, sql: v2 },
@@ -165,4 +168,5 @@ export const MIGRATIONS: Migration[] = [
   { version: 4, sql: v4 },
   { version: 5, sql: v5 },
   { version: 6, sql: v6 },
+  { version: 7, sql: v7 },
 ];

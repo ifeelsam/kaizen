@@ -33,3 +33,10 @@ export function monthCells(monthStart: string): (string | null)[] {
   for (let d = monthStart; d < next; d = addDays(d, 1)) cells.push(d);
   return cells;
 }
+
+/** Whole years between a birth date and a day. */
+export function ageOn(birthDate: string, day: string): number {
+  const [by, bm, bd] = birthDate.split('-').map(Number) as [number, number, number];
+  const [y, m, d] = day.split('-').map(Number) as [number, number, number];
+  return y - by - (m < bm || (m === bm && d < bd) ? 1 : 0);
+}
