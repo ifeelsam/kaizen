@@ -179,3 +179,53 @@ export async function setRest(db: Db, rest: Rest | null): Promise<void> {
   if (rest === null) await db.run("DELETE FROM local_state WHERE key = 'rest'");
   else await db.run("INSERT INTO local_state (key, value) VALUES ('rest', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", [JSON.stringify(rest)]);
 }
+
+export interface PreviewExercise {
+  exerciseId: string;
+  name: string;
+  sets: number;
+  repMin: number;
+  repMax: number;
+  stepKg: number;
+  primary: string[];
+  secondary: string[];
+  last: SetResult[] | null;
+  suggestion: Suggestion;
+}
+
+/** What a program day holds, with last time's numbers and the suggestion for each exercise. Trimmed to 30 minutes if `short`. */
+export async function loadDayPreview(db: Db, dayId: string, short: boolean): Promise<{ name: string; exercises: PreviewExercise[] }> {
+  const [day] = await db.all<{ name: string }>('SELECT name FROM program_days WHERE id = ? AND deleted = 0', [dayId]);
+  if (!day) throw new Error(`program day ${dayId} not found`);
+  const rows = await db.all<{ exercise_id: string; name: string | null; target_sets: number; rep_min: number; rep_max: number; step_kg: number; primary_muscles: string | null; secondary_muscles: string | null }>(
+    `SELECT e.exercise_id, x.name, e.target_sets, e.rep_min, e.rep_max, e.step_kg, x.primary_muscles, x.secondary_muscles
+       FROM program_day_exercises e LEFT JOIN exercises x ON x.id = e.exercise_id
+      WHERE e.program_day_id = ? AND e.deleted = 0 ORDER BY e.position`,
+    [dayId],
+  );
+  const all = rows.map((r) => ({
+    exerciseId: r.exercise_id,
+    name: r.name ?? r.exercise_id,
+    sets: r.target_sets,
+    repMin: r.rep_min,
+    repMax: r.rep_max,
+    stepKg: r.step_kg,
+    primary: r.primary_muscles ? (JSON.parse(r.primary_muscles) as string[]) : [],
+    secondary: r.secondary_muscles ? (JSON.parse(r.secondary_muscles) as string[]) : [],
+  }));
+  const chosen = short ? trimExercises(all, SHORT_MINUTES) : all;
+  const last = await loadLastSets(db, chosen.map((e) => e.exerciseId));
+  return { name: day.name, exercises: chosen.map((e) => ({ ...e, last: last[e.exerciseId] ?? null, suggestion: suggestNext(last[e.exerciseId] ?? null, e, e.stepKg) })) };
+}
+
+/** Working volume (kg) of the most recent finished session of the same program day before `beforeStartedAt`. Null if none. */
+export async function previousVolume(db: Db, programDayId: string | null, beforeStartedAt: number): Promise<number | null> {
+  if (!programDayId) return null;
+  const [prev] = await db.all<{ id: string }>(
+    "SELECT id FROM sessions WHERE deleted = 0 AND status = 'done' AND program_day_id = ? AND started_at < ? ORDER BY started_at DESC LIMIT 1",
+    [programDayId, beforeStartedAt],
+  );
+  if (!prev) return null;
+  const [v] = await db.all<{ kg: number | null }>('SELECT SUM(weight_kg * reps) AS kg FROM sets WHERE session_id = ? AND deleted = 0 AND done_at IS NOT NULL AND is_warmup = 0', [prev.id]);
+  return v?.kg ?? 0;
+}

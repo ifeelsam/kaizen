@@ -1,0 +1,273 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, Pressable, ScrollView, Vibration, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Circle } from 'react-native-svg';
+import { useAppState } from '../state';
+import { color, font } from '../theme';
+import { Button } from '../ui/Button';
+import { Rise } from '../ui/Rise';
+import { T } from '../ui/Text';
+import { clock, currentPosition, nextPosition, restLeftMs, totals } from '../workout/cursor';
+import { discardWorkout, finishWorkout, getRest, loadSession, logSet, setRest, type Rest, type SessionData } from '../workout/db';
+import { fmtKg } from '../workout/format';
+
+const CIRCUMFERENCE = 2 * Math.PI * 34;
+
+export default function Workout() {
+  const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
+  const { app } = useAppState();
+  const insets = useSafeAreaInsets();
+  const [session, setSession] = useState<SessionData | null>(null);
+  const [chosen, setChosen] = useState<number | null>(null);
+  const [kg, setKg] = useState(0);
+  const [reps, setReps] = useState(0);
+  const [rest, setRestState] = useState<Rest | null>(null);
+  const [restLen, setRestLen] = useState(90_000); // the current rest; the default lives in Settings
+  const [now, setNow] = useState(Date.now());
+  const [busy, setBusy] = useState(false);
+
+  const reload = useCallback(async () => {
+    const s = await loadSession(app.db, sessionId);
+    setSession(s);
+    return s;
+  }, [app, sessionId]);
+
+  // Load the session, the saved rest timer and the default rest length. Everything is in the database, so this is also how a running workout comes back after the app was closed.
+  useEffect(() => {
+    void reload();
+    void getRest(app.db).then(setRestState);
+    void app.db.all<{ default_rest_s: number }>('SELECT default_rest_s FROM profile WHERE deleted = 0 LIMIT 1').then((r) => r[0] && setRestLen(r[0].default_rest_s * 1000));
+  }, [app, reload]);
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const pos = session ? currentPosition(session.exercises, chosen) : null;
+  const ex = session && pos !== null ? session.exercises.find((e) => e.position === pos)! : null;
+  const setIdx = ex ? ex.sets.findIndex((s) => !s.done) : -1;
+  const set = ex && setIdx >= 0 ? ex.sets[setIdx]! : null;
+
+  // Steppers start from the planned numbers; later sets start from the weight you just lifted.
+  const draftKey = `${session?.id}:${pos}:${setIdx}`;
+  useEffect(() => {
+    if (!ex || !set) return;
+    const prev = setIdx > 0 ? ex.sets[setIdx - 1] : undefined;
+    setKg(prev?.done ? prev.weightKg : set.weightKg);
+    setReps(set.reps);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the current set changes, not on every reload
+  }, [draftKey]);
+
+  const left = restLeftMs(rest, now);
+  const resting = left > 0;
+  const rang = useRef(false);
+  useEffect(() => {
+    if (rest && left === 0 && !rang.current) {
+      rang.current = true;
+      Vibration.vibrate(300); // ponytail: foreground only; the screen-off alert needs notifications (phase 4)
+      void setRest(app.db, null);
+      setRestState(null);
+    }
+    if (left > 0) rang.current = false;
+  }, [rest, left, app]);
+
+  const startRest = async (ms: number) => {
+    const r = { endAt: Date.now() + ms, totalMs: ms };
+    await setRest(app.db, r);
+    setRestState(r);
+    setNow(Date.now());
+  };
+  const stopRest = async () => {
+    await setRest(app.db, null);
+    setRestState(null);
+  };
+  const nudgeRest = async (delta: number) => {
+    if (resting && rest) {
+      const endAt = rest.endAt + delta;
+      if (endAt <= Date.now()) return stopRest();
+      const r = { endAt, totalMs: Math.max(rest.totalMs, endAt - Date.now()) };
+      await setRest(app.db, r);
+      setRestState(r);
+    } else setRestLen((l) => Math.max(15_000, l + delta));
+  };
+
+  if (!session) return <View style={{ flex: 1, backgroundColor: color.bg }} />;
+  const t = totals(session.exercises);
+  const allDone = t.done === t.total;
+  const nextPos = pos !== null ? nextPosition(session.exercises, pos) : null;
+  const next = nextPos !== null ? session.exercises.find((e) => e.position === nextPos)! : null;
+
+  const logCurrent = async () => {
+    if (!set || busy) return;
+    setBusy(true);
+    try {
+      await logSet(app.store, set.id, { weightKg: kg, reps });
+      const s = await reload();
+      const n = totals(s.exercises);
+      if (n.done < n.total) await startRest(restLen);
+      else await stopRest();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const finish = async () => {
+    await finishWorkout(app.db, app.store, session.id);
+    await stopRest();
+    router.replace({ pathname: '/done', params: { sessionId: session.id } });
+  };
+  const confirmFinish = () => {
+    if (allDone) return void finish();
+    Alert.alert('Finish workout?', `${t.total - t.done} sets are not done.`, [
+      { text: 'Keep going', style: 'cancel' },
+      { text: 'Discard workout', style: 'destructive', onPress: () => void discardWorkout(app.db, app.store, session.id).then(stopRest).then(() => router.replace('/(tabs)/train')) },
+      { text: 'Finish', onPress: () => void finish() },
+    ]);
+  };
+
+  const s = ex?.suggestion;
+  const topLast = ex?.last?.[0];
+  const totalMs = rest?.totalMs ?? restLen;
+  const dash = CIRCUMFERENCE * (resting ? Math.max(0, Math.min(1, left / totalMs)) : 1);
+
+  const stepper = (label: string, value: string, unit: string, down: () => void, up: () => void) => (
+    <View style={{ flex: 1, borderRadius: 24, backgroundColor: color.surface1, paddingTop: 14, paddingHorizontal: 10, paddingBottom: 10, alignItems: 'center' }}>
+      <T v="label" style={{ letterSpacing: 1, fontFamily: font.bold }}>{label.toUpperCase()}</T>
+      <T v="title" style={{ fontSize: 52, lineHeight: 58, letterSpacing: -2, fontVariant: ['tabular-nums'] }}>
+        {value}
+        {unit ? <T v="muted" style={{ fontSize: 16 }}> {unit}</T> : null}
+      </T>
+      <View style={{ marginTop: 6, flexDirection: 'row', justifyContent: 'space-between', alignSelf: 'stretch' }}>
+        {[['−', down, 'Less'], ['+', up, 'More']].map(([sign, fn, word]) => (
+          <Pressable key={sign as string} accessibilityRole="button" accessibilityLabel={`${word} ${label.toLowerCase()}`} onPress={fn as () => void} style={({ pressed }) => ({ width: 52, height: 44, borderRadius: 22, backgroundColor: color.surface2, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.94 : 1 }] })}>
+            <T v="strong" style={{ fontSize: 22, lineHeight: 26 }}>{sign as string}</T>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+
+  return (
+    <View style={{ flex: 1, backgroundColor: color.bg }}>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 230 }}>
+        <Rise>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Minimize workout" onPress={() => router.back()} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: color.surface1, alignItems: 'center', justifyContent: 'center' }}>
+              <T v="strong" style={{ fontSize: 20, lineHeight: 24 }}>⌄</T>
+            </Pressable>
+            <View style={{ alignItems: 'center' }}>
+              <T v="strong" style={{ fontFamily: font.extrabold }}>{session.name}</T>
+              <T v="muted" style={{ fontVariant: ['tabular-nums'] }}>{clock(now - session.startedAt)}</T>
+            </View>
+            <Pressable accessibilityRole="button" onPress={confirmFinish} style={{ height: 40, paddingHorizontal: 16, borderRadius: 20, borderWidth: 1, borderColor: '#3A3A3C', justifyContent: 'center' }}>
+              <T v="strong" style={{ fontSize: 14 }}>Finish</T>
+            </Pressable>
+          </View>
+          <View accessibilityLabel={`${session.exercises.filter((e) => e.sets.every((x) => x.done)).length} of ${session.exercises.length} exercises done`} style={{ marginTop: 18, flexDirection: 'row', gap: 5 }}>
+            {session.exercises.map((e) => (
+              <View key={e.position} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: e.sets.every((x) => x.done) ? color.pink : color.surface2 }} />
+            ))}
+          </View>
+        </Rise>
+
+        {ex && set ? (
+          <Rise delay={80} key={ex.position}>
+            <T v="title" style={{ marginTop: 20, fontSize: 30 }}>{ex.name}</T>
+            <T v="body" style={{ marginTop: 4, color: color.muted }}>Set {setIdx + 1} of {ex.sets.length} · {ex.repMin}–{ex.repMax} reps</T>
+            {s?.kind === 'up' && topLast ? <Pill tone="up" text={`↑ Up from ${fmtKg(topLast.weightKg)} kg: you hit ${ex.repMax} reps`} /> : null}
+            {s?.kind === 'down' && topLast ? <Pill tone="down" text={`↓ Lighter than last time: set 1 was ${topLast.reps} reps`} /> : null}
+            {s?.kind === 'first' ? <Pill tone="down" text={`First time: find a weight you can do ${ex.repMin}+ reps with`} /> : null}
+
+            <View style={{ marginTop: 18, flexDirection: 'row', gap: 10 }}>
+              {stepper('Weight', fmtKg(kg), 'kg', () => setKg((v) => Math.max(0, Number((v - 2.5).toFixed(2)))), () => setKg((v) => Number((v + 2.5).toFixed(2))))}
+              {stepper('Reps', String(reps), '', () => setReps((v) => Math.max(0, v - 1)), () => setReps((v) => v + 1))}
+            </View>
+
+            <Button label={`Done · set ${setIdx + 1}`} onPress={() => void logCurrent()} disabled={busy} style={{ marginTop: 12, height: 58, borderRadius: 29 }} />
+
+            <View style={{ marginTop: 14, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {ex.sets.map((x, i) => {
+                const now_ = i === setIdx;
+                return (
+                  <View key={x.id} style={{ flexBasis: '31%', flexGrow: 1, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: x.done ? color.lime : 'transparent', borderWidth: x.done ? 0 : now_ ? 2 : 1, borderColor: now_ ? color.text : color.surface2 }}>
+                    <T v="label" style={{ color: x.done ? '#000000' : color.muted, opacity: 0.8, fontFamily: font.bold, fontSize: 11 }}>SET {i + 1}</T>
+                    <T v="strong" style={{ fontSize: 14, fontFamily: font.extrabold, color: x.done ? '#000000' : now_ ? color.text : color.muted }}>{x.done ? `${fmtKg(x.weightKg)}×${x.reps}` : now_ ? 'now' : `${fmtKg(x.weightKg)}×${x.reps}`}</T>
+                  </View>
+                );
+              })}
+            </View>
+          </Rise>
+        ) : (
+          <Rise delay={80}>
+            <T v="title" style={{ marginTop: 28 }}>All sets done</T>
+            <T v="body" style={{ marginTop: 6 }}>Nice work. Finish to see how it went.</T>
+            <Button label="Finish workout" onPress={() => void finish()} style={{ marginTop: 16, height: 58, borderRadius: 29 }} />
+          </Rise>
+        )}
+
+        {next ? (
+          <Pressable accessibilityRole="button" onPress={() => setChosen(next.position)} style={{ marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 18, backgroundColor: color.surfaceDeep, borderWidth: 1, borderColor: '#1F1F21' }}>
+            <T v="label" style={{ fontFamily: font.bold }}>NEXT</T>
+            <T v="strong" style={{ flex: 1, fontSize: 15 }} numberOfLines={1}>{next.name}</T>
+            <T v="muted">{next.sets.length} × {next.repMin}–{next.repMax}</T>
+          </Pressable>
+        ) : null}
+        {ex && next ? (
+          <Pressable accessibilityRole="button" onPress={() => setChosen(next.position)} style={{ marginTop: 10, alignSelf: 'flex-start', paddingVertical: 8 }}>
+            <T v="muted" style={{ color: color.muted2, fontFamily: font.semibold }}>Skip {ex.name}</T>
+          </Pressable>
+        ) : null}
+      </ScrollView>
+
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 16, paddingHorizontal: 20, paddingBottom: insets.bottom + 12, backgroundColor: '#141416', borderTopLeftRadius: 30, borderTopRightRadius: 30, borderTopWidth: 1, borderTopColor: color.surface2 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <View>
+            <T v="label" style={{ letterSpacing: 1.2, fontFamily: font.bold }}>WORKOUT TIME</T>
+            <T v="title" style={{ fontSize: 26, lineHeight: 30, fontVariant: ['tabular-nums'] }}>{clock(now - session.startedAt)}</T>
+          </View>
+          <View style={{ alignItems: 'flex-end' }}>
+            <T v="label" style={{ letterSpacing: 1.2, fontFamily: font.bold }}>SETS DONE</T>
+            <T v="title" style={{ fontSize: 26, lineHeight: 30 }}>{t.done}<T v="muted" style={{ fontSize: 15 }}> / {t.total}</T></T>
+          </View>
+        </View>
+        <View style={{ height: 1, backgroundColor: color.surface2, marginVertical: 14 }} />
+        <View accessibilityRole="timer" accessibilityLabel={resting ? `Rest, ${clock(left)} left` : `Rest timer set to ${clock(restLen)}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <View style={{ width: 76, height: 76, alignItems: 'center', justifyContent: 'center' }}>
+            <Svg width={76} height={76} viewBox="0 0 80 80" style={{ position: 'absolute' }}>
+              <Circle cx={40} cy={40} r={34} stroke={color.pinkTrack} strokeWidth={7} fill="none" />
+              <Circle cx={40} cy={40} r={34} stroke={color.pink} strokeWidth={7} strokeLinecap="round" fill="none" strokeDasharray={`${dash} ${CIRCUMFERENCE}`} transform="rotate(-90 40 40)" />
+            </Svg>
+            <T v="strong" style={{ fontSize: 17, fontFamily: font.extrabold, fontVariant: ['tabular-nums'] }}>{clock(resting ? left : restLen)}</T>
+          </View>
+          <View style={{ flex: 1 }}>
+            <T v="strong" style={{ fontSize: 15 }}>{resting ? 'Resting' : 'Rest timer'}</T>
+            <T v="muted" style={{ marginTop: 2 }}>{resting && ex && set ? `Then ${fmtKg(kg)} kg × ${reps}` : 'Starts when you log a set'}</T>
+            <View style={{ marginTop: 8, flexDirection: 'row', gap: 6 }}>
+              <Mini label="−15 s" a11y="15 seconds less rest" onPress={() => void nudgeRest(-15_000)} />
+              <Mini label="+15 s" a11y="15 seconds more rest" onPress={() => void nudgeRest(15_000)} />
+              <Mini label={resting ? 'Skip' : 'Start'} accent onPress={() => void (resting ? stopRest() : startRest(restLen))} />
+            </View>
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function Pill({ tone, text }: { tone: 'up' | 'down'; text: string }) {
+  return (
+    <View style={{ marginTop: 10, alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: tone === 'up' ? '#1E2410' : color.surface2 }}>
+      <T v="label" style={{ color: tone === 'up' ? color.lime : color.text, fontFamily: font.bold, fontSize: 13 }}>{text}</T>
+    </View>
+  );
+}
+
+function Mini({ label, a11y, onPress, accent }: { label: string; a11y?: string; onPress: () => void; accent?: boolean }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={a11y ?? label} onPress={onPress} style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: accent ? color.pink : color.surface2, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+      <T v="strong" style={{ fontSize: 14, color: accent ? '#000000' : color.text, fontFamily: accent ? font.extrabold : font.bold }}>{label}</T>
+    </Pressable>
+  );
+}

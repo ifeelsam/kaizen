@@ -63,3 +63,22 @@ I checked: the schedule logic (swap, rest-shift, short version, move-to-today, u
 - [ ] Preview, Start workout and See results are visible but disabled: they arrive with the workout flow (step 6)
 
 Not built here: the "Last time" line and progression tips on the card (they need workout history), the History calendar button (step 9), and records in the done summary (step 8).
+
+## Step 6: workout flow
+
+I checked: progression rule (9 tests), workout database layer (start, resume, log, finish, discard, last-time lookup, rest state: 20 tests), cursor helpers (34 tests), typecheck, `expo-doctor` and the Android bundle. **None of the three screens (Preview, live Workout, Done) has ever run**: no phone or emulator here.
+
+- [ ] Train → Preview opens the preview: muscle bars, exercise list with "last 35 kg × 9", "first time" and the ↑/↓ tips, Start workout at the bottom
+- [ ] Train → Start workout (or Preview → Start) opens the live workout. Back from Preview returns to Train
+- [ ] First time on an exercise: weight starts at 0 with a "First time: find a weight…" note. Steppers move weight by 2.5 kg and reps by 1
+- [ ] "Done · set N" logs the set, the chip turns lime, the rest ring starts counting down, "Sets done" goes up. The next set starts at the weight you just lifted
+- [ ] After the last set of an exercise it moves to the next one on its own. "Next" and "Skip <exercise>" jump ahead
+- [ ] Rest dock: −15 s / +15 s change the running rest (or the next rest when not resting); Skip stops it; Start starts one. The rest length starts at your default (90 s) and changing it here does not change the default
+- [ ] **Survives closing:** log two sets, force-close the app mid-rest, reopen, go to Train: it says "Resume workout", the logged sets are still lime and the rest timer shows the correct time left (or is over)
+- [ ] **Screen off:** during a rest, lock the phone and wait. Expect NO sound or notification: the alert for rest ending with the screen off needs notifications (phase 4). Foreground only: a short vibration when the rest ends. Please confirm the vibration happens and the workout clock stays right after unlocking
+- [ ] Minimize (⌄) returns to Train with the workout still running; Resume reopens it
+- [ ] Finish with sets left asks "Finish workout?" with Keep going / Discard workout / Finish. Discard removes it as if it never happened (Train shows the day as not done)
+- [ ] Done screen shows time, sets, volume, and a "% more/less volume than last <day>" pill once you have done the same day twice; skipped exercises are listed in calm wording
+- [ ] Do the same workout a second time a few days later: weights are prefilled from last time (and go up by the step if you hit the top of the rep range on every set)
+
+Not built in this step: the records card on Done (step 8: it needs the stats package), "Add to <day>" for skipped exercises, the exercise guide screen, reorder / add exercise in Preview, the 5-minute warm-up, editing a logged set, and the "Sets this week" card.

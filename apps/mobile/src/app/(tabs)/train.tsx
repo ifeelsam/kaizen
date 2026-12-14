@@ -1,5 +1,6 @@
 import { sessionMinutes, trimExercises } from '@fitness/data';
 import { moveToToday, resolveWeek, restTodayShift, setShort, swapSlots, swapWithNext, topMuscleShares, weightedSets, type Slot } from '@fitness/stats';
+import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +9,7 @@ import { color, font } from '../../theme';
 import { cap, DOW, dayLabel, shortName, swapMessage } from '../../train/format';
 import { commitSlots } from '../../train/queries';
 import { useWeek } from '../../train/useWeek';
+import { startWorkout } from '../../workout/db';
 import { WeekStrip, type Cell } from '../../train/WeekStrip';
 import { Button } from '../../ui/Button';
 import { Rise } from '../../ui/Rise';
@@ -23,7 +25,7 @@ interface ToastState {
 export default function Train() {
   const { app } = useAppState();
   const insets = useSafeAreaInsets();
-  const { today, data, refresh } = useWeek();
+  const { today, data, active, refresh } = useWeek();
   const [picked, setPicked] = useState<string | null>(null); // a date; null = today
   const [toast, setToast] = useState<ToastState | null>(null);
   const [busy, setBusy] = useState(false);
@@ -84,6 +86,18 @@ export default function Train() {
     return run(changed, changed.length ? swapMessage({ date: week[a]!.date, name: nameOf(week[a]!) }, { date: week[b]!.date, name: nameOf(week[b]!) }) : null, week[b]!.date);
   };
   const todayIdx = week.findIndex((s) => s.date === today);
+  const resuming = isToday && active !== null && active.date === today && active.programDayId === sel.dayId;
+  const preview = () => router.push({ pathname: '/preview', params: { dayId: sel.dayId!, date: sel.date, short: sel.short ? '1' : '0' } });
+  const start = async () => {
+    if (busy || !sel.dayId) return;
+    setBusy(true);
+    try {
+      const sessionId = await startWorkout(app.db, app.store, { dayId: sel.dayId, date: sel.date, short: sel.short, now: Date.now() });
+      router.push({ pathname: '/workout', params: { sessionId } });
+    } finally {
+      setBusy(false);
+    }
+  };
 
   // Hero card
   const exercises = selDay ? (sel.short && isToday ? trimExercises(selDay.exercises, 30) : selDay.exercises) : [];
@@ -155,11 +169,11 @@ export default function Train() {
               ))}
             </View>
           ) : null}
-          {/* TODO(step 6): Preview, Start and "See results" go to the workout flow. Disabled until it exists. */}
+          {/* TODO(step 8): "See results" opens the finished workout; disabled until then. */}
           <View style={{ marginTop: 16, flexDirection: 'row', gap: 8 }}>
             {done ? <Button kind="secondary" label="See results" onPress={() => {}} disabled style={{ flex: 1 }} /> : null}
-            {selDay && !done && !missed ? <Button kind="secondary" label="Preview" onPress={() => {}} disabled style={{ flex: 2 }} /> : null}
-            {selDay && !done && !missed && isToday ? <Button label={sel.short ? 'Start short version' : 'Start workout'} onPress={() => {}} disabled style={{ flex: 3 }} /> : null}
+            {selDay && !done && !missed ? <Button kind="secondary" label="Preview" onPress={preview} style={{ flex: 2 }} /> : null}
+            {selDay && !done && !missed && isToday ? <Button label={resuming ? 'Resume workout' : sel.short ? 'Start short version' : 'Start workout'} onPress={() => void start()} disabled={busy} style={{ flex: 3 }} /> : null}
             {selDay && !done && !missed && !isToday ? <Button label="Do it today" onPress={() => void swap(selIdx, todayIdx)} disabled={busy || todayIdx < 0} style={{ flex: 3 }} /> : null}
             {missed && moveMissed ? <Button label="Do it today" onPress={() => void run(moveMissed, `${selDay!.name} is on today. Today's session moves to the next rest day.`, today)} disabled={busy} style={{ flex: 1 }} /> : null}
           </View>

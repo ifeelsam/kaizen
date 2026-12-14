@@ -32,6 +32,9 @@ export default function RootLayout() {
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}>
           <Stack.Protected guard={ready.onboarded}>
             <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="preview" />
+            <Stack.Screen name="workout" />
+            <Stack.Screen name="done" options={{ gestureEnabled: false }} />
           </Stack.Protected>
           <Stack.Protected guard={!ready.onboarded}>
             <Stack.Screen name="onboarding" />

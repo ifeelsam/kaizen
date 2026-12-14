@@ -6,7 +6,7 @@ import { createStore, type Store } from '../db/store';
 import { memoryDb } from '../db/testDb';
 import type { Db } from '../db/types';
 import { saveOnboarding, type Answers } from '../onboarding/save';
-import { activeSession, discardWorkout, finishWorkout, getRest, loadLastSets, loadSession, logSet, setRest, startWorkout } from './db';
+import { activeSession, discardWorkout, finishWorkout, getRest, loadDayPreview, loadLastSets, loadSession, logSet, previousVolume, setRest, startWorkout } from './db';
 
 const DAY = 86_400_000;
 const T0 = Date.UTC(2026, 11, 14, 9, 0, 0); // Mon 14 Dec 2026, 09:00
@@ -189,5 +189,32 @@ describe('rest timer state', () => {
   it('never reaches the sync outbox', async () => {
     await setRest(db, { endAt: 1, totalMs: 1 });
     expect((await all("SELECT 1 FROM outbox WHERE table_name = 'local_state'")).length).toBe(0);
+  });
+});
+
+describe('loadDayPreview', () => {
+  it('lists the day with last time and the suggestion for each exercise', async () => {
+    await history('Barbell_Squat', [[60, 10], [60, 10], [60, 10]]);
+    const p = await loadDayPreview(db, dayA, false);
+    expect(p.name).toBe('Full body A');
+    expect(p.exercises.map((e) => e.sets)).toEqual([3, 3, 3, 2, 2]);
+    expect(p.exercises[0]).toMatchObject({ name: 'Barbell Squat', last: [{ weightKg: 60, reps: 10 }, { weightKg: 60, reps: 10 }, { weightKg: 60, reps: 10 }], suggestion: { weightKg: 65, reps: 6, kind: 'up' } });
+    expect(p.exercises[1]!.last).toBeNull();
+    expect(p.exercises[0]!.primary).toEqual(['quadriceps']);
+  });
+  it('is trimmed for the short version', async () => {
+    const p = await loadDayPreview(db, dayA, true);
+    expect(p.exercises.reduce((n, e) => n + e.sets, 0)).toBeLessThanOrEqual(10);
+  });
+});
+
+describe('previousVolume', () => {
+  it('is the volume of the last finished session of the same day, before this one', async () => {
+    await history('Barbell_Squat', [[60, 10], [60, 10]], T0 - 14 * DAY); // 1200
+    await history('Barbell_Squat', [[70, 5]], T0 - 7 * DAY); // 350
+    expect(await previousVolume(db, dayA, T0)).toBe(350);
+    expect(await previousVolume(db, dayA, T0 - 10 * DAY)).toBe(1200);
+    expect(await previousVolume(db, dayA, T0 - 20 * DAY)).toBeNull();
+    expect(await previousVolume(db, null, T0)).toBeNull();
   });
 });
