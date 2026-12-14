@@ -1,0 +1,36 @@
+import { getRandomBytes } from 'expo-crypto';
+import { openDatabaseAsync } from 'expo-sqlite';
+import { migrate } from './migrate';
+import { createStore, type Store } from './store';
+import type { Db } from './types';
+import { createUuidv7 } from './uuid';
+
+export interface App {
+  db: Db;
+  store: Store;
+}
+
+let opened: Promise<App> | undefined;
+
+/** Opens the local database once, migrates it, and returns the db and the write store. */
+export function getApp(): Promise<App> {
+  opened ??= (async () => {
+    const sqlite = await openDatabaseAsync('kaizen.db');
+    await sqlite.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+    const db: Db = {
+      exec: (sql) => sqlite.execAsync(sql),
+      run: async (sql, params = []) => void (await sqlite.runAsync(sql, params)),
+      all: (sql, params = []) => sqlite.getAllAsync(sql, params),
+      async transaction(fn) {
+        let result!: Awaited<ReturnType<typeof fn>>;
+        await sqlite.withTransactionAsync(async () => {
+          result = await fn();
+        });
+        return result;
+      },
+    };
+    await migrate(db);
+    return { db, store: createStore(db, { newId: createUuidv7(getRandomBytes) }) };
+  })();
+  return opened;
+}

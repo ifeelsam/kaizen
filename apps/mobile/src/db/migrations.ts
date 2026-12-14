@@ -1,0 +1,106 @@
+// Versioned, append-only. Never edit a shipped migration; add a new one.
+// Units: kg, g, kcal, seconds (cm for height). Timestamps are ms since epoch (UTC).
+// `date` columns are the user's local day as 'YYYY-MM-DD'. Weekdays: 0 = Monday.
+
+export interface Migration {
+  version: number;
+  sql: string;
+}
+
+/** Tables whose rows sync: UUIDv7 id, updated_at, soft delete, server seq. */
+export const SYNCED_TABLES = [
+  'profile',
+  'programs',
+  'program_days',
+  'program_day_exercises',
+  'schedule_overrides',
+  'sessions',
+  'sets',
+  'meals',
+  'meal_items',
+  'custom_foods',
+  'weigh_ins',
+  'daily_steps',
+] as const;
+export type SyncedTable = (typeof SYNCED_TABLES)[number];
+
+const synced = (name: string, cols: string) => `
+CREATE TABLE ${name} (
+  id TEXT PRIMARY KEY NOT NULL,
+  updated_at INTEGER NOT NULL,
+  deleted INTEGER NOT NULL DEFAULT 0,
+  seq INTEGER,
+  ${cols}
+);`;
+
+const v1 = [
+  // One row per person. Goal, targets and settings live together.
+  synced(
+    'profile',
+    `sex TEXT, birth_date TEXT, height_cm REAL,
+  goal TEXT, pace_kg_per_week REAL, activity_level TEXT,
+  kcal_target INTEGER, protein_g_target INTEGER,
+  experience TEXT, days_per_week INTEGER, minutes_per_session INTEGER, equipment TEXT,
+  default_rest_s INTEGER NOT NULL DEFAULT 90, units TEXT NOT NULL DEFAULT 'metric',
+  reminder_time TEXT, onboarded_at INTEGER`,
+  ),
+
+  // Your program is a copy of a template, so template updates never change it behind your back.
+  synced('programs', `template_id TEXT, template_version INTEGER, name TEXT NOT NULL, started_on TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1`),
+  synced('program_days', `program_id TEXT NOT NULL REFERENCES programs(id), position INTEGER NOT NULL, name TEXT NOT NULL, weekday INTEGER`),
+  synced(
+    'program_day_exercises',
+    `program_day_id TEXT NOT NULL REFERENCES program_days(id), position INTEGER NOT NULL,
+  exercise_id TEXT NOT NULL, target_sets INTEGER NOT NULL, rep_min INTEGER NOT NULL, rep_max INTEGER NOT NULL, rest_s INTEGER`,
+  ),
+  // A change to one date of the base week: a swapped day, a rest day, a short version.
+  synced('schedule_overrides', `date TEXT NOT NULL, program_day_id TEXT REFERENCES program_days(id), is_rest INTEGER NOT NULL DEFAULT 0, short INTEGER NOT NULL DEFAULT 0`),
+
+  synced(
+    'sessions',
+    `date TEXT NOT NULL, program_day_id TEXT REFERENCES program_days(id), name TEXT NOT NULL,
+  started_at INTEGER NOT NULL, ended_at INTEGER, status TEXT NOT NULL DEFAULT 'active', note TEXT`,
+  ),
+  // done_at null = planned but not done. exercise_id is a catalog id (catalog tables arrive with seed data).
+  synced(
+    'sets',
+    `session_id TEXT NOT NULL REFERENCES sessions(id), exercise_id TEXT NOT NULL, position INTEGER NOT NULL, set_index INTEGER NOT NULL,
+  weight_kg REAL NOT NULL DEFAULT 0, reps INTEGER NOT NULL DEFAULT 0, effort REAL, is_warmup INTEGER NOT NULL DEFAULT 0, done_at INTEGER, note TEXT`,
+  ),
+
+  synced('meals', `date TEXT NOT NULL, eaten_at INTEGER NOT NULL, slot TEXT, note TEXT`),
+  // Items copy the food's name and numbers, so a log stands alone if the catalog changes.
+  synced(
+    'meal_items',
+    `meal_id TEXT NOT NULL REFERENCES meals(id), position INTEGER NOT NULL, food_id TEXT, name TEXT NOT NULL,
+  amount REAL NOT NULL, unit TEXT NOT NULL, grams REAL NOT NULL,
+  kcal REAL NOT NULL, protein_g REAL NOT NULL, carbs_g REAL NOT NULL, fat_g REAL NOT NULL`,
+  ),
+  // portions: JSON array of {unit, grams}.
+  synced('custom_foods', `name TEXT NOT NULL, kcal_100g REAL NOT NULL, protein_100g REAL NOT NULL, carbs_100g REAL NOT NULL, fat_100g REAL NOT NULL, portions TEXT NOT NULL DEFAULT '[]'`),
+
+  synced('weigh_ins', `measured_at INTEGER NOT NULL, weight_kg REAL NOT NULL, source TEXT NOT NULL DEFAULT 'manual'`),
+  synced('daily_steps', `date TEXT NOT NULL, steps INTEGER NOT NULL, source TEXT NOT NULL DEFAULT 'health_connect'`),
+
+  // One day has at most one live override and one live step total. Deleted rows free the day.
+  `CREATE UNIQUE INDEX schedule_overrides_date ON schedule_overrides(date) WHERE deleted = 0;`,
+  `CREATE UNIQUE INDEX daily_steps_date ON daily_steps(date) WHERE deleted = 0;`,
+  `CREATE INDEX program_days_program ON program_days(program_id);`,
+  `CREATE INDEX program_day_exercises_day ON program_day_exercises(program_day_id);`,
+  `CREATE INDEX sessions_date ON sessions(date);`,
+  `CREATE INDEX sets_session ON sets(session_id);`,
+  `CREATE INDEX meals_date ON meals(date);`,
+  `CREATE INDEX meal_items_meal ON meal_items(meal_id);`,
+  `CREATE INDEX weigh_ins_measured ON weigh_ins(measured_at);`,
+
+  // Rows changed since the last push. One entry per row; a later write only moves queued_at.
+  // The phase 2 sync engine reads the row, pushes it, then clears entries older than the push.
+  `CREATE TABLE outbox (
+  table_name TEXT NOT NULL,
+  row_id TEXT NOT NULL,
+  queued_at INTEGER NOT NULL,
+  PRIMARY KEY (table_name, row_id)
+);`,
+].join('\n');
+
+export const MIGRATIONS: Migration[] = [{ version: 1, sql: v1 }];
