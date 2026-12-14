@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path, Rect } from 'react-native-svg';
 import { useAppState } from '../../state';
 import { color, font } from '../../theme';
 import { cap, DOW, dayLabel, shortName, swapMessage } from '../../train/format';
@@ -136,9 +137,14 @@ export default function Train() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: color.bg }} contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 32, gap: 16 }}>
-      {/* TODO(step 9): History calendar button in this header. */}
-      <Rise>
+      <Rise style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <T v="title">Train</T>
+        <Pressable accessibilityRole="button" accessibilityLabel="Workout history" onPress={() => router.push('/history')} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: color.surface1, alignItems: 'center', justifyContent: 'center' }}>
+          <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={color.text} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+            <Rect x={3} y={4} width={18} height={17} rx={3} />
+            <Path d="M8 2v4M16 2v4M3 10h18" />
+          </Svg>
+        </Pressable>
       </Rise>
 
       <Rise delay={60}>
@@ -169,9 +175,9 @@ export default function Train() {
               ))}
             </View>
           ) : null}
-          {/* TODO(step 8): "See results" opens the finished workout; disabled until then. */}
+
           <View style={{ marginTop: 16, flexDirection: 'row', gap: 8 }}>
-            {done ? <Button kind="secondary" label="See results" onPress={() => {}} disabled style={{ flex: 1 }} /> : null}
+            {done ? <Button kind="secondary" label="See results" onPress={() => router.push({ pathname: '/done', params: { sessionId: done.sessionId } })} style={{ flex: 1 }} /> : null}
             {selDay && !done && !missed ? <Button kind="secondary" label="Preview" onPress={preview} style={{ flex: 2 }} /> : null}
             {selDay && !done && !missed && isToday ? <Button label={resuming ? 'Resume workout' : sel.short ? 'Start short version' : 'Start workout'} onPress={() => void start()} disabled={busy} style={{ flex: 3 }} /> : null}
             {selDay && !done && !missed && !isToday ? <Button label="Do it today" onPress={() => void swap(selIdx, todayIdx)} disabled={busy || todayIdx < 0} style={{ flex: 3 }} /> : null}

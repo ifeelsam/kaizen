@@ -36,6 +36,8 @@ export default function RootLayout() {
             <Stack.Screen name="workout" />
             <Stack.Screen name="log" />
             <Stack.Screen name="custom-food" />
+            <Stack.Screen name="weigh-in" />
+            <Stack.Screen name="history" />
             <Stack.Screen name="done" options={{ gestureEnabled: false }} />
           </Stack.Protected>
           <Stack.Protected guard={!ready.onboarded}>

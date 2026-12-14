@@ -94,3 +94,31 @@ describe('workoutStreak', () => {
     expect(run(['2026-11-30', '2026-12-02', '2026-12-06'], '2026-12-07')).toEqual({ current: 1, best: 1 });
   });
 });
+
+import { workoutsInRecentWeeks } from './streak';
+
+describe('workoutsInRecentWeeks', () => {
+  const input = (done: string[], today: string, overrides: OverrideRow[] = [], weeks = 3, start = START) => workoutsInRecentWeeks({ today, programStart: start, days, overrides, doneDates: done }, weeks);
+
+  it('counts planned sessions up to today and finished sessions in the last 3 weeks', () => {
+    // Today is Wed of W3: planned W1 3 + W2 3 + W3 Mon, Wed = 8; done W1 3 + W2 2 + W3 1
+    expect(input([...W1, W2[0]!, W2[1]!, W3[0]!], '2026-12-16')).toEqual({ planned: 8, done: 6 });
+  });
+
+  it('does not count sessions planned for later this week', () => {
+    expect(input([], '2026-12-14')).toEqual({ planned: 7, done: 0 }); // W1 3 + W2 3 + Mon of W3
+  });
+
+  it('only looks back as far as the program started', () => {
+    expect(input([W3[0]!], '2026-12-14', [], 3, '2026-12-14')).toEqual({ planned: 1, done: 1 });
+  });
+
+  it('respects swaps and rest days in the plan', () => {
+    const overrides = [ov('2026-12-16', null)]; // Wednesday of W3 is a rest day
+    expect(input([], '2026-12-18', overrides)).toEqual({ planned: 8, done: 0 }); // 3 + 3 + Mon, Fri
+  });
+
+  it('is zero before the program starts', () => {
+    expect(input([], '2026-11-20')).toEqual({ planned: 0, done: 0 });
+  });
+});

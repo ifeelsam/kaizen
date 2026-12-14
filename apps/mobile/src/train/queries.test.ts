@@ -74,7 +74,7 @@ describe('loadWeek', () => {
     await store.remove('sets', gone); // deleted: not counted
     await store.insert('sessions', { date: WED, name: 'Full body B', started_at: start, status: 'active' }); // still running: not done
     await store.insert('sessions', { date: '2026-12-21', name: 'next week', started_at: start, ended_at: start + 1000, status: 'done' }); // other week
-    expect((await loadWeek(db, WEEK))!.done).toEqual({ [MON]: { minutes: 61, volumeKg: 1000 } });
+    expect((await loadWeek(db, WEEK))!.done).toEqual({ [MON]: { sessionId: s, minutes: 61, volumeKg: 1000 } });
   });
 });
 

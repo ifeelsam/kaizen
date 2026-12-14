@@ -45,3 +45,14 @@ export function workoutStreak({ today, programStart, days, overrides, doneDates 
   const current = currentWeekMet ? run + 1 : run;
   return { current, best: Math.max(best, current) };
 }
+
+/** Sessions planned (up to today) and finished over the last `weeks` weeks, this one included, never before the program started. */
+export function workoutsInRecentWeeks({ today, programStart, days, overrides, doneDates }: StreakInput, weeks = 3): { planned: number; done: number } {
+  const first = addDays(weekStartOf(today), -7 * (weeks - 1));
+  const from = first < programStart ? programStart : first;
+  let planned = 0;
+  for (let ws = first; ws <= today; ws = addDays(ws, 7)) {
+    planned += resolveWeek(ws, days, overrides).filter((s) => s.dayId !== null && s.date >= from && s.date <= today).length;
+  }
+  return { planned, done: doneDates.filter((d) => d >= from && d <= today).length };
+}

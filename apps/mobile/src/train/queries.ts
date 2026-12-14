@@ -22,7 +22,7 @@ export interface WeekData {
   days: TrainDay[];
   overrides: OverrideRow[];
   /** Finished sessions this week, by date. */
-  done: Record<string, { minutes: number; volumeKg: number }>;
+  done: Record<string, { sessionId: string; minutes: number; volumeKg: number }>;
 }
 
 /** The active program and everything the Train tab needs for the week starting `weekStart`. Null if there is no program. */
@@ -76,7 +76,7 @@ export async function loadWeek(db: Db, weekStart: string): Promise<WeekData | nu
     const kg = volume.find((v) => v.session_id === s.id)?.kg ?? 0;
     const minutes = s.ended_at ? Math.round((s.ended_at - s.started_at) / 60_000) : 0;
     const prev = done[s.date];
-    done[s.date] = { minutes: (prev?.minutes ?? 0) + minutes, volumeKg: (prev?.volumeKg ?? 0) + kg };
+    done[s.date] = { sessionId: s.id, minutes: (prev?.minutes ?? 0) + minutes, volumeKg: (prev?.volumeKg ?? 0) + kg };
   }
   return { weekStart, days, overrides, done };
 }

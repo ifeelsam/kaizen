@@ -27,12 +27,12 @@ const C_OUTER = 2 * Math.PI * 42;
 const C_INNER = 2 * Math.PI * 27;
 
 export default function Log() {
-  const { addFoodId, name: prefill } = useLocalSearchParams<{ addFoodId?: string; name?: string }>();
+  const { addFoodId, name: prefill, slot: slotParam } = useLocalSearchParams<{ addFoodId?: string; name?: string; slot?: string }>();
   const { app } = useAppState();
   const insets = useSafeAreaInsets();
   const [now] = useState(() => new Date());
   const today = localDate(now);
-  const [slot, setSlot] = useState<Slot>(() => defaultSlot(now.getHours()));
+  const [slot, setSlot] = useState<Slot>(() => (SLOTS.includes(slotParam as Slot) ? (slotParam as Slot) : defaultSlot(now.getHours())));
   const [query, setQuery] = useState(prefill ?? '');
   const [results, setResults] = useState<FoodRef[]>([]);
   const [favs, setFavs] = useState<FoodRef[]>([]);

@@ -112,3 +112,29 @@ How the rules read, in case any of them is not what you want (they are one-line 
 - **Records:** heaviest set (weight), most reps at a weight you have used before, then estimated 1-rep max (Epley, sets up to 12 reps). Warm-ups never count.
 - **Trend weight:** each day moves the trend a tenth of the way toward that day's weight; after a gap the new reading counts for more.
 - **Logging consistency:** days with at least one meal in the last 7 days, today included.
+
+## Step 9: Today, Progress and History
+
+I checked: new stats (trend rate, pace status, month grid, recent-weeks workouts: 19 tests), the day timeline and chart geometry (20 tests), and the queries behind Today, Progress and History on a real database (19 tests), typecheck, `expo-doctor` and the Android bundle. **None of the new screens, the rings animation or the chart has ever run**: no phone or emulator here. This is the biggest unseen UI so far, so expect visual rough edges.
+
+**Today**
+- [ ] Rings draw in one after another (calories lime, protein blue, steps pink). With "Remove animations" on they just appear. Numbers next to them match what you logged
+- [ ] Steps shows "— / 5k" until Health Connect is connected (step 10). That is expected
+- [ ] "Your day": weigh-ins, meals (with kcal) and finished workouts in time order; a white "now" marker; today's planned workout card with a Start button (opens Preview); one "＋ Log" prompt for the next usual meal not yet logged (none late in the evening)
+- [ ] "N cal to go" at the right of the heading; when you are over it says "N cal over" (no warning colour)
+- [ ] "＋ Log food" (lime) and "Weigh in" at the bottom. Weigh-in opens a one-number screen starting from your last weight; saving returns to Today and the entry appears in the timeline
+- [ ] The Log screen opened from a "＋ Log" prompt starts on that meal
+- [ ] No Settings button yet (step 11)
+
+**Progress**
+- [ ] With 2+ weigh-ins over a week: a big trend weight, "−x kg" since start, the white trend line, grey dots for each reading, the dashed lime target-pace line, "Losing x kg a week since <date>" and "x kg behind/ahead of target pace" (with "Too early to read much into it" in the first two weeks)
+- [ ] With no weigh-in: a "Your trend starts with a weigh-in" card and a button
+- [ ] "Your week": seven small rings, today's letter bold. Cards: Workouts (done of planned, last 3 weeks), Food logged (x of 7 days), Workout streak (weeks, best)
+- [ ] Log a meal and a weigh-in, come back to the tab: numbers update without restarting
+
+**History** (calendar button at the top right of Train)
+- [ ] Month calendar starting on Monday; trained days pink, today ringed, planned future days have a small dot; ‹ › change month
+- [ ] Tap a day: the card shows the workout (time, volume) with "Open workout" for a finished one, "Planned" for a future session, "Rest day", and "Not done. No harm done." for a missed one
+- [ ] Train → a finished day's "See results" now opens that workout's Done screen
+
+Decisions to confirm: the third ring is **steps** (as in every mockup; the README said "training"), target 5,000 steps for now. The "Weigh in" button is a separate button next to "Log food" rather than one combined bar.
