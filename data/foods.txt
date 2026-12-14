@@ -1,0 +1,260 @@
+# name | category | kcal | protein g | carbs g | fat g | portions (unit=grams, first is the default)
+# Per 100 g, cooked or ready to eat unless the name says raw/dry. Approximate home-cooking values
+# (IFCT / USDA ballpark, written by hand): check anything you rely on, and edit freely. Then run `pnpm build` in data/.
+# Breads
+Roti, plain | bread | 297 | 9.8 | 52 | 3.7 | roti=40
+Roti with ghee | bread | 330 | 9 | 50 | 10 | roti=45
+Tandoori roti | bread | 260 | 8 | 50 | 2 | roti=50
+Bajra roti | bread | 280 | 9 | 50 | 4 | roti=50
+Jowar roti | bread | 270 | 8 | 55 | 1.5 | roti=45
+Ragi roti | bread | 260 | 6 | 52 | 1.5 | roti=50
+Makki roti | bread | 290 | 7 | 55 | 4 | roti=60
+Paratha, plain | bread | 326 | 7 | 45 | 13 | paratha=80
+Aloo paratha | bread | 250 | 6 | 36 | 9.5 | paratha=100
+Thepla | bread | 310 | 9 | 45 | 10 | thepla=40
+Naan | bread | 290 | 9 | 50 | 5 | naan=90
+Puri | bread | 380 | 8 | 45 | 18 | puri=25
+Bhatura | bread | 330 | 8 | 48 | 12 | bhatura=80
+Bread, white | bread | 265 | 9 | 49 | 3.2 | slice=30
+Bread, whole wheat | bread | 250 | 10 | 43 | 3.5 | slice=30
+Pav | bread | 290 | 8 | 52 | 5 | pav=35
+Rusk | bread | 407 | 10 | 72 | 8 | rusk=10
+# Rice, grains, breakfast
+Rice, white, cooked | grain | 130 | 2.7 | 28 | 0.3 | katori=150, bowl=200, plate=250
+Rice, brown, cooked | grain | 123 | 2.7 | 26 | 1 | katori=150, bowl=200
+Jeera rice | grain | 150 | 3 | 27 | 3 | katori=150, plate=250
+Vegetable pulao | grain | 150 | 3 | 25 | 4 | katori=150, plate=250
+Lemon rice | grain | 150 | 3 | 26 | 3.5 | katori=150, plate=250
+Curd rice | grain | 120 | 3 | 19 | 3.5 | katori=150, bowl=250
+Khichdi | grain | 120 | 4.5 | 20 | 2.5 | katori=150, bowl=250
+Pongal | grain | 140 | 4 | 22 | 4 | katori=150
+Chicken biryani | grain | 180 | 9 | 22 | 6 | katori=150, plate=300
+Vegetable biryani | grain | 160 | 4 | 26 | 4.5 | katori=150, plate=300
+Fried rice, vegetable | grain | 163 | 4 | 24 | 5.5 | plate=250
+Hakka noodles, vegetable | grain | 140 | 3 | 21 | 5 | plate=250
+Instant noodles, cooked | grain | 140 | 3 | 20 | 5 | pack=200
+Pasta, cooked | grain | 158 | 5.8 | 31 | 0.9 | katori=150, bowl=200
+Quinoa, cooked | grain | 120 | 4.4 | 21 | 1.9 | katori=150
+Poha | breakfast | 130 | 2.5 | 25 | 2.5 | katori=150, plate=200
+Upma | breakfast | 150 | 3.5 | 22 | 5.5 | katori=150, plate=200
+Sabudana khichdi | breakfast | 200 | 3 | 30 | 8 | katori=150
+Idli | breakfast | 130 | 4 | 26 | 0.4 | idli=40
+Dosa, plain | breakfast | 168 | 4 | 30 | 3.7 | dosa=90
+Masala dosa | breakfast | 190 | 4 | 28 | 7 | dosa=180
+Uttapam | breakfast | 180 | 5 | 28 | 5 | uttapam=100
+Medu vada | breakfast | 250 | 9 | 27 | 12 | vada=40
+Dhokla | breakfast | 160 | 6 | 24 | 4.5 | piece=40
+Besan chilla | breakfast | 160 | 7 | 20 | 6 | chilla=80
+Moong dal chilla | breakfast | 150 | 9 | 19 | 4 | chilla=80
+Oats, dry | breakfast | 389 | 17 | 66 | 7 | cup=40, tbsp=10
+Oats porridge, water | breakfast | 71 | 2.5 | 12 | 1.5 | bowl=250
+Oats porridge, milk | breakfast | 110 | 4.5 | 15 | 3.5 | bowl=250
+Cornflakes | breakfast | 357 | 7 | 84 | 0.4 | bowl=30
+Muesli | breakfast | 360 | 10 | 66 | 6 | bowl=50
+Wheat flour (atta), raw | staple | 340 | 12 | 70 | 1.7 | tbsp=10, cup=120
+Besan, raw | staple | 387 | 22 | 58 | 6.7 | tbsp=8, cup=100
+Rice, raw | staple | 360 | 7 | 79 | 0.6 | katori=100, cup=185
+Poha, raw | staple | 346 | 6.6 | 77 | 1.2 | katori=50
+Suji (rava), raw | staple | 360 | 10 | 73 | 1 | katori=60
+Sattu flour | staple | 400 | 22 | 65 | 5 | tbsp=12
+# Dal and legumes
+Dal tadka | dal | 120 | 6 | 15 | 4 | katori=150, bowl=250
+Dal fry | dal | 120 | 6 | 15 | 4 | katori=150, bowl=250
+Dal makhani | dal | 140 | 6 | 14 | 7 | katori=150
+Toor dal, boiled | dal | 116 | 7 | 20 | 0.5 | katori=150
+Moong dal, boiled | dal | 105 | 7 | 19 | 0.4 | katori=150
+Masoor dal, boiled | dal | 116 | 9 | 20 | 0.4 | katori=150
+Chana dal, boiled | dal | 164 | 9 | 27 | 2.7 | katori=150
+Urad dal, boiled | dal | 105 | 7 | 18 | 0.6 | katori=150
+Sambar | dal | 55 | 3 | 8 | 1.5 | katori=150, bowl=250
+Rasam | dal | 30 | 1 | 5 | 0.8 | katori=150
+Rajma curry | dal | 120 | 6 | 16 | 3.5 | katori=150
+Chole (chana masala) | dal | 150 | 6.5 | 20 | 5 | katori=150
+Chickpeas, boiled | dal | 164 | 8.9 | 27 | 2.6 | katori=150
+Kala chana, boiled | dal | 160 | 9 | 27 | 2.7 | katori=150
+Lobia curry | dal | 110 | 6 | 16 | 2.5 | katori=150
+Moong sprouts, raw | dal | 30 | 3 | 5 | 0.2 | katori=50
+Kadhi | dal | 90 | 3 | 8 | 5 | katori=150
+Soya chunks, dry | dal | 345 | 52 | 33 | 0.5 | handful=25
+Soya chunks, boiled | dal | 110 | 17 | 11 | 0.3 | katori=100
+Hummus | dal | 166 | 8 | 14 | 9.6 | tbsp=15
+# Vegetable dishes
+Aloo gobi | sabzi | 100 | 2.5 | 11 | 5 | katori=150
+Aloo sabzi, dry | sabzi | 120 | 2 | 17 | 5 | katori=150
+Aloo matar | sabzi | 110 | 3 | 14 | 5 | katori=150
+Jeera aloo | sabzi | 130 | 2 | 18 | 6 | katori=150
+Bhindi masala | sabzi | 90 | 2 | 8 | 5.5 | katori=150
+Baingan bharta | sabzi | 80 | 2 | 7 | 5 | katori=150
+Mixed vegetable curry | sabzi | 85 | 2.5 | 9 | 4.5 | katori=150
+Vegetable korma | sabzi | 130 | 3 | 9 | 9 | katori=150
+Palak sabzi | sabzi | 70 | 3 | 5 | 4.5 | katori=150
+Cabbage sabzi | sabzi | 70 | 2 | 6 | 4 | katori=150
+Lauki sabzi | sabzi | 50 | 1 | 5 | 3 | katori=150
+Karela sabzi | sabzi | 90 | 2 | 7 | 6 | katori=150
+Sarson saag | sabzi | 90 | 3.5 | 6 | 5.5 | katori=150
+Mushroom masala | sabzi | 90 | 3 | 6 | 6 | katori=150
+Palak paneer | sabzi | 140 | 7 | 5 | 10 | katori=150
+Paneer butter masala | sabzi | 210 | 8 | 8 | 17 | katori=150
+Matar paneer | sabzi | 160 | 7 | 8 | 11 | katori=150
+Kadai paneer | sabzi | 180 | 9 | 6 | 14 | katori=150
+Paneer bhurji | sabzi | 200 | 12 | 5 | 15 | katori=100
+Paneer tikka | sabzi | 220 | 14 | 5 | 16 | piece=25
+Paneer | dairy | 265 | 18 | 1.2 | 20 | cube=20, slice=30
+Tofu | dairy | 76 | 8 | 1.9 | 4.8 | slice=40, block=200
+# Eggs, meat, fish
+Egg, boiled | egg | 155 | 13 | 1.1 | 11 | egg=50
+Egg, fried | egg | 196 | 14 | 1 | 15 | egg=55
+Egg white | egg | 52 | 11 | 0.7 | 0.2 | white=33
+Omelette | egg | 154 | 11 | 1 | 12 | egg omelette=60, two eggs=120
+Egg bhurji | egg | 160 | 10 | 3 | 12 | katori=100
+Egg curry | egg | 135 | 8 | 5 | 9 | katori=150
+Chicken breast, cooked | meat | 165 | 31 | 0 | 3.6 | piece=120
+Chicken thigh, cooked | meat | 209 | 26 | 0 | 11 | piece=90
+Chicken breast, raw | meat | 120 | 23 | 0 | 2.6 | piece=150
+Chicken curry | meat | 150 | 13 | 4 | 9 | katori=150
+Butter chicken | meat | 180 | 12 | 6 | 12 | katori=150
+Chicken tikka | meat | 150 | 22 | 3 | 5.5 | piece=30
+Tandoori chicken | meat | 165 | 24 | 3 | 6 | leg piece=120
+Mutton curry | meat | 200 | 16 | 4 | 13 | katori=150
+Keema | meat | 190 | 14 | 5 | 13 | katori=100
+Fish curry | fish | 120 | 14 | 4 | 5.5 | katori=150
+Fish, fried | fish | 220 | 18 | 8 | 13 | piece=80
+Rohu, raw | fish | 97 | 17 | 0 | 3 | fillet=120
+Salmon, cooked | fish | 208 | 22 | 0 | 13 | fillet=120
+Tuna, canned in water | fish | 116 | 26 | 0 | 1 | tin=110
+Prawns, cooked | fish | 99 | 24 | 0.2 | 0.3 | katori=100
+Prawn curry | fish | 120 | 12 | 4 | 6 | katori=150
+# Dairy
+Milk, whole | dairy | 61 | 3.2 | 4.8 | 3.3 | glass=250, cup=200
+Milk, toned | dairy | 58 | 3.1 | 4.7 | 3 | glass=250, cup=200
+Milk, skimmed | dairy | 34 | 3.4 | 5 | 0.1 | glass=250, cup=200
+Curd (dahi) | dairy | 61 | 3.5 | 4.7 | 3.3 | katori=150, tbsp=15
+Greek yoghurt | dairy | 97 | 9 | 4 | 5 | katori=150
+Greek yoghurt, low fat | dairy | 59 | 10 | 3.6 | 0.4 | katori=150
+Buttermilk (chaas) | dairy | 40 | 3 | 4.5 | 1 | glass=250
+Lassi, sweet | dairy | 100 | 3 | 16 | 2.5 | glass=250
+Lassi, salted | dairy | 50 | 3 | 4 | 2.5 | glass=250
+Raita | dairy | 60 | 3 | 5 | 3 | katori=100
+Cheddar cheese | dairy | 403 | 25 | 1.3 | 33 | slice=20
+Cheese slice, processed | dairy | 295 | 18 | 4 | 23 | slice=20
+Mozzarella | dairy | 280 | 28 | 3 | 17 | slice=25
+Cottage cheese (western) | dairy | 98 | 11 | 3.4 | 4.3 | katori=100
+Ghee | fat | 900 | 0 | 0 | 100 | tsp=5, tbsp=14
+Butter | fat | 717 | 0.9 | 0.1 | 81 | tsp=5, tbsp=14
+Cooking oil | fat | 884 | 0 | 0 | 100 | tsp=4.5, tbsp=14
+Mayonnaise | fat | 680 | 1 | 1 | 75 | tbsp=14
+Cream | fat | 340 | 2 | 3 | 36 | tbsp=15
+Condensed milk | dairy | 321 | 8 | 54 | 9 | tbsp=20
+Whey protein powder | supplement | 400 | 80 | 8 | 6 | scoop=30
+Protein bar | supplement | 370 | 33 | 38 | 10 | bar=60
+# Snacks and street food
+Samosa | snack | 262 | 4 | 30 | 14 | samosa=80
+Pakora, vegetable | snack | 270 | 6 | 25 | 16 | piece=20, plate=100
+Vada pav | snack | 290 | 6 | 38 | 12 | vada pav=120
+Pav bhaji | snack | 150 | 3.5 | 19 | 7 | plate=250
+Bhel puri | snack | 140 | 3 | 24 | 3.5 | plate=150
+Pani puri | snack | 180 | 3 | 28 | 6 | puri=25, plate=150
+Sev bhujia | snack | 560 | 18 | 40 | 37 | handful=25
+Khakhra | snack | 390 | 12 | 62 | 10 | khakhra=15
+Roasted chana | snack | 370 | 20 | 58 | 5 | handful=30
+Makhana, raw | snack | 347 | 9.7 | 77 | 0.1 | handful=20, cup=30
+Popcorn, air-popped | snack | 387 | 13 | 78 | 4.5 | bowl=20
+Potato chips | snack | 536 | 7 | 53 | 34 | packet=30
+Papad, roasted | snack | 330 | 20 | 50 | 1 | papad=10
+Peanut chikki | snack | 480 | 10 | 60 | 22 | piece=25
+French fries | snack | 312 | 3.4 | 41 | 15 | portion=120
+Pizza, cheese | snack | 266 | 11 | 33 | 10 | slice=100
+Burger, chicken | snack | 251 | 13 | 25 | 11 | burger=150
+Sandwich, vegetable | snack | 207 | 6 | 30 | 7 | sandwich=150
+Momos, vegetable | snack | 119 | 4 | 20 | 2.5 | momo=25, plate=150
+Momos, chicken | snack | 144 | 9 | 18 | 4 | momo=25, plate=150
+Spring roll | snack | 231 | 5 | 28 | 11 | roll=60
+Biscuit, Marie | snack | 422 | 7 | 76 | 10 | biscuit=7
+Biscuit, digestive | snack | 472 | 7 | 66 | 20 | biscuit=14
+Cookie, chocolate chip | snack | 496 | 5 | 65 | 24 | cookie=25
+Cake | snack | 355 | 5 | 50 | 15 | slice=60
+Tomato soup | snack | 43 | 1 | 8 | 0.8 | bowl=250
+Chicken soup | snack | 38 | 4 | 2 | 1.5 | bowl=250
+# Sweets
+Gulab jamun | sweet | 306 | 4 | 50 | 10 | piece=40
+Rasgulla | sweet | 153 | 4 | 32 | 1 | piece=40
+Jalebi | sweet | 398 | 3 | 65 | 14 | piece=40
+Besan laddu | sweet | 454 | 9 | 55 | 22 | laddu=40
+Milk barfi | sweet | 400 | 9 | 55 | 16 | piece=30
+Suji halwa | sweet | 304 | 4 | 45 | 12 | katori=100
+Gajar halwa | sweet | 206 | 4 | 25 | 10 | katori=100
+Kheer | sweet | 122 | 3.5 | 18 | 4 | katori=150
+Ice cream, vanilla | sweet | 209 | 3.5 | 24 | 11 | scoop=60
+Dark chocolate | sweet | 602 | 7.8 | 46 | 43 | square=10
+Milk chocolate | sweet | 537 | 7.7 | 59 | 30 | square=10, bar=40
+Sugar | sweet | 400 | 0 | 100 | 0 | tsp=4
+Jaggery | sweet | 383 | 0.4 | 98 | 0.1 | tsp=5, piece=20
+Honey | sweet | 329 | 0.3 | 82 | 0 | tsp=7
+# Fruit
+Apple | fruit | 52 | 0.3 | 14 | 0.2 | apple=180
+Banana | fruit | 89 | 1.1 | 23 | 0.3 | banana=120
+Mango | fruit | 60 | 0.8 | 15 | 0.4 | mango=200, cup=165
+Orange | fruit | 47 | 0.9 | 12 | 0.1 | orange=130
+Papaya | fruit | 43 | 0.5 | 11 | 0.3 | katori=150
+Watermelon | fruit | 30 | 0.6 | 7.6 | 0.2 | cup=150, slice=280
+Grapes | fruit | 69 | 0.7 | 18 | 0.2 | handful=80
+Guava | fruit | 68 | 2.6 | 14 | 1 | guava=100
+Pomegranate | fruit | 83 | 1.7 | 19 | 1.2 | katori=100
+Pineapple | fruit | 50 | 0.5 | 13 | 0.1 | katori=150
+Pear | fruit | 57 | 0.4 | 15 | 0.1 | pear=180
+Kiwi | fruit | 61 | 1.1 | 15 | 0.5 | kiwi=75
+Strawberries | fruit | 32 | 0.7 | 7.7 | 0.3 | katori=100
+Chikoo | fruit | 83 | 0.4 | 20 | 1.1 | chikoo=100
+Lychee | fruit | 66 | 0.8 | 17 | 0.4 | lychee=10
+Dates, dry | fruit | 282 | 2.5 | 75 | 0.4 | date=8
+Raisins | fruit | 299 | 3.1 | 79 | 0.5 | tbsp=10
+Avocado | fruit | 160 | 2 | 9 | 15 | avocado=150
+Coconut, fresh | fruit | 354 | 3.3 | 15 | 33 | piece=30
+Coconut water | drink | 19 | 0.7 | 3.7 | 0.2 | glass=250
+# Vegetables, raw or plain boiled
+Potato, boiled | veg | 87 | 1.9 | 20 | 0.1 | potato=150
+Sweet potato, boiled | veg | 90 | 2 | 21 | 0.2 | potato=150
+Tomato | veg | 18 | 0.9 | 3.9 | 0.2 | tomato=100
+Onion | veg | 40 | 1.1 | 9.3 | 0.1 | onion=100
+Carrot | veg | 41 | 0.9 | 9.6 | 0.2 | carrot=70
+Cucumber | veg | 15 | 0.7 | 3.6 | 0.1 | cucumber=200
+Spinach, raw | veg | 23 | 2.9 | 3.6 | 0.4 | katori=30
+Cauliflower | veg | 25 | 1.9 | 5 | 0.3 | katori=100
+Broccoli | veg | 34 | 2.8 | 7 | 0.4 | katori=90
+Cabbage | veg | 25 | 1.3 | 5.8 | 0.1 | katori=70
+Capsicum | veg | 20 | 0.9 | 4.6 | 0.2 | capsicum=120
+Beetroot | veg | 43 | 1.6 | 9.6 | 0.2 | beetroot=100
+Green peas | veg | 81 | 5.4 | 14 | 0.4 | katori=100
+Sweet corn, boiled | veg | 96 | 3.4 | 21 | 1.5 | cob=150, katori=100
+Lauki, raw | veg | 14 | 0.6 | 3.4 | 0.1 | katori=100
+Bhindi, raw | veg | 33 | 1.9 | 7.5 | 0.2 | katori=100
+Brinjal, raw | veg | 25 | 1 | 5.9 | 0.2 | brinjal=150
+French beans | veg | 31 | 1.8 | 7 | 0.2 | katori=100
+Mushrooms | veg | 22 | 3.1 | 3.3 | 0.3 | katori=70
+# Nuts and seeds
+Almonds | nuts | 579 | 21 | 22 | 50 | almond=1.2, handful=28
+Cashews | nuts | 553 | 18 | 30 | 44 | cashew=1.5, handful=28
+Walnuts | nuts | 654 | 15 | 14 | 65 | half=3, handful=28
+Peanuts | nuts | 567 | 26 | 16 | 49 | handful=28, tbsp=10
+Pistachios | nuts | 560 | 20 | 28 | 45 | handful=28
+Peanut butter | nuts | 588 | 25 | 20 | 50 | tbsp=16
+Chia seeds | nuts | 486 | 17 | 42 | 31 | tbsp=12
+Flax seeds | nuts | 534 | 18 | 29 | 42 | tbsp=10
+Sunflower seeds | nuts | 584 | 21 | 20 | 51 | tbsp=10
+Pumpkin seeds | nuts | 559 | 30 | 11 | 49 | tbsp=10
+Sesame seeds | nuts | 573 | 18 | 23 | 50 | tsp=4
+# Drinks
+Chai, with milk and sugar | drink | 45 | 1.2 | 7 | 1.5 | cup=150
+Chai, with milk, no sugar | drink | 28 | 1.2 | 2.5 | 1.4 | cup=150
+Coffee, with milk and sugar | drink | 41 | 1.5 | 6 | 1.2 | cup=150
+Coffee, black | drink | 2 | 0.3 | 0 | 0 | cup=150
+Tea, black | drink | 1 | 0 | 0.3 | 0 | cup=150
+Orange juice | drink | 45 | 0.7 | 10 | 0.2 | glass=250
+Cola | drink | 42 | 0 | 10.6 | 0 | can=330
+Energy drink | drink | 45 | 0 | 11 | 0 | can=250
+# Sauces and sides
+Coconut chutney | side | 188 | 3 | 8 | 16 | tbsp=15
+Mint chutney | side | 39 | 2 | 6 | 0.8 | tbsp=15
+Tamarind chutney | side | 175 | 1 | 42 | 0.3 | tbsp=15
+Mango pickle | side | 159 | 1.5 | 9 | 13 | tsp=10
+Tomato ketchup | side | 100 | 1 | 25 | 0.1 | tbsp=17

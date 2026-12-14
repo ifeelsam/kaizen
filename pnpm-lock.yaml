@@ -13,6 +13,9 @@ importers:
       '@expo-google-fonts/plus-jakarta-sans':
         specifier: ^0.4.2
         version: 0.4.2
+      '@fitness/data':
+        specifier: workspace:*
+        version: link:../../data
       '@fitness/stats':
         specifier: workspace:*
         version: link:../../packages/stats
@@ -79,6 +82,18 @@ importers:
         version: 6.0.3
       vitest:
         specifier: ^3.2.7
+        version: 3.2.7(@types/node@24.19.5)(lightningcss@1.33.0)(terser@5.51.4)
+
+  data:
+    devDependencies:
+      '@types/node':
+        specifier: ^24
+        version: 24.19.5
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^3.2.4
         version: 3.2.7(@types/node@24.19.5)(lightningcss@1.33.0)(terser@5.51.4)
 
   packages/stats:
