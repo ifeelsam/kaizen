@@ -138,3 +138,35 @@ I checked: new stats (trend rate, pace status, month grid, recent-weeks workouts
 - [ ] Train → a finished day's "See results" now opens that workout's Done screen
 
 Decisions to confirm: the third ring is **steps** (as in every mockup; the README said "training"), target 5,000 steps for now. The "Weigh in" button is a separate button next to "Log food" rather than one combined bar.
+
+## Step 10: Health Connect
+
+What I checked, and what I could not:
+- **Sync engine (TypeScript): 39 tests** against a fake Health Connect that follows the real rules (changes by token, write replaces only with a higher version, our own writes show up again with our package as origin). They cover: skipping our own records, a token taken before the first read so nothing arriving mid-sync is lost, an expired token re-reading 30 days without duplicates, one Changes token per type, permissions per type, a failure in one type not blocking the others, never writing back what came from Health Connect, ignoring a deletion made in Health Connect of something we wrote, writes with our UUID as `clientRecordId` and `updated_at` as `clientRecordVersion`, and not writing anything twice. I broke five of those rules on purpose and the tests caught each one.
+- **Kotlin module: compiles** against the real Health Connect library (1.1.0) with Gradle. The exercise type codes were read from the library itself.
+- **Manifest:** the config plugin's output (permissions, the rationale intent, the Health Connect package visibility) is in the generated `AndroidManifest.xml`.
+- **Not checked by me until you do it on the phone:** the actual reads and writes against real Health Connect data, the permission screen, and anything that depends on real data from a smart scale or another app.
+
+On your phone (Android 14 or newer has Health Connect built in; older versions need the Health Connect app from Google Play):
+- [ ] Build and install the dev build again (`cd apps/mobile && pnpm android`): this step added native code
+- [ ] Onboarding now has a **Health Connect** step right after "where your data lives" (second, not eighth: it has to come before "About you" so your weight can be filled in). Each option is its own switch; "Allow selected" opens the system permission screen
+- [ ] If you allow "Read weight" and Health Connect has a recent reading, your weight is filled in on the About screen
+- [ ] Skipping the step (not allowing anything) lets you continue and nothing breaks
+- [ ] Open Health Connect → App permissions → Kaizen: the permissions you allowed are listed, and the "why we want this" screen opens Kaizen
+- [ ] **Steps:** with steps in Health Connect (Google Fit, a watch, or the phone's own counter), Today's pink ring and "Steps" number fill in after the app opens or comes back to the front
+- [ ] **Weight in:** a reading from a smart scale or another app appears in Progress and moves the trend. It never shows up twice
+- [ ] **Weight out:** log a weigh-in in Kaizen; within a few seconds it appears in Health Connect → Body measurements → Weight, once. Edit or delete it in Kaizen and Health Connect follows. Deleting it in Health Connect does NOT delete it in Kaizen
+- [ ] **Workouts out:** finish a workout; it appears in Health Connect as a strength training session titled with the workout name. Discarding or deleting it removes it
+- [ ] **Meals out:** save a meal; Health Connect → Nutrition shows one entry with calories, protein, carbs and fat
+- [ ] **Workouts in:** a walk or run recorded by another app shows on Today's timeline ("Walk", "Run", with minutes)
+- [ ] Nothing Kaizen wrote comes back as an "outside" workout or weigh-in (no doubles)
+- [ ] Revoke one permission in Health Connect settings: the other types keep working and the app does not crash
+- [ ] Not tested anywhere yet, so please watch for it: a token that expires (leave the app unopened for over 30 days: it should re-read the last 30 days with no duplicates)
+
+Known gaps, by design for this step:
+- **No periodic background sync.** The app syncs when it opens, when it returns to the front, and 2 seconds after you save a meal, workout or weigh-in. The "every 15 minutes with the app closed" job needs a background task and belongs with the other background work; the background-read permission is requested so Health Connect will allow it. Until then steps update when you open the app.
+- **Height is not read** (only weight prefills); that needs one more permission.
+- **The first weigh-in from onboarding is written to Health Connect** as a manual entry. If its weight was filled in from Health Connect you will see that reading twice there.
+- **Outside workouts show on Today only**, not yet on Train.
+- **Two phones on one server (phase 2):** each phone reads its own Health Connect, so the same outside workout could be imported by both. That needs a dedupe rule when sync arrives.
+- iPhone and Apple Health: phase 4.
