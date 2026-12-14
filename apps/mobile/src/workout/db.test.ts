@@ -6,7 +6,7 @@ import { createStore, type Store } from '../db/store';
 import { memoryDb } from '../db/testDb';
 import type { Db } from '../db/types';
 import { saveOnboarding, type Answers } from '../onboarding/save';
-import { activeSession, discardWorkout, finishWorkout, getRest, loadDayPreview, loadLastSets, loadSession, logSet, previousVolume, setRest, startWorkout } from './db';
+import { activeSession, discardWorkout, finishWorkout, getRest, loadDayPreview, loadLastSets, loadSession, loadSessionRecords, logSet, previousVolume, setRest, startWorkout } from './db';
 
 const DAY = 86_400_000;
 const T0 = Date.UTC(2026, 11, 14, 9, 0, 0); // Mon 14 Dec 2026, 09:00
@@ -216,5 +216,67 @@ describe('previousVolume', () => {
     expect(await previousVolume(db, dayA, T0 - 10 * DAY)).toBe(1200);
     expect(await previousVolume(db, dayA, T0 - 20 * DAY)).toBeNull();
     expect(await previousVolume(db, null, T0)).toBeNull();
+  });
+});
+
+describe('loadSessionRecords', () => {
+  /** A finished session today with one set of Barbell_Squat. */
+  async function today(kg: number, reps: number, at = T0) {
+    const s = await store.insert('sessions', { date: MON, program_day_id: dayA, name: 'Full body A', started_at: at, ended_at: at + 1000, status: 'done' });
+    const set = await store.insert('sets', { session_id: s, exercise_id: 'Barbell_Squat', position: 0, set_index: 0, weight_kg: kg, reps, done_at: at });
+    return { s, set };
+  }
+
+  it('reports what this session beat from earlier finished sessions', async () => {
+    await history('Barbell_Squat', [[60, 8]], T0 - 7 * DAY);
+    const { s } = await today(65, 5);
+    expect(await loadSessionRecords(db, s)).toEqual([{ exerciseId: 'Barbell_Squat', kind: 'heaviest', weightKg: 65, reps: 5, change: 5 }]);
+  });
+
+  it('has nothing to report the first time, or when nothing was beaten', async () => {
+    const first = await today(60, 8, T0 - 7 * DAY);
+    expect(await loadSessionRecords(db, first.s)).toEqual([]);
+    const second = await today(60, 8);
+    expect(await loadSessionRecords(db, second.s)).toEqual([]);
+  });
+
+  it('only compares with sessions before it: a later session does not change an earlier one\'s records', async () => {
+    const early = await today(65, 5, T0 - 7 * DAY);
+    await history('Barbell_Squat', [[50, 8]], T0 - 14 * DAY);
+    await today(100, 5, T0); // later, heavier
+    expect(await loadSessionRecords(db, early.s)).toHaveLength(1);
+  });
+
+  it('ignores a session still running, and a discarded one', async () => {
+    await history('Barbell_Squat', [[90, 5]], T0 - 3 * DAY, { status: 'active' });
+    const gone = await history('Barbell_Squat', [[95, 5]], T0 - 2 * DAY);
+    await discardWorkout(db, store, gone);
+    await history('Barbell_Squat', [[60, 8]], T0 - 7 * DAY);
+    const { s } = await today(65, 5);
+    expect(await loadSessionRecords(db, s)).toHaveLength(1);
+  });
+
+  it('a deleted set takes its record with it, and a corrected set recomputes', async () => {
+    const old = await history('Barbell_Squat', [[80, 5], [60, 8]], T0 - 7 * DAY);
+    const { s } = await today(70, 5);
+    expect(await loadSessionRecords(db, s)).toEqual([]); // 70 does not beat 80
+    const [heavy] = await all<{ id: string }>('SELECT id FROM sets WHERE session_id = ? AND weight_kg = 80', [old]);
+    await store.remove('sets', heavy!.id); // the 80 kg set was a typo and is deleted
+    expect(await loadSessionRecords(db, s)).toEqual([{ exerciseId: 'Barbell_Squat', kind: 'heaviest', weightKg: 70, reps: 5, change: 10 }]);
+    const [light] = await all<{ id: string }>('SELECT id FROM sets WHERE session_id = ? AND weight_kg = 60', [old]);
+    await store.update('sets', light!.id, { weight_kg: 72.5 }); // corrected a week later
+    expect(await loadSessionRecords(db, s)).toEqual([]);
+  });
+
+  it('ignores warm-ups and sets never done', async () => {
+    await history('Barbell_Squat', [[60, 8]], T0 - 7 * DAY);
+    const { s } = await today(50, 5);
+    await store.insert('sets', { session_id: s, exercise_id: 'Barbell_Squat', position: 0, set_index: 1, weight_kg: 120, reps: 3, is_warmup: 1, done_at: T0 });
+    await store.insert('sets', { session_id: s, exercise_id: 'Barbell_Squat', position: 0, set_index: 2, weight_kg: 130, reps: 3, done_at: null });
+    expect(await loadSessionRecords(db, s)).toEqual([]);
+  });
+
+  it('throws for an unknown session', async () => {
+    await expect(loadSessionRecords(db, 'nope')).rejects.toThrow(/not found/);
   });
 });

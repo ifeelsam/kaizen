@@ -97,3 +97,18 @@ I checked: nutrition maths and portion helpers (26 tests), the food database lay
 - [ ] Keyboard does not hide the bottom sheet's button or the field you are typing in
 
 Today's totals are not shown anywhere yet (the rings and "Your day" timeline are step 9), so a saved meal is only visible via Recent for now. The phase 3 seam is the TODO at the top of the search effect in `apps/mobile/src/app/log.tsx`.
+
+## Step 8: stats
+
+I checked: 134 stats tests (the rules, with edge cases for a swapped day, a rest day, a short version, a deleted set, a set edited a week later, week and year boundaries), then deliberately broke five rules in the code and confirmed the tests caught each one; 7 more tests for the records query on a real database; typecheck, `expo-doctor` and the Android bundle. **The only screen change is the records card on Done, which has never run.**
+
+- [ ] Do the same workout twice (a few days apart, or twice in a row), beating a set the second time: the Done screen shows "N new records" with the exercise, what you beat ("Heaviest set · 35 kg × 10", "Most reps at 35 kg · 14") and the gain in lime (+5 kg, +1 rep)
+- [ ] First time you ever do a workout: no records card at all (nothing to beat)
+- [ ] At most one record per exercise, and matching your old best is not a record
+- [ ] The streak, trend weight, weekly muscle sets and logging consistency are **not on any screen yet**: they appear with Today and Progress in step 9. Nothing to check on the phone for them beyond the tests
+
+How the rules read, in case any of them is not what you want (they are one-line changes in `packages/stats/src`):
+- **Streak (weeks):** a week is met when you finished at least as many sessions as the plan for that week had (after swaps, rest days and shifts). A week still in progress never breaks it. A completed week with a session missing resets it to zero. A week you planned nothing and did nothing is skipped; training in it counts.
+- **Records:** heaviest set (weight), most reps at a weight you have used before, then estimated 1-rep max (Epley, sets up to 12 reps). Warm-ups never count.
+- **Trend weight:** each day moves the trend a tenth of the way toward that day's weight; after a gap the new reading counts for more.
+- **Logging consistency:** days with at least one meal in the last 7 days, today included.

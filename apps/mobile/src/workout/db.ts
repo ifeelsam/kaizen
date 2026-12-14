@@ -1,5 +1,5 @@
 import { trimExercises } from '@fitness/data';
-import { suggestNext, type SetResult, type Suggestion } from '@fitness/stats';
+import { newRecords, suggestNext, type LoggedSet, type NewRecord, type SetResult, type Suggestion } from '@fitness/stats';
 import type { Store } from '../db/store';
 import type { Db } from '../db/types';
 
@@ -228,4 +228,27 @@ export async function previousVolume(db: Db, programDayId: string | null, before
   if (!prev) return null;
   const [v] = await db.all<{ kg: number | null }>('SELECT SUM(weight_kg * reps) AS kg FROM sets WHERE session_id = ? AND deleted = 0 AND done_at IS NOT NULL AND is_warmup = 0', [prev.id]);
   return v?.kg ?? 0;
+}
+
+async function loggedSets(db: Db, where: string, args: (string | number)[]): Promise<LoggedSet[]> {
+  const rows = await db.all<{ id: string; exercise_id: string; date: string; weight_kg: number; reps: number }>(
+    `SELECT s.id, s.exercise_id, x.date, s.weight_kg, s.reps
+       FROM sets s JOIN sessions x ON x.id = s.session_id AND x.deleted = 0
+      WHERE s.deleted = 0 AND s.done_at IS NOT NULL AND s.is_warmup = 0 AND ${where}
+      ORDER BY x.started_at, s.position, s.set_index`,
+    args,
+  );
+  return rows.map((r) => ({ id: r.id, exerciseId: r.exercise_id, date: r.date, weightKg: r.weight_kg, reps: r.reps, isWarmup: false }));
+}
+
+/**
+ * The records this session set, against every finished session before it. Always worked out from the sets as they
+ * are now, so a deleted or corrected old set changes the answer.
+ */
+export async function loadSessionRecords(db: Db, sessionId: string): Promise<NewRecord[]> {
+  const [s] = await db.all<{ started_at: number }>('SELECT started_at FROM sessions WHERE id = ? AND deleted = 0', [sessionId]);
+  if (!s) throw new Error(`session ${sessionId} not found`);
+  const history = await loggedSets(db, "x.status = 'done' AND x.id != ? AND x.started_at < ?", [sessionId, s.started_at]);
+  const session = await loggedSets(db, 'x.id = ?', [sessionId]);
+  return newRecords(history, session);
 }

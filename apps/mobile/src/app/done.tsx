@@ -9,7 +9,9 @@ import { Button } from '../ui/Button';
 import { Rise } from '../ui/Rise';
 import { T } from '../ui/Text';
 import { clock, skipped, totals, volumeChange } from '../workout/cursor';
-import { loadSession, previousVolume, type SessionData } from '../workout/db';
+import type { NewRecord } from '@fitness/stats';
+import { loadSession, loadSessionRecords, previousVolume, type SessionData } from '../workout/db';
+import { fmtKg } from '../workout/format';
 
 export default function Done() {
   const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
@@ -17,11 +19,13 @@ export default function Done() {
   const insets = useSafeAreaInsets();
   const [session, setSession] = useState<SessionData | null>(null);
   const [prev, setPrev] = useState<number | null>(null);
+  const [records, setRecords] = useState<NewRecord[]>([]);
 
   useEffect(() => {
     void loadSession(app.db, sessionId).then(async (s) => {
       setSession(s);
       setPrev(await previousVolume(app.db, s.programDayId, s.startedAt));
+      setRecords(await loadSessionRecords(app.db, s.id));
     });
   }, [app, sessionId]);
 
@@ -66,7 +70,25 @@ export default function Done() {
           </View>
         </Rise>
 
-        {/* TODO(step 8): "N new records" card, from the stats package (heaviest set, most reps at a weight, estimated 1RM). */}
+        {records.length > 0 ? (
+          <Rise delay={160}>
+            <View style={{ borderRadius: 24, backgroundColor: color.surface1, paddingTop: 16, paddingHorizontal: 18, paddingBottom: 6 }}>
+              <T v="h2" style={{ fontSize: 17 }}>{records.length} new {records.length === 1 ? 'record' : 'records'}</T>
+              {records.map((r, i) => (
+                <View key={r.exerciseId} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, height: 60, borderBottomWidth: i === records.length - 1 ? 0 : 1, borderBottomColor: color.surface2 }}>
+                  <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: '#1E2410', alignItems: 'center', justifyContent: 'center' }}>
+                    <T v="strong" style={{ color: color.lime, fontSize: 16 }}>★</T>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <T v="strong" style={{ fontSize: 15 }} numberOfLines={1}>{session.exercises.find((e) => e.exerciseId === r.exerciseId)?.name ?? r.exerciseId}</T>
+                    <T v="muted">{describe(r)}</T>
+                  </View>
+                  <T v="strong" style={{ fontSize: 14, fontFamily: font.extrabold, color: color.lime }}>{gain(r)}</T>
+                </View>
+              ))}
+            </View>
+          </Rise>
+        ) : null}
         {/* TODO(later): "Sets this week" per muscle against a target, and "Add to <next day>" for skipped exercises (needs one-off extra exercises). */}
 
         {left.length > 0 ? (
@@ -91,3 +113,8 @@ export default function Done() {
     </View>
   );
 }
+
+const describe = (r: NewRecord) =>
+  r.kind === 'heaviest' ? `Heaviest set · ${fmtKg(r.weightKg)} kg × ${r.reps}` : r.kind === 'reps' ? `Most reps at ${fmtKg(r.weightKg)} kg · ${r.reps}` : `Estimated 1-rep max · ${fmtKg(r.weightKg)} kg × ${r.reps}`;
+
+const gain = (r: NewRecord) => (r.kind === 'reps' ? `+${r.change} ${r.change === 1 ? 'rep' : 'reps'}` : `+${fmtKg(Number(r.change.toFixed(1)))} kg`);
