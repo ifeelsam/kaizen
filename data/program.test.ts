@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assignWeekdays, buildProgram, firstSessionWeekday, setBudget } from './program';
+import { assignWeekdays, buildProgram, firstSessionWeekday, sessionMinutes, setBudget, trimExercises } from './program';
 import { exercises, moves, templates } from './index';
 import type { Equipment, Template } from './types';
 
@@ -93,5 +93,29 @@ describe('firstSessionWeekday', () => {
     expect(firstSessionWeekday([0, 2, 4], 2)).toBe(2);
     expect(firstSessionWeekday([0, 2, 4], 3)).toBe(4);
     expect(firstSessionWeekday([0, 2, 4], 5)).toBe(0);
+  });
+});
+
+describe('sessionMinutes', () => {
+  it('is a 5 minute warm-up plus 2.5 minutes a set, rounded', () => {
+    expect(sessionMinutes([{ sets: 3 }, { sets: 3 }, { sets: 3 }, { sets: 2 }, { sets: 2 }])).toBe(38); // 13 sets
+    expect(sessionMinutes([])).toBe(5);
+  });
+});
+
+describe('trimExercises', () => {
+  const day = [{ sets: 3 }, { sets: 3 }, { sets: 3 }, { sets: 2 }, { sets: 2 }];
+  it('trims the later of the biggest exercises first', () => {
+    expect(trimExercises(day, 30).map((e) => e.sets)).toEqual([2, 2, 2, 2, 2]);
+    expect(trimExercises(day, 35).map((e) => e.sets)).toEqual([3, 3, 2, 2, 2]); // 12 sets fit; only the last 3-set exercise loses one
+  });
+  it('leaves a session that already fits alone, and does not change its input', () => {
+    const before = JSON.stringify(day);
+    expect(trimExercises(day, 90)).toEqual(day);
+    trimExercises(day, 20);
+    expect(JSON.stringify(day)).toBe(before);
+  });
+  it('keeps extra fields on each exercise', () => {
+    expect(trimExercises([{ sets: 3, id: 'a' }, { sets: 3, id: 'b' }, { sets: 3, id: 'c' }], 20).map((e) => e.id)).toEqual(['a', 'b', 'c']);
   });
 });

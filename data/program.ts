@@ -18,30 +18,39 @@ const MIN_EXERCISES = 3;
 /** Working sets that fit a session: about 2.5 minutes a set, after a 5 minute warm-up. */
 export const setBudget = (minutes: number) => Math.floor((minutes - 5) / 2.5);
 
+/** Estimated session length: a 5 minute warm-up plus about 2.5 minutes a set. */
+export const sessionMinutes = (exercises: { sets: number }[]) => Math.round(5 + 2.5 * exercises.reduce((n, e) => n + e.sets, 0));
+
 /**
- * Turns a template into real exercises for the chosen equipment, trimmed to the session length.
- * Trimming takes a set from the exercise with the most sets (the later one on a tie, so accessories go first),
- * never below 2 sets; when every exercise is at 2 sets it drops the last exercise, never below 3 exercises.
+ * Trims a session to a time budget. It takes a set from the exercise with the most sets (the later one on a tie,
+ * so accessories go first), never below 2 sets; when every exercise is at 2 sets it drops the last exercise,
+ * never below 3 exercises. Returns a new list; the input is not changed.
  */
-export function buildProgram(template: Template, equipment: Equipment, minutes: number, moves: Record<string, Move>): BuiltDay[] {
+export function trimExercises<E extends { sets: number }>(exercises: E[], minutes: number): E[] {
+  const out = exercises.map((e) => ({ ...e }));
   const budget = setBudget(minutes);
+  let total = out.reduce((n, e) => n + e.sets, 0);
+  while (total > budget) {
+    const most = Math.max(...out.map((e) => e.sets));
+    if (most > MIN_SETS) {
+      out[out.map((e) => e.sets).lastIndexOf(most)]!.sets -= 1;
+      total -= 1;
+    } else if (out.length > MIN_EXERCISES) {
+      total -= out.pop()!.sets;
+    } else break;
+  }
+  return out;
+}
+
+/** Turns a template into real exercises for the chosen equipment, trimmed to the session length. */
+export function buildProgram(template: Template, equipment: Equipment, minutes: number, moves: Record<string, Move>): BuiltDay[] {
   return template.days.map((day) => {
     const exercises: BuiltExercise[] = [];
     for (const slot of day.slots) {
       const exerciseId = moves[slot.move]![equipment];
       if (exerciseId !== null) exercises.push({ exerciseId, sets: slot.sets, repMin: slot.repMin, repMax: slot.repMax, stepKg: slot.stepKg });
     }
-    let total = exercises.reduce((n, e) => n + e.sets, 0);
-    while (total > budget) {
-      const most = Math.max(...exercises.map((e) => e.sets));
-      if (most > MIN_SETS) {
-        exercises[exercises.map((e) => e.sets).lastIndexOf(most)]!.sets -= 1;
-        total -= 1;
-      } else if (exercises.length > MIN_EXERCISES) {
-        total -= exercises.pop()!.sets;
-      } else break;
-    }
-    return { name: day.name, exercises };
+    return { name: day.name, exercises: trimExercises(exercises, minutes) };
   });
 }
 
