@@ -4,6 +4,7 @@ import { Alert, Pressable, ScrollView, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 import { useAppState } from '../state';
+import { scheduleHealthSync } from '../health/runtime';
 import { color, font } from '../theme';
 import { Button } from '../ui/Button';
 import { Rise } from '../ui/Rise';
@@ -115,6 +116,7 @@ export default function Workout() {
 
   const finish = async () => {
     await finishWorkout(app.db, app.store, session.id);
+    scheduleHealthSync(app);
     await stopRest();
     router.replace({ pathname: '/done', params: { sessionId: session.id } });
   };

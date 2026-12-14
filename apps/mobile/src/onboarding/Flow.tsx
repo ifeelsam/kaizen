@@ -1,7 +1,9 @@
 import { assignWeekdays, firstSessionWeekday, templates, type Equipment } from '@fitness/data';
 import { addDays, localDate, paceOptions, weekdayOf, type ActivityLevel, type Goal, type Sex } from '@fitness/stats';
-import { useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { getHealthBridge, scheduleHealthSync } from '../health/runtime';
+import type { Permission } from '../health/types';
+import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -14,9 +16,10 @@ import { color, font } from '../theme';
 import { derive, type Draft } from './derive';
 import { saveOnboarding, type Answers, type Experience } from './save';
 
-// TODO(phase 1, step 10): a Health Connect permissions step goes between 'program' and 'reminders',
-// and prefills weight and height in 'about'. Activity level will come from average steps.
-const STEPS = ['where', 'about', 'goal', 'targets', 'training', 'program', 'reminders'] as const;
+// Health Connect comes second, not eighth as in the plan's list: it has to be asked before 'about' for weight to prefill.
+// TODO(later): prefill height too (needs a height read permission), and set the activity level from average steps.
+// The step is left out on a device with no Health Connect (iPhone: Apple Health arrives in phase 4).
+const STEPS = ['where', 'health', 'about', 'goal', 'targets', 'training', 'program', 'reminders'] as const;
 type StepId = (typeof STEPS)[number];
 
 interface Full extends Draft {
@@ -60,7 +63,8 @@ export function Flow() {
   const [error, setError] = useState<string | null>(null);
   const today = useMemo(() => localDate(new Date()), []);
   const patch = (p: Partial<Full>) => setD((x) => ({ ...x, ...p }));
-  const step: StepId = STEPS[i]!;
+  const steps = useMemo(() => (getHealthBridge() ? [...STEPS] : STEPS.filter((s) => s !== 'health')), []);
+  const step: StepId = steps[i]!;
   const derived = derive(d, today);
 
   const forDays = templates.filter((t) => t.daysPerWeek === d.daysPerWeek);
@@ -74,6 +78,7 @@ export function Flow() {
     (paceOptions(d.goal ?? 'lose', d.weightKg).includes(d.paceKgPerWeek) && ((d.goal === 'lose' && d.goalWeightKg < d.weightKg) || (d.goal === 'gain' && d.goalWeightKg > d.weightKg)));
   const canContinue: Record<StepId, boolean> = {
     where: true,
+    health: true,
     about: d.sex !== null,
     goal: d.goal !== null && goalOk,
     targets: derived !== null,
@@ -95,6 +100,7 @@ export function Flow() {
     setError(null);
     try {
       await saveOnboarding(app.store, answers, today, Date.now());
+      scheduleHealthSync(app); // writes the first weigh-in out, and reads what Health Connect already holds
       finishOnboarding();
     } catch (e) {
       setSaving(false);
@@ -102,13 +108,13 @@ export function Flow() {
     }
   };
 
-  const next = () => (i === STEPS.length - 1 ? finish() : setI(i + 1));
+  const next = () => (i === steps.length - 1 ? finish() : setI(i + 1));
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: color.bg }}>
       <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 20, gap: 14 }}>
-        <View style={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={`Step ${i + 1} of ${STEPS.length}`}>
-          {STEPS.map((s, k) => (
+        <View style={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={`Step ${i + 1} of ${steps.length}`}>
+          {steps.map((s, k) => (
             <View key={s} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: k <= i ? color.lime : color.limeTrack }} />
           ))}
         </View>
@@ -124,6 +130,7 @@ export function Flow() {
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24, gap: 16 }}>
         <Rise key={step}>
           {step === 'where' && <Where />}
+          {step === 'health' && <Health onWeight={(kg) => patch({ weightKg: kg })} />}
           {step === 'about' && <About d={d} patch={patch} />}
           {step === 'goal' && <GoalStep d={d} patch={patch} today={today} />}
           {step === 'targets' && derived && <Targets d={d} patch={patch} derived={derived} />}
@@ -135,7 +142,7 @@ export function Flow() {
 
       <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 12, backgroundColor: color.nav, gap: 8 }}>
         {error ? <T v="muted" style={{ color: color.danger }}>{error}</T> : null}
-        <Button label={i === STEPS.length - 1 ? (saving ? 'Saving…' : 'Start training') : 'Continue'} onPress={next} disabled={!canContinue[step] || saving} />
+        <Button label={i === steps.length - 1 ? (saving ? 'Saving…' : 'Start training') : 'Continue'} onPress={next} disabled={!canContinue[step] || saving} />
       </View>
     </KeyboardAvoidingView>
   );
@@ -410,6 +417,94 @@ function Reminders({ d, patch }: P) {
         ))}
       </Row>
       <T v="muted">Your choice is saved now. Reminders themselves switch on in a later update.</T>
+    </View>
+  );
+}
+
+const HEALTH_OPTIONS: { perm: Permission; label: string; hint: string }[] = [
+  { perm: 'read:steps', label: 'Read steps', hint: 'Fills the steps ring on Today' },
+  { perm: 'read:weight', label: 'Read weight', hint: 'Smart-scale readings join your trend' },
+  { perm: 'read:exercise', label: 'Read workouts', hint: 'Walks and runs from other apps' },
+  { perm: 'write:exercise', label: 'Save your workouts', hint: 'Strength sessions appear in Health Connect' },
+  { perm: 'write:nutrition', label: 'Save your meals', hint: 'Calories and macros per meal' },
+  { perm: 'write:weight', label: 'Save your weigh-ins', hint: 'Manual weigh-ins go to Health Connect' },
+  { perm: 'read:background', label: 'Update with the app closed', hint: 'Steps and weight refresh in the background' },
+  { perm: 'read:history', label: 'Import older history', hint: 'More than the last 30 days, on first sync' },
+];
+
+function Health({ onWeight }: { onWeight: (kg: number) => void }) {
+  const bridge = getHealthBridge()!;
+  const [availability, setAvailability] = useState<'available' | 'update-required' | 'unavailable' | null>(null);
+  const [granted, setGranted] = useState<Permission[]>([]);
+  const [wanted, setWanted] = useState<Set<Permission>>(() => new Set(HEALTH_OPTIONS.filter((o) => o.perm !== 'read:history').map((o) => o.perm)));
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    void bridge.status().then(async (s) => {
+      setAvailability(s);
+      if (s === 'available') setGranted(await bridge.granted());
+    });
+  }, [bridge]);
+
+  const allow = async () => {
+    setBusy(true);
+    setNote(null);
+    try {
+      const now = await bridge.requestPermissions([...wanted]);
+      setGranted(now);
+      if (now.includes('read:weight')) {
+        // Prefill your weight from the latest reading in the last 30 days.
+        const readings = (await bridge.readSince('weight', Date.now() - 30 * 86_400_000)).flatMap((r) => (r.kind === 'weight' ? [r] : []));
+        const latest = readings.sort((a, b) => b.time - a.time)[0];
+        if (latest && latest.kg >= 30 && latest.kg <= 300) {
+          onWeight(Number(latest.kg.toFixed(1)));
+          setNote(`Your weight, ${latest.kg.toFixed(1)} kg, will be filled in on the next screen.`);
+        }
+      }
+      if (now.length === 0) setNote('Nothing was allowed. You can try again from Settings later.');
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : 'Could not ask for permission.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggle = (p: Permission) =>
+    setWanted((w) => {
+      const n = new Set(w);
+      n.has(p) ? n.delete(p) : n.add(p);
+      return n;
+    });
+
+  return (
+    <View style={{ gap: 14 }}>
+      <Heading title="Health Connect" sub="Keep Kaizen in step with the rest of your health data. Every option is separate, and you can skip all of it." />
+      {availability === 'unavailable' || availability === 'update-required' ? (
+        <Card>
+          <T v="strong">{availability === 'update-required' ? 'Health Connect needs an update' : 'Health Connect is not on this phone'}</T>
+          <T v="body" style={{ marginTop: 4 }}>Install or update it from Google Play, then come back to this step later. You can continue without it.</T>
+          <Button kind="secondary" label="Open Google Play" onPress={() => void Linking.openURL('market://details?id=com.google.android.apps.healthdata')} style={{ marginTop: 12 }} />
+        </Card>
+      ) : (
+        <>
+          {HEALTH_OPTIONS.map((o) => (
+            <View key={o.perm} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 16, borderRadius: 18, backgroundColor: color.surface1 }}>
+              <View style={{ flex: 1 }}>
+                <T v="strong" style={{ fontSize: 15 }}>{o.label}</T>
+                <T v="muted">{o.hint}</T>
+              </View>
+              {granted.includes(o.perm) ? (
+                <T v="label" style={{ color: color.lime, fontFamily: font.bold }}>Allowed</T>
+              ) : (
+                <Switch accessibilityLabel={o.label} value={wanted.has(o.perm)} onValueChange={() => toggle(o.perm)} trackColor={{ true: color.lime, false: color.surface2 }} thumbColor={color.text} />
+              )}
+            </View>
+          ))}
+          <Button label={busy ? 'Asking…' : 'Allow selected'} onPress={() => void allow()} disabled={busy || availability === null || wanted.size === 0} />
+          {note ? <T v="muted">{note}</T> : null}
+        </>
+      )}
     </View>
   );
 }

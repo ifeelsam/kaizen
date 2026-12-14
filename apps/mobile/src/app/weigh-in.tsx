@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppState } from '../state';
+import { scheduleHealthSync } from '../health/runtime';
 import { color } from '../theme';
 import { Button } from '../ui/Button';
 import { NumberField } from '../ui/NumberField';
@@ -25,6 +26,7 @@ export default function WeighIn() {
     setError(null);
     try {
       await app.store.insert('weigh_ins', { measured_at: Date.now(), weight_kg: kg, source: 'manual' });
+      scheduleHealthSync(app);
       router.back();
     } catch (e) {
       setSaving(false);

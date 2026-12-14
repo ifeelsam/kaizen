@@ -47,8 +47,17 @@ describe('loadDay', () => {
     expect(d.steps).toBe(3214);
   });
 
+  it('includes workouts read from Health Connect, labelled, and not deleted ones', async () => {
+    await store.insert('activities', { started_at: at(14, 7), ended_at: at(14, 7, 35), kind: '79', title: null });
+    await store.insert('activities', { started_at: at(14, 18), ended_at: at(14, 18, 40), kind: '56', title: 'Park run' });
+    const gone = await store.insert('activities', { started_at: at(14, 12), ended_at: at(14, 12, 10), kind: '8', title: null });
+    await store.remove('activities', gone);
+    await store.insert('activities', { started_at: at(13, 12), ended_at: at(13, 13), kind: '8', title: null }); // yesterday
+    expect((await loadDay(db, '2026-12-14')).activities.map((a) => [a.title, a.minutes])).toEqual([['Walk', 35], ['Park run', 40]]);
+  });
+
   it('is empty, with null steps, for a day with nothing', async () => {
-    expect(await loadDay(db, '2026-12-14')).toEqual({ meals: [], weighIns: [], sessions: [], totals: { kcal: 0, protein: 0, carbs: 0, fat: 0 }, steps: null });
+    expect(await loadDay(db, '2026-12-14')).toEqual({ meals: [], weighIns: [], sessions: [], activities: [], totals: { kcal: 0, protein: 0, carbs: 0, fat: 0 }, steps: null });
   });
 
   it('ignores deleted meals, items and weigh-ins', async () => {

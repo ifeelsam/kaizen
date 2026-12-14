@@ -25,6 +25,11 @@ describe('buildTimeline', () => {
     expect(t[0]).toMatchObject({ kind: 'workout-done', title: 'Pull done', value: '47 min', id: 's' });
   });
 
+  it('shows a walk or run from another app in time order', () => {
+    const t = buildTimeline({ now: at(20), meals: [meal(8, ['Chai'], 100)], weighIns: [], sessions: [], activities: [{ id: 'a', at: at(7), title: 'Walk', minutes: 35 }], planned: null });
+    expect(t.slice(0, 2)).toMatchObject([{ kind: 'activity', title: 'Walk', value: '35 min' }, { kind: 'meal' }]);
+  });
+
   it('shows today\'s planned workout after the now marker', () => {
     const t = buildTimeline({ now: at(18, 10), meals: [meal(8, ['Chai'], 100)], weighIns: [], sessions: [], planned: { dayId: 'd', name: 'Pull', sub: '6 exercises · 45 min' } });
     expect(kinds(t).slice(0, 3)).toEqual(['meal', 'now', 'workout-planned']);

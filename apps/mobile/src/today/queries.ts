@@ -2,7 +2,8 @@ import { addDays, addMonths, localDate, type Nutrition, type OverrideRow, type P
 import type { Db } from '../db/types';
 import { dayTotals, loadTargets } from '../food/db';
 import type { Slot } from '../food/portions';
-import type { DayMeal, DaySession, DayWeighIn } from './timeline';
+import { exerciseLabel } from '../health/exercise';
+import type { DayActivity, DayMeal, DaySession, DayWeighIn } from './timeline';
 
 /** Local midnight at the start of a 'YYYY-MM-DD' day, in ms. */
 const startOfDay = (date: string) => {
@@ -14,6 +15,8 @@ export interface DayData {
   meals: DayMeal[];
   weighIns: DayWeighIn[];
   sessions: DaySession[];
+  /** Workouts done outside this app, read from Health Connect. */
+  activities: DayActivity[];
   totals: Nutrition;
   /** Steps for the day, or null when none were recorded (Health Connect arrives in step 10). */
   steps: number | null;
@@ -42,8 +45,12 @@ export async function loadDay(db: Db, date: string): Promise<DayData> {
     await db.all<{ id: string; name: string; started_at: number; ended_at: number | null }>("SELECT id, name, started_at, ended_at FROM sessions WHERE deleted = 0 AND status = 'done' AND date = ? ORDER BY started_at", [date])
   ).map((s) => ({ id: s.id, at: s.started_at, name: s.name, minutes: s.ended_at ? Math.round((s.ended_at - s.started_at) / 60_000) : 0 }));
 
+  const activities = (
+    await db.all<{ id: string; started_at: number; ended_at: number; kind: string; title: string | null }>('SELECT id, started_at, ended_at, kind, title FROM activities WHERE deleted = 0 AND started_at >= ? AND started_at < ? ORDER BY started_at', [startOfDay(date), startOfDay(addDays(date, 1))])
+  ).map((a) => ({ id: a.id, at: a.started_at, title: exerciseLabel(a.kind, a.title), minutes: Math.max(1, Math.round((a.ended_at - a.started_at) / 60_000)) }));
+
   const [steps] = await db.all<{ steps: number }>('SELECT steps FROM daily_steps WHERE deleted = 0 AND date = ?', [date]);
-  return { meals, weighIns, sessions, totals: await dayTotals(db, date), steps: steps?.steps ?? null };
+  return { meals, weighIns, sessions, activities, totals: await dayTotals(db, date), steps: steps?.steps ?? null };
 }
 
 /** Calories, protein and steps for each of the seven days from `weekStart`. */

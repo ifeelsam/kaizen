@@ -3,9 +3,11 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { getApp, type App } from '../db/open';
+import { runHealthSync } from '../health/runtime';
 import { isOnboarded } from '../onboarding/save';
 import { AppContext } from '../state';
 import { color } from '../theme';
@@ -18,6 +20,13 @@ export default function RootLayout() {
   useEffect(() => {
     getApp().then(async (app) => setReady({ app, onboarded: await isOnboarded(app.db) }));
   }, []);
+  // Health Connect: sync when the app opens and each time it comes back to the front.
+  useEffect(() => {
+    if (!ready) return;
+    void runHealthSync(ready.app);
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && void runHealthSync(ready.app));
+    return () => sub.remove();
+  }, [ready?.app]); // eslint-disable-line react-hooks/exhaustive-deps -- once per opened database
   const show = loaded && ready !== null;
   useEffect(() => {
     if (show) SplashScreen.hideAsync();

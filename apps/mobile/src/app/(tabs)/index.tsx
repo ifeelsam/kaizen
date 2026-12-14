@@ -48,7 +48,7 @@ export default function Today() {
   const totals = day.totals;
   const fr: [number, number, number] = [ringFraction(totals.kcal, targets.kcal), ringFraction(totals.protein, targets.protein), ringFraction(day.steps ?? 0, STEPS_TARGET)];
   const left = targets.kcal ? targets.kcal - totals.kcal : null;
-  const timeline = buildTimeline({ now, meals: day.meals, weighIns: day.weighIns, sessions: day.sessions, planned });
+  const timeline = buildTimeline({ now, meals: day.meals, weighIns: day.weighIns, sessions: day.sessions, activities: day.activities, planned });
   const pct = (f: number) => Math.round(f * 100);
 
   const stat = (name: string, tint: string, value: string, of: string) => (
@@ -157,7 +157,7 @@ function Row({ item, now, planned }: { item: TimelineItem; now: number; planned:
       </View>
     );
   }
-  const tint = item.kind === 'meal' ? color.lime : item.kind === 'workout-done' ? color.pink : '#48484A';
+  const tint = item.kind === 'meal' ? color.lime : item.kind === 'workout-done' ? color.pink : item.kind === 'activity' ? color.blue : '#48484A';
   return (
     <View style={{ ...grid, height: 40 }}>
       {time(item.at)}

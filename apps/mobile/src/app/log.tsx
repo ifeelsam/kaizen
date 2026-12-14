@@ -7,6 +7,7 @@ import Svg, { Circle, G } from 'react-native-svg';
 import { dayTotals, loadFavourites, loadFood, loadRecent, loadTargets, logMeal, searchFoods, toggleFavourite, type FoodRef } from '../food/db';
 import { defaultPortion, defaultSlot, portionLabel, portionStep, scaleFood, type Slot } from '../food/portions';
 import { useAppState } from '../state';
+import { scheduleHealthSync } from '../health/runtime';
 import { color, font } from '../theme';
 import { Button } from '../ui/Button';
 import { Chip } from '../ui/Chip';
@@ -104,6 +105,7 @@ export default function Log() {
         slot,
         items: lines.map((l, i) => ({ foodId: l.food.id, name: l.food.name, amount: l.qty, unit: l.unit, grams: l.qty * l.unitGrams, kcal: nutrition[i]!.kcal, protein: nutrition[i]!.protein, carbs: nutrition[i]!.carbs, fat: nutrition[i]!.fat })),
       });
+      scheduleHealthSync(app);
       router.back();
     } catch (e) {
       setSaving(false);
