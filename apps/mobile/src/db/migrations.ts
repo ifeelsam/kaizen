@@ -123,7 +123,15 @@ CREATE INDEX foods_name ON foods(name COLLATE NOCASE);
 CREATE TABLE catalog_meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);
 `;
 
+// goal_weight_kg: onboarding asks for it, to estimate the date at the chosen pace.
+// step_kg: the progression rule, kg to add next time when every set reaches the top of the rep range.
+const v3 = `
+ALTER TABLE profile ADD COLUMN goal_weight_kg REAL;
+ALTER TABLE program_day_exercises ADD COLUMN step_kg REAL NOT NULL DEFAULT 2.5;
+`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, sql: v1 },
   { version: 2, sql: v2 },
+  { version: 3, sql: v3 },
 ];
