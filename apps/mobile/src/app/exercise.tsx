@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { loadExerciseGuide, type ExerciseGuide } from '../exercise/db';
+import { photosFor } from '../exercise/photos';
 import { useAppState } from '../state';
 import { color, font } from '../theme';
 import { cap } from '../train/format';
@@ -33,6 +34,7 @@ export default function Exercise() {
   const h = guide?.history;
   const recent = h ? h.sessions.slice(0, 6).reverse() : []; // oldest to newest, for the chart
   const top = Math.max(1, ...recent.map((s) => s.topWeightKg));
+  const photoCount = guide ? photosFor(guide.id).length : 0;
 
   return (
     <View style={{ flex: 1, backgroundColor: color.bg }}>
@@ -50,11 +52,11 @@ export default function Exercise() {
         ) : (
           <>
             <Rise delay={60}>
-              <Pressable accessibilityRole="button" accessibilityLabel={guide.images.length > 1 ? 'Show the other picture' : 'Exercise picture'} onPress={() => guide.images.length > 1 && setPic((p) => (p + 1) % guide.images.length)}>
+              <Pressable accessibilityRole="button" accessibilityLabel={photoCount > 1 ? 'Show the next photo' : 'Exercise photo'} onPress={() => photoCount > 1 && setPic((p) => (p + 1) % photoCount)}>
                 <ExercisePicture exerciseId={guide.id} index={pic} iconSize={40} style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 24, backgroundColor: color.surface1 }} />
-                {guide.images.length > 1 ? (
+                {photoCount > 1 ? (
                   <View style={{ position: 'absolute', right: 12, bottom: 12, flexDirection: 'row', gap: 6 }}>
-                    {guide.images.map((_, i) => (
+                    {Array.from({ length: photoCount }, (_, i) => (
                       <View key={i} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: i === pic ? color.text : 'rgba(255,255,255,0.35)' }} />
                     ))}
                   </View>

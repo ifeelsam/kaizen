@@ -2,12 +2,17 @@
 
 All notable changes to Kaizen. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). The app is Android only for now; each release has an APK attached on the [Releases page](../../releases).
 
+## [0.2.1] - 2026-12-15
+
+### Fixed
+- Exercise photos now use the photos from the design (dark gym, lime accents) instead of stock photos from the exercise library. They are inside the app, so they show with no signal and nothing is downloaded. Photos exist for bench press, lat pulldown, seated cable row, triceps pushdown, dumbbell shoulder press, barbell squat, dumbbell bicep curl, Romanian deadlift, leg extension and calf raise; the guide cycles through the alternate shots where there are several. An exercise without a photo yet (for example Barbell Shoulder Press and Barbell Curl) shows a dumbbell icon.
+
 ## [0.2.0] - 2026-12-15
 
 ### Added
 - **Swipe down to minimize the live workout.** Drag the workout down from the top of the page (or tap the ⌄ button) and the app shows behind it. The workout keeps running: its clock, the rest timer and every logged set are kept.
 - **A "workout running" bar** above the tab bar while a workout is minimized, with its name and time. Tap it to jump back in.
-- **Exercise pictures** in the workout preview, the live workout (a picture card under the exercise name) and the "Next" card. They come from the free exercise library, are downloaded the first time you see an exercise and then kept on the phone. With no signal you see an icon instead.
+- **Exercise pictures** in the workout preview, the live workout (a picture card under the exercise name) and the "Next" card. (0.2.0 used stock photos from the free exercise library; 0.2.1 replaced them with the design's own.)
 - **Exercise guide**: tap the picture card or a preview row for the photos, the muscles worked, step-by-step instructions, and your own history with the exercise (best set, change since your first workout, the last sessions).
 - **A server of your own** (optional). Run one Docker container and sync between phones, keep a backup, and restore a new phone by signing in:
   - Accounts, a sign-in per phone that you can revoke, and single-use invite links for family and friends.

@@ -4,7 +4,7 @@ Regenerate everything with `pnpm --filter @fitness/data build` (downloads the ex
 
 | File | Source | Notes |
 | --- | --- | --- |
-| `exercises.json` | [free-exercise-db](https://github.com/yuhonas/free-exercise-db), public domain | 887 exercises, text only. Images stay on GitHub and load on first view (`IMAGE_BASE_URL`). |
+| `exercises.json` | [free-exercise-db](https://github.com/yuhonas/free-exercise-db), public domain | 887 exercises, text only. The library's own photos are not used in the app: it shows the design's photos (see `apps/mobile/src/exercise/photoSets.ts`). |
 | `foods.txt` → `foods.json` | Written by hand | Starter list of everyday and Indian foods, per 100 g, with portions (katori, roti, bowl). |
 | `templates.src.mjs` → `templates.json` | Written by hand | Ten program templates for 2 to 6 days a week, matching the program picker table. |
 | `version.json` | Hash of exercises and foods | The app reloads its catalog tables when this changes. |
