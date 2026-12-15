@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/ifeelsam/fitness/server/internal/catalog"
 	"github.com/ifeelsam/fitness/server/internal/store"
 )
 
@@ -20,6 +21,7 @@ type Server struct {
 	Now       func() time.Time // tests set this; nil means the real clock
 
 	q        *store.Queries
+	cat      *catalog.Catalog
 	logins   *throttle
 	handler  http.Handler
 	initErr  error
@@ -46,6 +48,7 @@ func (s *Server) Handler() http.Handler {
 	}
 	s.initDone = true
 	s.q = store.New(s.DB)
+	s.cat = catalog.Load()
 	s.logins = newThrottle(10, 15*time.Minute)
 	rules, err := accessRules()
 	if err != nil {

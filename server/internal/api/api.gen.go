@@ -90,6 +90,15 @@ func (e SyncTable) Valid() bool {
 	}
 }
 
+// CatalogInfo defines model for CatalogInfo.
+type CatalogInfo struct {
+	// Catalog Version of the reference data
+	Catalog   string `json:"catalog"`
+	Exercises int    `json:"exercises"`
+	Foods     int    `json:"foods"`
+	Templates int    `json:"templates"`
+}
+
 // Credentials defines model for Credentials.
 type Credentials struct {
 	// DeviceName Shown in the device list, for example "Pixel 9a"
@@ -241,6 +250,12 @@ type ErrorResponse = Error
 // SessionResponse defines model for SessionResponse.
 type SessionResponse = Session
 
+// SearchCatalogFoodsParams defines parameters for SearchCatalogFoods.
+type SearchCatalogFoodsParams struct {
+	Q     string `form:"q" json:"q"`
+	Limit *int   `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // AcceptInviteJSONBody defines body for AcceptInvite for application/json ContentType.
 type AcceptInviteJSONBody struct {
 	// DeviceName Shown in the device list, for example "Pixel 9a"
@@ -278,6 +293,18 @@ type SyncPushJSONRequestBody = PushRequest
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// GetCatalog Which version of the reference data this server holds
+	// (GET /api/catalog)
+	GetCatalog(w http.ResponseWriter, r *http.Request)
+	// ListCatalogExercises The whole exercise library
+	// (GET /api/catalog/exercises)
+	ListCatalogExercises(w http.ResponseWriter, r *http.Request)
+	// SearchCatalogFoods Search foods by name
+	// (GET /api/catalog/foods)
+	SearchCatalogFoods(w http.ResponseWriter, r *http.Request, params SearchCatalogFoodsParams)
+	// GetCatalogTemplates Program templates and the exercise slots they are built from
+	// (GET /api/catalog/templates)
+	GetCatalogTemplates(w http.ResponseWriter, r *http.Request)
 	// ListDevices Your signed-in phones and browsers
 	// (GET /api/devices)
 	ListDevices(w http.ResponseWriter, r *http.Request)
@@ -336,6 +363,94 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// GetCatalog operation middleware
+func (siw *ServerInterfaceWrapper) GetCatalog(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCatalog(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListCatalogExercises operation middleware
+func (siw *ServerInterfaceWrapper) ListCatalogExercises(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListCatalogExercises(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SearchCatalogFoods operation middleware
+func (siw *ServerInterfaceWrapper) SearchCatalogFoods(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SearchCatalogFoodsParams
+
+	// ------------- Required query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SearchCatalogFoods(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetCatalogTemplates operation middleware
+func (siw *ServerInterfaceWrapper) GetCatalogTemplates(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCatalogTemplates(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // ListDevices operation middleware
 func (siw *ServerInterfaceWrapper) ListDevices(w http.ResponseWriter, r *http.Request) {
@@ -778,6 +893,10 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/invites/accept", wrapper.AcceptInvite)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/sync/push", wrapper.SyncPush)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/sync/pull", wrapper.SyncPull)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/catalog", wrapper.GetCatalog)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/catalog/exercises", wrapper.ListCatalogExercises)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/catalog/templates", wrapper.GetCatalogTemplates)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/catalog/foods", wrapper.SearchCatalogFoods)
 
 	return m
 }
@@ -785,6 +904,159 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 type ErrorResponseJSONResponse Error
 
 type SessionResponseJSONResponse Session
+
+type GetCatalogRequestObject struct {
+}
+
+type GetCatalogResponseObject interface {
+	VisitGetCatalogResponse(w http.ResponseWriter) error
+}
+
+type GetCatalog200JSONResponse CatalogInfo
+
+func (response GetCatalog200JSONResponse) VisitGetCatalogResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCatalogdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response GetCatalogdefaultJSONResponse) VisitGetCatalogResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListCatalogExercisesRequestObject struct {
+}
+
+type ListCatalogExercisesResponseObject interface {
+	VisitListCatalogExercisesResponse(w http.ResponseWriter) error
+}
+
+type ListCatalogExercises200JSONResponse []map[string]any
+
+func (response ListCatalogExercises200JSONResponse) VisitListCatalogExercisesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListCatalogExercisesdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response ListCatalogExercisesdefaultJSONResponse) VisitListCatalogExercisesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchCatalogFoodsRequestObject struct {
+	Params SearchCatalogFoodsParams
+}
+
+type SearchCatalogFoodsResponseObject interface {
+	VisitSearchCatalogFoodsResponse(w http.ResponseWriter) error
+}
+
+type SearchCatalogFoods200JSONResponse []map[string]any
+
+func (response SearchCatalogFoods200JSONResponse) VisitSearchCatalogFoodsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchCatalogFoodsdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response SearchCatalogFoodsdefaultJSONResponse) VisitSearchCatalogFoodsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCatalogTemplatesRequestObject struct {
+}
+
+type GetCatalogTemplatesResponseObject interface {
+	VisitGetCatalogTemplatesResponse(w http.ResponseWriter) error
+}
+
+type GetCatalogTemplates200JSONResponse map[string]any
+
+func (response GetCatalogTemplates200JSONResponse) VisitGetCatalogTemplatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCatalogTemplatesdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response GetCatalogTemplatesdefaultJSONResponse) VisitGetCatalogTemplatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
 
 type ListDevicesRequestObject struct {
 }
@@ -1348,6 +1620,18 @@ func (response RemoveUserdefaultJSONResponse) VisitRemoveUserResponse(w http.Res
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// GetCatalog Which version of the reference data this server holds
+	// (GET /api/catalog)
+	GetCatalog(ctx context.Context, request GetCatalogRequestObject) (GetCatalogResponseObject, error)
+	// ListCatalogExercises The whole exercise library
+	// (GET /api/catalog/exercises)
+	ListCatalogExercises(ctx context.Context, request ListCatalogExercisesRequestObject) (ListCatalogExercisesResponseObject, error)
+	// SearchCatalogFoods Search foods by name
+	// (GET /api/catalog/foods)
+	SearchCatalogFoods(ctx context.Context, request SearchCatalogFoodsRequestObject) (SearchCatalogFoodsResponseObject, error)
+	// GetCatalogTemplates Program templates and the exercise slots they are built from
+	// (GET /api/catalog/templates)
+	GetCatalogTemplates(ctx context.Context, request GetCatalogTemplatesRequestObject) (GetCatalogTemplatesResponseObject, error)
 	// ListDevices Your signed-in phones and browsers
 	// (GET /api/devices)
 	ListDevices(ctx context.Context, request ListDevicesRequestObject) (ListDevicesResponseObject, error)
@@ -1438,6 +1722,104 @@ type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
 	options     StrictHTTPServerOptions
+}
+
+// GetCatalog operation middleware
+func (sh *strictHandler) GetCatalog(w http.ResponseWriter, r *http.Request) {
+	var request GetCatalogRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetCatalog(ctx, request.(GetCatalogRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetCatalog")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetCatalogResponseObject); ok {
+		if err := validResponse.VisitGetCatalogResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListCatalogExercises operation middleware
+func (sh *strictHandler) ListCatalogExercises(w http.ResponseWriter, r *http.Request) {
+	var request ListCatalogExercisesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListCatalogExercises(ctx, request.(ListCatalogExercisesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListCatalogExercises")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListCatalogExercisesResponseObject); ok {
+		if err := validResponse.VisitListCatalogExercisesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SearchCatalogFoods operation middleware
+func (sh *strictHandler) SearchCatalogFoods(w http.ResponseWriter, r *http.Request, params SearchCatalogFoodsParams) {
+	var request SearchCatalogFoodsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SearchCatalogFoods(ctx, request.(SearchCatalogFoodsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SearchCatalogFoods")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SearchCatalogFoodsResponseObject); ok {
+		if err := validResponse.VisitSearchCatalogFoodsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetCatalogTemplates operation middleware
+func (sh *strictHandler) GetCatalogTemplates(w http.ResponseWriter, r *http.Request) {
+	var request GetCatalogTemplatesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetCatalogTemplates(ctx, request.(GetCatalogTemplatesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetCatalogTemplates")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetCatalogTemplatesResponseObject); ok {
+		if err := validResponse.VisitGetCatalogTemplatesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
 }
 
 // ListDevices operation middleware
@@ -1865,54 +2247,60 @@ func (sh *strictHandler) RemoveUser(w http.ResponseWriter, r *http.Request, id I
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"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",
+	"lXmQbLaTjR4RN+acnCS3n27/HQAA//8=",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

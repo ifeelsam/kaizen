@@ -6,7 +6,7 @@ Done when: **a wiped phone restores fully** from the server (see `docs/architect
 2. **Accounts.** First-run admin setup, login, one long-lived token per phone (stored hashed), device list and revoke, single-use invites that expire after 7 days. *(done)*
 3. **Sync.** Push (upsert by id, newest `updated_at` wins, a delete beats an edit, stamp `seq`) and pull (rows above a cursor, pages of 500). Schema-version check. Tests first. *(done)*
 4. **App sync engine.** In `apps/mobile`: connect to a server (Settings and the onboarding "where your data lives" choice), drain the outbox, apply pulled rows, on open / 2 s after a save / every 15 min. Tests first. *(done; "network came back" is a 60 s retry after a failure, and the 15 min background run needs a native background task, see below)*
-5. **Catalogs.** Serve exercises, program templates and foods (embedded from `data/`), with food search on the server.
+5. **Catalogs.** Serve exercises, program templates and foods (embedded from `data/`), with food search on the server. *(done; the app still uses its own bundled copy, the server endpoints are there for phase 3's server-side food search and for updating templates without an app release)*
 6. **Backups and restore.** Nightly SQLite backup under `/data/backups`; a new phone signs in and pulls everything.
 7. **Web dashboard.** `apps/web`, built to static files and embedded in the binary: first-run setup, history, streaks and records (reusing `packages/stats`), users and invites for the admin.
 8. **Image and compose.** Multi-arch Docker image, the compose example, and the end-to-end test: wipe the phone, sign in, everything is back.

@@ -279,7 +279,7 @@ func TestOnlyTheIntendedOperationsAreOpen(t *testing.T) {
 			t.Errorf("operation %s: open=%v, expected open=%v", op, a == open, want[op])
 		}
 	}
-	if len(rules) < 14 {
+	if len(rules) < 18 {
 		t.Errorf("only %d operations found in the contract", len(rules))
 	}
 }
