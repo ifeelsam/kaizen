@@ -7,7 +7,9 @@ import (
 
 func TestSetupHappensOnceAndOnlyOnce(t *testing.T) {
 	e := newEnv(t)
-	var st struct{ NeedsSetup bool `json:"needs_setup"` }
+	var st struct {
+		NeedsSetup bool `json:"needs_setup"`
+	}
 	e.call("GET", "/api/setup", "", nil, &st)
 	if !st.NeedsSetup {
 		t.Fatal("fresh server should need setup")

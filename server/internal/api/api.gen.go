@@ -10,6 +10,7 @@ import (
 	"compress/flate"
 	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -29,6 +30,60 @@ const (
 func (e HealthStatus) Valid() bool {
 	switch e {
 	case Ok:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SyncTable.
+const (
+	Activities          SyncTable = "activities"
+	CustomFoods         SyncTable = "custom_foods"
+	DailySteps          SyncTable = "daily_steps"
+	FoodFavourites      SyncTable = "food_favourites"
+	MealItems           SyncTable = "meal_items"
+	Meals               SyncTable = "meals"
+	Profile             SyncTable = "profile"
+	ProgramDayExercises SyncTable = "program_day_exercises"
+	ProgramDays         SyncTable = "program_days"
+	Programs            SyncTable = "programs"
+	ScheduleOverrides   SyncTable = "schedule_overrides"
+	Sessions            SyncTable = "sessions"
+	Sets                SyncTable = "sets"
+	WeighIns            SyncTable = "weigh_ins"
+)
+
+// Valid indicates whether the value is a known member of the SyncTable enum.
+func (e SyncTable) Valid() bool {
+	switch e {
+	case Activities:
+		return true
+	case CustomFoods:
+		return true
+	case DailySteps:
+		return true
+	case FoodFavourites:
+		return true
+	case MealItems:
+		return true
+	case Meals:
+		return true
+	case Profile:
+		return true
+	case ProgramDayExercises:
+		return true
+	case ProgramDays:
+		return true
+	case Programs:
+		return true
+	case ScheduleOverrides:
+		return true
+	case Sessions:
+		return true
+	case Sets:
+		return true
+	case WeighIns:
 		return true
 	default:
 		return false
@@ -95,6 +150,43 @@ type InviteCreated struct {
 	Url string `json:"url"`
 }
 
+// PullResult defines model for PullResult.
+type PullResult struct {
+	HasMore bool `json:"has_more"`
+
+	// NextSeq Use as `since` for the next page. Equals `since` when there is nothing new.
+	NextSeq int64        `json:"next_seq"`
+	Records []SyncRecord `json:"records"`
+
+	// ServerTime Milliseconds since epoch, so the app can notice a wrong phone clock
+	ServerTime int64 `json:"server_time"`
+}
+
+// PushRequest defines model for PushRequest.
+type PushRequest struct {
+	Records []SyncRecord `json:"records"`
+
+	// SchemaVersion The app's local schema version
+	SchemaVersion int `json:"schema_version"`
+}
+
+// PushResult defines model for PushResult.
+type PushResult struct {
+	Results    []PushedRecord `json:"results"`
+	ServerTime int64          `json:"server_time"`
+}
+
+// PushedRecord defines model for PushedRecord.
+type PushedRecord struct {
+	// Applied False when the server already held a newer version, or a delete
+	Applied bool   `json:"applied"`
+	Id      string `json:"id"`
+	Seq     int64  `json:"seq"`
+
+	// Table The tables that sync. Derived numbers (streaks, records, trend weight) never do.
+	Table SyncTable `json:"table"`
+}
+
 // Session defines model for Session.
 type Session struct {
 	Device Device `json:"device"`
@@ -103,6 +195,30 @@ type Session struct {
 	Token string `json:"token"`
 	User  User   `json:"user"`
 }
+
+// SyncRecord defines model for SyncRecord.
+type SyncRecord struct {
+	// Data Every other column of the row, as the app stores it (kg, g, kcal, seconds)
+	Data map[string]any `json:"data"`
+
+	// Deleted A tombstone. Rows are never removed.
+	Deleted bool `json:"deleted"`
+
+	// Id UUID made on the device
+	Id string `json:"id"`
+
+	// Seq The server's change number for this row. Present in pull results.
+	Seq *int64 `json:"seq,omitempty"`
+
+	// Table The tables that sync. Derived numbers (streaks, records, trend weight) never do.
+	Table SyncTable `json:"table"`
+
+	// UpdatedAt Milliseconds since epoch, set by the device that last changed the row
+	UpdatedAt int64 `json:"updated_at"`
+}
+
+// SyncTable The tables that sync. Derived numbers (streaks, records, trend weight) never do.
+type SyncTable string
 
 // User defines model for User.
 type User struct {
@@ -138,6 +254,16 @@ type AcceptInviteJSONBody struct {
 	Password string `json:"password"`
 }
 
+// SyncPullParams defines parameters for SyncPull.
+type SyncPullParams struct {
+	// Since The `next_seq` of the last page you applied. 0 for everything.
+	Since *int64 `form:"since,omitempty" json:"since,omitempty"`
+	Limit *int   `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// SchemaVersion The app's local schema version
+	SchemaVersion int `form:"schema_version" json:"schema_version"`
+}
+
 // AcceptInviteJSONRequestBody defines body for AcceptInvite for application/json ContentType.
 type AcceptInviteJSONRequestBody AcceptInviteJSONBody
 
@@ -146,6 +272,9 @@ type PostLoginJSONRequestBody = Credentials
 
 // PostSetupJSONRequestBody defines body for PostSetup for application/json ContentType.
 type PostSetupJSONRequestBody = Credentials
+
+// SyncPushJSONRequestBody defines body for SyncPush for application/json ContentType.
+type SyncPushJSONRequestBody = PushRequest
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -185,6 +314,12 @@ type ServerInterface interface {
 	// PostSetup Create the first admin and sign this phone in. Only works while there are no users.
 	// (POST /api/setup)
 	PostSetup(w http.ResponseWriter, r *http.Request)
+	// SyncPull Rows changed since a cursor, oldest first, in pages
+	// (GET /api/sync/pull)
+	SyncPull(w http.ResponseWriter, r *http.Request, params SyncPullParams)
+	// SyncPush Send changed rows. Safe to repeat. The whole batch is applied or none of it.
+	// (POST /api/sync/push)
+	SyncPush(w http.ResponseWriter, r *http.Request)
 	// ListUsers Members and when each last synced (admin only; never their data)
 	// (GET /api/users)
 	ListUsers(w http.ResponseWriter, r *http.Request)
@@ -394,6 +529,79 @@ func (siw *ServerInterfaceWrapper) PostSetup(w http.ResponseWriter, r *http.Requ
 	handler.ServeHTTP(w, r)
 }
 
+// SyncPull operation middleware
+func (siw *ServerInterfaceWrapper) SyncPull(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SyncPullParams
+
+	// ------------- Optional query parameter "since" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "since", r.URL.Query(), &params.Since, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "since"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "since", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "schema_version" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "schema_version", r.URL.Query(), &params.SchemaVersion, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "schema_version"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "schema_version", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SyncPull(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SyncPush operation middleware
+func (siw *ServerInterfaceWrapper) SyncPush(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SyncPush(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListUsers operation middleware
 func (siw *ServerInterfaceWrapper) ListUsers(w http.ResponseWriter, r *http.Request) {
 
@@ -568,6 +776,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/invites", wrapper.CreateInvite)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/api/invites/{id}", wrapper.DeleteInvite)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/invites/accept", wrapper.AcceptInvite)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/sync/push", wrapper.SyncPush)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/sync/pull", wrapper.SyncPull)
 
 	return m
 }
@@ -987,6 +1197,84 @@ func (response PostSetupdefaultJSONResponse) VisitPostSetupResponse(w http.Respo
 	return err
 }
 
+type SyncPullRequestObject struct {
+	Params SyncPullParams
+}
+
+type SyncPullResponseObject interface {
+	VisitSyncPullResponse(w http.ResponseWriter) error
+}
+
+type SyncPull200JSONResponse PullResult
+
+func (response SyncPull200JSONResponse) VisitSyncPullResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SyncPulldefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response SyncPulldefaultJSONResponse) VisitSyncPullResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SyncPushRequestObject struct {
+	Body *SyncPushJSONRequestBody
+}
+
+type SyncPushResponseObject interface {
+	VisitSyncPushResponse(w http.ResponseWriter) error
+}
+
+type SyncPush200JSONResponse PushResult
+
+func (response SyncPush200JSONResponse) VisitSyncPushResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SyncPushdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response SyncPushdefaultJSONResponse) VisitSyncPushResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListUsersRequestObject struct {
 }
 
@@ -1096,6 +1384,12 @@ type StrictServerInterface interface {
 	// PostSetup Create the first admin and sign this phone in. Only works while there are no users.
 	// (POST /api/setup)
 	PostSetup(ctx context.Context, request PostSetupRequestObject) (PostSetupResponseObject, error)
+	// SyncPull Rows changed since a cursor, oldest first, in pages
+	// (GET /api/sync/pull)
+	SyncPull(ctx context.Context, request SyncPullRequestObject) (SyncPullResponseObject, error)
+	// SyncPush Send changed rows. Safe to repeat. The whole batch is applied or none of it.
+	// (POST /api/sync/push)
+	SyncPush(ctx context.Context, request SyncPushRequestObject) (SyncPushResponseObject, error)
 	// ListUsers Members and when each last synced (admin only; never their data)
 	// (GET /api/users)
 	ListUsers(ctx context.Context, request ListUsersRequestObject) (ListUsersResponseObject, error)
@@ -1459,6 +1753,63 @@ func (sh *strictHandler) PostSetup(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// SyncPull operation middleware
+func (sh *strictHandler) SyncPull(w http.ResponseWriter, r *http.Request, params SyncPullParams) {
+	var request SyncPullRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SyncPull(ctx, request.(SyncPullRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SyncPull")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SyncPullResponseObject); ok {
+		if err := validResponse.VisitSyncPullResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SyncPush operation middleware
+func (sh *strictHandler) SyncPush(w http.ResponseWriter, r *http.Request) {
+	var request SyncPushRequestObject
+
+	var body SyncPushJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SyncPush(ctx, request.(SyncPushRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SyncPush")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SyncPushResponseObject); ok {
+		if err := validResponse.VisitSyncPushResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListUsers operation middleware
 func (sh *strictHandler) ListUsers(w http.ResponseWriter, r *http.Request) {
 	var request ListUsersRequestObject
@@ -1514,38 +1865,54 @@ func (sh *strictHandler) RemoveUser(w http.ResponseWriter, r *http.Request, id I
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"eMPQExr+XDeYBkT8rTUbOgX63wAAAP//",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

@@ -206,6 +206,68 @@ paths:
           $ref: '#/components/responses/SessionResponse'
         default:
           $ref: '#/components/responses/ErrorResponse'
+  /api/sync/push:
+    post:
+      operationId: syncPush
+      summary: Send changed rows. Safe to repeat. The whole batch is applied or none of it.
+      description: >
+        Each record is merged by id: the newest `updated_at` wins, a delete beats an edit and a deleted row is
+        never revived. The reply gives the server `seq` of every record, and whether this copy was the one kept.
+        A record that was not kept is replaced by the winner on the next pull.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushRequest'
+      responses:
+        '200':
+          description: Pushed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushResult'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/sync/pull:
+    get:
+      operationId: syncPull
+      summary: Rows changed since a cursor, oldest first, in pages
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: since
+          in: query
+          description: The `next_seq` of the last page you applied. 0 for everything.
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+            default: 0
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 500
+        - name: schema_version
+          in: query
+          required: true
+          description: The app's local schema version
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: A page of rows
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PullResult'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
 components:
   securitySchemes:
     bearerAuth:
@@ -240,6 +302,103 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
   schemas:
+    SyncTable:
+      type: string
+      description: The tables that sync. Derived numbers (streaks, records, trend weight) never do.
+      enum:
+        - profile
+        - programs
+        - program_days
+        - program_day_exercises
+        - schedule_overrides
+        - sessions
+        - sets
+        - meals
+        - meal_items
+        - custom_foods
+        - food_favourites
+        - activities
+        - weigh_ins
+        - daily_steps
+    SyncRecord:
+      type: object
+      required: [table, id, updated_at, deleted, data]
+      properties:
+        table:
+          $ref: '#/components/schemas/SyncTable'
+        id:
+          type: string
+          description: UUID made on the device
+        updated_at:
+          type: integer
+          format: int64
+          description: Milliseconds since epoch, set by the device that last changed the row
+        deleted:
+          type: boolean
+          description: A tombstone. Rows are never removed.
+        data:
+          type: object
+          additionalProperties: true
+          description: Every other column of the row, as the app stores it (kg, g, kcal, seconds)
+        seq:
+          type: integer
+          format: int64
+          description: The server's change number for this row. Present in pull results.
+    PushRequest:
+      type: object
+      required: [schema_version, records]
+      properties:
+        schema_version:
+          type: integer
+          description: The app's local schema version
+        records:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/SyncRecord'
+    PushedRecord:
+      type: object
+      required: [table, id, seq, applied]
+      properties:
+        table:
+          $ref: '#/components/schemas/SyncTable'
+        id:
+          type: string
+        seq:
+          type: integer
+          format: int64
+        applied:
+          type: boolean
+          description: False when the server already held a newer version, or a delete
+    PushResult:
+      type: object
+      required: [results, server_time]
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PushedRecord'
+        server_time:
+          type: integer
+          format: int64
+    PullResult:
+      type: object
+      required: [records, next_seq, has_more, server_time]
+      properties:
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyncRecord'
+        next_seq:
+          type: integer
+          format: int64
+          description: Use as `since` for the next page. Equals `since` when there is nothing new.
+        has_more:
+          type: boolean
+        server_time:
+          type: integer
+          format: int64
+          description: Milliseconds since epoch, so the app can notice a wrong phone clock
     Credentials:
       type: object
       required: [name, password, device_name]

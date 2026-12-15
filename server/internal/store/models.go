@@ -32,6 +32,16 @@ type Meta struct {
 	Value string
 }
 
+type Record struct {
+	UserID    string
+	Tbl       string
+	ID        string
+	Seq       int64
+	UpdatedAt int64
+	Deleted   int64
+	Data      string
+}
+
 type User struct {
 	ID           string
 	Name         string
