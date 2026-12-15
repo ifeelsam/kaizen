@@ -3,7 +3,7 @@ import { migrate } from '../db/migrate';
 import { createStore, type Store } from '../db/store';
 import { memoryDb } from '../db/testDb';
 import type { Db } from '../db/types';
-import { loadExerciseGuide } from './db';
+import { loadExerciseGuide, loadExerciseImages } from './db';
 
 let db: Db;
 let store: Store;
@@ -32,6 +32,7 @@ describe('loadExerciseGuide', () => {
     const g = (await loadExerciseGuide(db, 'pulldown'))!;
     expect(g).toMatchObject({ name: 'Lat Pulldown', primary: ['lats'], secondary: ['biceps', 'middle back'] });
     expect(g.instructions).toHaveLength(2);
+    expect(g.images).toEqual(['Lat_Pulldown/0.jpg', 'Lat_Pulldown/1.jpg']);
     expect(g.history.sessions).toEqual([]);
   });
 
@@ -60,5 +61,14 @@ describe('loadExerciseGuide', () => {
     await store.remove('sessions', id);
     h = (await loadExerciseGuide(db, 'pulldown'))!.history;
     expect(h.sessions).toEqual([]);
+  });
+});
+
+describe('loadExerciseImages', () => {
+  it('reads the library photos, and gives none for an unknown or photo-less exercise', async () => {
+    expect(await loadExerciseImages(db, 'pulldown')).toEqual(['Lat_Pulldown/0.jpg', 'Lat_Pulldown/1.jpg']);
+    expect(await loadExerciseImages(db, 'nope')).toEqual([]);
+    await db.run(`INSERT INTO exercises (id, name, category, primary_muscles, secondary_muscles, instructions, images) VALUES ('x','X','strength','[]','[]','[]','[]')`);
+    expect(await loadExerciseImages(db, 'x')).toEqual([]);
   });
 });

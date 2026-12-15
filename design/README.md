@@ -34,7 +34,7 @@ Flow: Today → workout card → Preview → Start → Live workout → Finish �
 
 Added after the first build (not in the mockups, decided with Sam):
 - **Slide down to minimize.** The live workout is a sheet: drag it down from the top of the page (or tap ⌄) and the app shows behind it. A "workout running" bar (name, time, Resume) sits above the tab bar until it is finished.
-- **Exercise photos.** The preview rows (64 px, number as a corner badge), the live workout (a 172 px photo card, tap for the guide), the "Next" card and the guide use the design's own photos (`apps/mobile/assets/exercises/`, from the "Exercise photos" page of the design). They ship inside the app. `apps/mobile/src/exercise/photoSets.ts` says which exercise each photo shows; an exercise with no photo yet shows a dumbbell icon. The mockups show a play button on the card; the app shows an "i" instead, because these are stills, not video.
+- **Exercise photos.** The preview rows (64 px, number as a corner badge), the live workout (a 172 px photo card, tap for the guide), the "Next" card and the guide use the design's own photos (`apps/mobile/assets/exercises/`, from the "Exercise photos" page of the design). They ship inside the app. `apps/mobile/src/exercise/photoSets.ts` says which exercise each photo shows. An exercise the design has no photo for uses the exercise library's own photo (public domain, fetched on first view and kept on the phone) under a dark veil so a bright stock photo sits in the black UI; with neither, or while it loads, a dumbbell icon on a tile. The mockups show a play button on the card; the app shows an "i" instead, because these are stills, not video.
 - **Exercise guide** (`BExercise`): built, without the "Watch for" tip (the library has no tips).
 
 ## Tokens

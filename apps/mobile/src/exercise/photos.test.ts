@@ -3,7 +3,7 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { EXERCISE_PHOTOS } from './photoSets';
-import { PHOTO_FILES, photosFor } from './photos';
+import { PHOTO_FILES, photosFor, pictureCount } from './photos';
 
 const dir = join(__dirname, '../../assets/exercises');
 const referenced = Object.values(EXERCISE_PHOTOS).flat();
@@ -32,5 +32,12 @@ describe('exercise photos', () => {
     expect(photosFor('nope')).toEqual([]);
     expect(photosFor(null)).toEqual([]);
     expect(photosFor(undefined)).toEqual([]);
+  });
+
+  it("uses the design's photos where there are some and the library's where there are not", () => {
+    expect(pictureCount('Wide-Grip_Lat_Pulldown', ['a/0.jpg', 'a/1.jpg'])).toBe(4);
+    expect(pictureCount('Barbell_Curl', ['Barbell_Curl/0.jpg', 'Barbell_Curl/1.jpg'])).toBe(2);
+    expect(pictureCount('Burpees', [])).toBe(0);
+    expect(pictureCount(null, [])).toBe(0);
   });
 });

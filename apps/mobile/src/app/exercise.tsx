@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { loadExerciseGuide, type ExerciseGuide } from '../exercise/db';
-import { photosFor } from '../exercise/photos';
+import { pictureCount } from '../exercise/photos';
 import { useAppState } from '../state';
 import { color, font } from '../theme';
 import { cap } from '../train/format';
@@ -34,7 +34,7 @@ export default function Exercise() {
   const h = guide?.history;
   const recent = h ? h.sessions.slice(0, 6).reverse() : []; // oldest to newest, for the chart
   const top = Math.max(1, ...recent.map((s) => s.topWeightKg));
-  const photoCount = guide ? photosFor(guide.id).length : 0;
+  const photoCount = guide ? pictureCount(guide.id, guide.images) : 0;
 
   return (
     <View style={{ flex: 1, backgroundColor: color.bg }}>

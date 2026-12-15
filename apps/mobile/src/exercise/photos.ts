@@ -38,6 +38,9 @@ export const PHOTO_FILES = {
   'triceps-pushdown': tricepsPushdown,
 } as const;
 
+/** How many photos the app can show for an exercise: the design's if it has any, otherwise the library's. */
+export const pictureCount = (exerciseId: string | null | undefined, libraryImages: string[]): number => photosFor(exerciseId).length || libraryImages.length;
+
 /** The photos of an exercise, main one first. Empty for an exercise the design has no photo for yet. */
 export function photosFor(exerciseId: string | null | undefined): number[] {
   const names = exerciseId ? EXERCISE_PHOTOS[exerciseId] : undefined;

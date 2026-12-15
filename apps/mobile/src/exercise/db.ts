@@ -1,13 +1,22 @@
 import { exerciseHistory, type ExerciseHistory, type HistorySet } from '@fitness/stats';
 import type { Db } from '../db/types';
+import { parseImages } from './images';
 
 export interface ExerciseGuide {
   id: string;
   name: string;
+  /** The library's own photo paths, used when the design has no photo for this exercise. */
+  images: string[];
   primary: string[];
   secondary: string[];
   instructions: string[];
   history: ExerciseHistory;
+}
+
+/** The library's photos of one exercise, or none if it has none or is not in the library. */
+export async function loadExerciseImages(db: Db, exerciseId: string): Promise<string[]> {
+  const [row] = await db.all<{ images: string }>('SELECT images FROM exercises WHERE id = ?', [exerciseId]);
+  return parseImages(row?.images);
 }
 
 const list = (json: string | null): string[] => {
@@ -21,8 +30,8 @@ const list = (json: string | null): string[] => {
 
 /** An exercise's guide: how to do it, and how you have done it, worked out from your finished workouts as they are now. */
 export async function loadExerciseGuide(db: Db, exerciseId: string): Promise<ExerciseGuide | null> {
-  const [row] = await db.all<{ id: string; name: string; primary_muscles: string; secondary_muscles: string; instructions: string }>(
-    'SELECT id, name, primary_muscles, secondary_muscles, instructions FROM exercises WHERE id = ?',
+  const [row] = await db.all<{ id: string; name: string; images: string; primary_muscles: string; secondary_muscles: string; instructions: string }>(
+    'SELECT id, name, images, primary_muscles, secondary_muscles, instructions FROM exercises WHERE id = ?',
     [exerciseId],
   );
   if (!row) return null;
@@ -37,6 +46,7 @@ export async function loadExerciseGuide(db: Db, exerciseId: string): Promise<Exe
   return {
     id: row.id,
     name: row.name,
+    images: parseImages(row.images),
     primary: list(row.primary_muscles),
     secondary: list(row.secondary_muscles),
     instructions: list(row.instructions),

@@ -2,6 +2,11 @@
 
 All notable changes to Kaizen. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). The app is Android only for now; each release has an APK attached on the [Releases page](../../releases).
 
+## [0.2.2] - 2026-12-15
+
+### Changed
+- Exercises the design has no photo for (for example Barbell Shoulder Press and Barbell Curl) now show the exercise library's photo under a dark veil, instead of an empty icon. The photo downloads the first time you see the exercise and is then kept on the phone; until then, or with no signal, you see the dumbbell icon. The design's own photos still come first wherever there is one.
+
 ## [0.2.1] - 2026-12-15
 
 ### Fixed
