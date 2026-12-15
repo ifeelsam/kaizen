@@ -1,0 +1,44 @@
+# Changelog
+
+All notable changes to Kaizen. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). The app is Android only for now; each release has an APK attached on the [Releases page](../../releases).
+
+## [0.2.0] - 2026-12-15
+
+### Added
+- **Swipe down to minimize the live workout.** Drag the workout down from the top of the page (or tap the ⌄ button) and the app shows behind it. The workout keeps running: its clock, the rest timer and every logged set are kept.
+- **A "workout running" bar** above the tab bar while a workout is minimized, with its name and time. Tap it to jump back in.
+- **Exercise pictures** in the workout preview, the live workout (a picture card under the exercise name) and the "Next" card. They come from the free exercise library, are downloaded the first time you see an exercise and then kept on the phone. With no signal you see an icon instead.
+- **Exercise guide**: tap the picture card or a preview row for the photos, the muscles worked, step-by-step instructions, and your own history with the exercise (best set, change since your first workout, the last sessions).
+- **A server of your own** (optional). Run one Docker container and sync between phones, keep a backup, and restore a new phone by signing in:
+  - Accounts, a sign-in per phone that you can revoke, and single-use invite links for family and friends.
+  - Sync that works offline and settles conflicts the same way on every phone (the newest edit wins, a delete beats an edit).
+  - Nightly backups with a `restore` command, and a health check for Docker.
+  - A web dashboard with your history, streaks and records, and member management for the admin.
+  - In the app: Settings, Connect a server, or choose "My server" when you first open it.
+
+### Changed
+- The live workout screen is more compact, following the updated design.
+- Workout preview rows show a 64 px exercise picture with the number as a small badge.
+- Requests to the server give up after 20 seconds instead of waiting forever.
+
+### Fixed
+- Text fields hidden behind the keyboard in onboarding, Settings, Log food and Make your own food. The screen now lifts above the keyboard and scrolls the field you tapped into view.
+- A server on your home network looking "unreachable" when Android's nearby-devices permission was declined: the message now says what to allow.
+- Pressing Go/Enter in the password field signs in.
+
+## [0.1.1] - 2026-12-15
+
+### Fixed
+- Text fields hidden behind the keyboard (first version of the fix).
+
+## [0.1.0] - 2026-12-15
+
+First installable build.
+
+### Added
+- Onboarding with targets worked out from your body and goal, and a program picked from ten templates.
+- Train: a weekly plan you can swap and shift, and a live workout with a rest timer that survives closing the app. Finished workouts can be reopened and edited.
+- Food log with a starter list of everyday and Indian foods, portions such as katori and roti, and your own foods.
+- Today, Progress and History: rings for calories, protein and steps, weight trend, weekly streak, records.
+- Health Connect: reads steps, weight and outside workouts; writes your workouts, meals and weigh-ins.
+- Settings with targets, units (kg or lb), default rest time and a JSON export of all your data.
