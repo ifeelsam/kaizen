@@ -8,6 +8,7 @@ build/
 .env.*
 graphify-out/
 # the built dashboard is copied into the server by `pnpm --filter @fitness/web embed`
+!server/internal/web/dist/
 server/internal/web/dist/*
 !server/internal/web/dist/.keep
 apps/web/dist/
