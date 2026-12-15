@@ -149,10 +149,11 @@ export async function logSet(store: Store, setId: string, { weightKg, reps }: { 
 }
 
 export async function finishWorkout(db: Db, store: Store, sessionId: string, now: number = Date.now()): Promise<void> {
-  const [s] = await db.all<{ status: string; started_at: number }>('SELECT status, started_at FROM sessions WHERE id = ? AND deleted = 0', [sessionId]);
+  const [s] = await db.all<{ status: string; started_at: number; ended_at: number | null }>('SELECT status, started_at, ended_at FROM sessions WHERE id = ? AND deleted = 0', [sessionId]);
   if (!s) throw new Error(`session ${sessionId} not found`);
   if (s.status === 'done') return;
-  await store.update('sessions', sessionId, { status: 'done', ended_at: Math.max(now, s.started_at) });
+  // A reopened workout keeps the end time it first had: the time it sat closed is not training time.
+  await store.update('sessions', sessionId, { status: 'done', ended_at: s.ended_at ?? Math.max(now, s.started_at) });
 }
 
 /** Throws the workout away (soft delete) so it never counts as history. */
@@ -252,3 +253,28 @@ export async function loadSessionRecords(db: Db, sessionId: string): Promise<New
   const session = await loggedSets(db, 'x.id = ?', [sessionId]);
   return newRecords(history, session);
 }
+
+
+/** Opens a finished workout for editing: it becomes the running workout again, with all its sets and its original end time. */
+export async function reopenWorkout(db: Db, store: Store, sessionId: string): Promise<void> {
+  const [s] = await db.all<{ status: string }>('SELECT status FROM sessions WHERE id = ? AND deleted = 0', [sessionId]);
+  if (!s) throw new Error(`session ${sessionId} not found`);
+  if (s.status === 'active') return;
+  const running = await activeSession(db);
+  if (running) throw new Error('finish the workout that is running first');
+  await store.update('sessions', sessionId, { status: 'active' });
+}
+
+/** Adds one more set to an exercise, starting from the last set's weight and reps. */
+export async function addSet(db: Db, store: Store, sessionId: string, position: number): Promise<string> {
+  const rows = await db.all<{ exercise_id: string; set_index: number; weight_kg: number; reps: number }>(
+    'SELECT exercise_id, set_index, weight_kg, reps FROM sets WHERE session_id = ? AND position = ? AND deleted = 0 ORDER BY set_index',
+    [sessionId, position],
+  );
+  const last = rows[rows.length - 1];
+  if (!last) throw new Error(`no exercise at position ${position} in this workout`);
+  return store.insert('sets', { session_id: sessionId, exercise_id: last.exercise_id, position, set_index: last.set_index + 1, weight_kg: last.weight_kg, reps: last.reps });
+}
+
+/** Removes a set (a tombstone, never a hard delete). */
+export const removeSet = (store: Store, setId: string) => store.remove('sets', setId);

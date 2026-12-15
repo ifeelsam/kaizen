@@ -2,11 +2,22 @@ import type { Rest, SessionExercise } from './db';
 
 const hasLeft = (e: SessionExercise) => e.sets.some((s) => !s.done);
 
-/** The exercise being worked on: the chosen one while it has sets left, else the first with sets left. Null when all done. */
+/**
+ * The exercise being worked on: the one the user chose (even if it is finished, so its sets can be corrected),
+ * else the first with sets left. Null when everything is done and nothing is chosen.
+ */
 export function currentPosition(exercises: SessionExercise[], chosen: number | null): number | null {
-  const pick = exercises.find((e) => e.position === chosen);
-  if (pick && hasLeft(pick)) return pick.position;
+  if (chosen !== null && exercises.some((e) => e.position === chosen)) return chosen;
   return exercises.find(hasLeft)?.position ?? null;
+}
+
+/** Which set of an exercise is in the steppers: the selected one, else the first not done, else the last (to correct it). */
+export function currentSetIndex(sets: { id: string; done: boolean }[], selectedId: string | null): number {
+  if (sets.length === 0) return -1;
+  const picked = sets.findIndex((s) => s.id === selectedId);
+  if (picked >= 0) return picked;
+  const next = sets.findIndex((s) => !s.done);
+  return next >= 0 ? next : sets.length - 1;
 }
 
 /** The next exercise after `from` that has sets left, wrapping round to the start. Null if there is none besides this one. */

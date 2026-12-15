@@ -6,7 +6,7 @@ import { createStore, type Store } from '../db/store';
 import { memoryDb } from '../db/testDb';
 import type { Db } from '../db/types';
 import { saveOnboarding, type Answers } from '../onboarding/save';
-import { activeSession, discardWorkout, finishWorkout, getRest, loadDayPreview, loadLastSets, loadSession, loadSessionRecords, logSet, previousVolume, setRest, startWorkout } from './db';
+import { activeSession, addSet, discardWorkout, removeSet, reopenWorkout, finishWorkout, getRest, loadDayPreview, loadLastSets, loadSession, loadSessionRecords, logSet, previousVolume, setRest, startWorkout } from './db';
 
 const DAY = 86_400_000;
 const T0 = Date.UTC(2026, 11, 14, 9, 0, 0); // Mon 14 Dec 2026, 09:00
@@ -278,5 +278,89 @@ describe('loadSessionRecords', () => {
 
   it('throws for an unknown session', async () => {
     await expect(loadSessionRecords(db, 'nope')).rejects.toThrow(/not found/);
+  });
+});
+
+describe('editing a finished workout', () => {
+  async function finished() {
+    const id = await startWorkout(db, store, { dayId: dayA, date: MON, short: false, now: T0 });
+    const s = await loadSession(db, id);
+    await logSet(store, s.exercises[0]!.sets[0]!.id, { weightKg: 60, reps: 8 }, T0 + 1000);
+    await finishWorkout(db, store, id, T0 + 47 * 60_000);
+    return id;
+  }
+
+  it('reopening makes it the running workout again and keeps its original end time', async () => {
+    const id = await finished();
+    expect(await activeSession(db)).toBeNull();
+    await reopenWorkout(db, store, id);
+    expect((await activeSession(db))!.id).toBe(id);
+    const s = await loadSession(db, id);
+    expect(s).toMatchObject({ status: 'active', endedAt: T0 + 47 * 60_000 });
+    expect(s.exercises[0]!.sets[0]).toMatchObject({ weightKg: 60, reps: 8, done: true }); // nothing lost
+  });
+
+  it('finishing again keeps the original duration instead of counting the time it was closed', async () => {
+    const id = await finished();
+    await reopenWorkout(db, store, id);
+    const s = await loadSession(db, id);
+    await logSet(store, s.exercises[0]!.sets[1]!.id, { weightKg: 60, reps: 7 }, T0 + 3 * DAY); // a late correction, days later
+    await finishWorkout(db, store, id, T0 + 3 * DAY + 5000);
+    expect(await loadSession(db, id)).toMatchObject({ status: 'done', endedAt: T0 + 47 * 60_000 });
+  });
+
+  it('reopening a workout that is already running changes nothing', async () => {
+    const id = await startWorkout(db, store, { dayId: dayA, date: MON, short: false, now: T0 });
+    await reopenWorkout(db, store, id);
+    expect((await loadSession(db, id)).status).toBe('active');
+  });
+
+  it('will not reopen one while a different workout is running', async () => {
+    const old = await finished();
+    await startWorkout(db, store, { dayId: dayA, date: WED, short: false, now: T0 + 2 * DAY });
+    await expect(reopenWorkout(db, store, old)).rejects.toThrow(/running/);
+    expect((await loadSession(db, old)).status).toBe('done');
+  });
+
+  it('an unknown or discarded session cannot be reopened', async () => {
+    await expect(reopenWorkout(db, store, 'nope')).rejects.toThrow(/not found/);
+    const id = await finished();
+    await discardWorkout(db, store, id);
+    await expect(reopenWorkout(db, store, id)).rejects.toThrow(/not found/);
+  });
+
+  it('a skipped set can be logged late, and counts', async () => {
+    const id = await finished();
+    await reopenWorkout(db, store, id);
+    const s = await loadSession(db, id);
+    const skipped = s.exercises[1]!.sets[0]!;
+    await logSet(store, skipped.id, { weightKg: 50, reps: 10 }, T0 + 60_000);
+    expect((await loadSession(db, id)).exercises[1]!.sets[0]).toMatchObject({ weightKg: 50, reps: 10, done: true });
+  });
+
+  it('adds an extra set that copies the last one', async () => {
+    const id = await finished();
+    const before = (await loadSession(db, id)).exercises[0]!;
+    await logSet(store, before.sets[2]!.id, { weightKg: 62.5, reps: 6 }, T0 + 2000);
+    const newId = await addSet(db, store, id, 0);
+    const after = (await loadSession(db, id)).exercises[0]!;
+    expect(after.sets).toHaveLength(before.sets.length + 1);
+    expect(after.sets[after.sets.length - 1]).toMatchObject({ id: newId, setIndex: before.sets.length, weightKg: 62.5, reps: 6, done: false });
+    expect((await all('SELECT 1 FROM outbox WHERE row_id = ?', [newId])).length).toBe(1);
+  });
+
+  it('cannot add a set to an exercise that is not in the workout', async () => {
+    const id = await finished();
+    await expect(addSet(db, store, id, 42)).rejects.toThrow(/exercise/);
+  });
+
+  it('removes a set as a tombstone, and a removed done set no longer counts toward records or history', async () => {
+    const id = await finished();
+    const set = (await loadSession(db, id)).exercises[0]!.sets[0]!;
+    await removeSet(store, set.id);
+    const s = await loadSession(db, id);
+    expect(s.exercises[0]!.sets.map((x) => x.id)).not.toContain(set.id);
+    expect((await all<{ deleted: number }>('SELECT deleted FROM sets WHERE id = ?', [set.id]))[0]!.deleted).toBe(1);
+    expect(await loadLastSets(db, ['Barbell_Squat'])).toEqual({});
   });
 });

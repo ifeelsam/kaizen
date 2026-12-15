@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clock, currentPosition, nextPosition, restLeftMs, skipped, totals, volumeChange } from './cursor';
+import { clock, currentPosition, currentSetIndex, nextPosition, restLeftMs, skipped, totals, volumeChange } from './cursor';
 import type { SessionExercise } from './db';
 
 const ex = (position: number, name: string, done: boolean[], kg = 50, reps = 10): SessionExercise => ({
@@ -17,11 +17,15 @@ describe('currentPosition', () => {
     expect(currentPosition(list, 2)).toBe(2);
     expect(currentPosition(list, 3)).toBe(3);
   });
-  it('falls back when the chosen exercise is finished', () => {
-    expect(currentPosition(list, 0)).toBe(1);
+  it('honours a chosen exercise even when it is finished, so its sets can be corrected', () => {
+    expect(currentPosition(list, 0)).toBe(0);
   });
-  it('is null when everything is done', () => {
+  it('falls back when the chosen exercise does not exist', () => {
+    expect(currentPosition(list, 99)).toBe(1);
+  });
+  it('is null when everything is done and nothing is chosen', () => {
     expect(currentPosition([ex(0, 'A', [true])], null)).toBeNull();
+    expect(currentPosition([ex(0, 'A', [true])], 0)).toBe(0);
     expect(currentPosition([], null)).toBeNull();
   });
 });
@@ -84,5 +88,25 @@ describe('clock', () => {
   it('rounds to the nearest second', () => {
     expect(clock(1499)).toBe('0:01');
     expect(clock(1500)).toBe('0:02');
+  });
+});
+
+describe('currentSetIndex', () => {
+  const sets = [{ id: 'a', done: true }, { id: 'b', done: true }, { id: 'c', done: false }, { id: 'd', done: false }];
+  it('is the first set not done', () => {
+    expect(currentSetIndex(sets, null)).toBe(2);
+  });
+  it('is the selected set, done or not', () => {
+    expect(currentSetIndex(sets, 'a')).toBe(0);
+    expect(currentSetIndex(sets, 'd')).toBe(3);
+  });
+  it('ignores a selection that is not in this exercise', () => {
+    expect(currentSetIndex(sets, 'zzz')).toBe(2);
+  });
+  it('when every set is done it points at the last one, so it can be corrected', () => {
+    expect(currentSetIndex(sets.map((s) => ({ ...s, done: true })), null)).toBe(3);
+  });
+  it('is -1 for an exercise with no sets', () => {
+    expect(currentSetIndex([], null)).toBe(-1);
   });
 });

@@ -1,6 +1,6 @@
 import { localDate, weekStartOf } from '@fitness/stats';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useAppState } from '../state';
 import { activeSession } from '../workout/db';
 import { loadWeek, type WeekData } from './queries';
@@ -17,6 +17,9 @@ export function useWeek() {
     setActive(await activeSession(app.db));
     setData(await loadWeek(app.db, weekStartOf(t)));
   }, [app]);
+  useEffect(() => {
+    void refresh(); // also on mount: the focus effect alone does not fire for the first screen after onboarding
+  }, [refresh]);
   useFocusEffect(
     useCallback(() => {
       void refresh();

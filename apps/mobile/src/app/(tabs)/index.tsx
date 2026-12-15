@@ -1,7 +1,7 @@
 import { sessionMinutes } from '@fitness/data';
 import { localDate, resolveWeek, ringFraction, topMuscleShares, weekStartOf, weightedSets } from '@fitness/stats';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { loadTargets } from '../../food/db';
@@ -44,6 +44,8 @@ export default function Today() {
     const muscles = topMuscleShares(weightedSets(d.exercises), 2).map((m) => m.muscle);
     setPlanned({ dayId: d.id, name: muscles.length ? `${d.name} · ${muscles.join(' and ')}` : d.name, sub: `${d.exercises.length} exercises · ${sessionMinutes(d.exercises)} min${slot.short ? ' (short)' : ''}`, short: slot.short, date });
   }, [app]);
+  // Load when the tab opens (the first screen after onboarding is never "focused" afresh) and each time it gains focus.
+  useEffect(() => void load(), [load]);
   useFocusEffect(useCallback(() => void load(), [load]));
 
   if (!day) return <View style={{ flex: 1, backgroundColor: color.bg }} />;

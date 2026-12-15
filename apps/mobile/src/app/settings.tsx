@@ -7,6 +7,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HEALTH_OPTIONS } from '../health/options';
+import { appReturns } from '../health/appReturns';
+import { askPermissions } from '../health/permissions';
 import { getHealthBridge, lastHealthSyncReport, runHealthSync } from '../health/runtime';
 import type { Permission } from '../health/types';
 import { loadSettings, saveSettings, type Settings, type SettingsPatch } from '../settings/db';
@@ -184,7 +186,7 @@ function HealthSection({ delay }: { delay: number }) {
   const ask = async () => {
     setBusy(true);
     try {
-      setGranted(await bridge.requestPermissions([...wanted]));
+      setGranted(await askPermissions(bridge, [...wanted], { onReturn: appReturns }));
       setWanted(new Set());
       await runHealthSync(app);
       setMsg(null);

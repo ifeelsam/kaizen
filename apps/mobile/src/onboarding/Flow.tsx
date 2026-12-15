@@ -3,6 +3,8 @@ import { addDays, localDate, paceOptions, weekdayOf, type ActivityLevel, type Go
 import { useEffect, useMemo, useState } from 'react';
 import { getHealthBridge, scheduleHealthSync } from '../health/runtime';
 import { HEALTH_OPTIONS } from '../health/options';
+import { appReturns } from '../health/appReturns';
+import { askPermissions } from '../health/permissions';
 import type { Permission } from '../health/types';
 import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -442,7 +444,7 @@ function Health({ onWeight }: { onWeight: (kg: number) => void }) {
     setBusy(true);
     setNote(null);
     try {
-      const now = await bridge.requestPermissions([...wanted]);
+      const now = await askPermissions(bridge, [...wanted], { onReturn: appReturns });
       setGranted(now);
       if (now.includes('read:weight')) {
         // Prefill your weight from the latest reading in the last 30 days.
@@ -492,7 +494,7 @@ function Health({ onWeight }: { onWeight: (kg: number) => void }) {
               )}
             </View>
           ))}
-          <Button label={busy ? 'Asking…' : 'Allow selected'} onPress={() => void allow()} disabled={busy || availability === null || wanted.size === 0} />
+          <Button kind="secondary" label={busy ? 'Asking…' : 'Allow selected'} onPress={() => void allow()} disabled={busy || availability === null || wanted.size === 0} />
           {note ? <T v="muted">{note}</T> : null}
         </>
       )}

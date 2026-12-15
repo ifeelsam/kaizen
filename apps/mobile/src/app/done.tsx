@@ -11,7 +11,7 @@ import { T } from '../ui/Text';
 import { StatusBarShield } from '../ui/StatusBarShield';
 import { clock, skipped, totals, volumeChange } from '../workout/cursor';
 import type { NewRecord } from '@fitness/stats';
-import { loadSession, loadSessionRecords, previousVolume, type SessionData } from '../workout/db';
+import { loadSession, loadSessionRecords, previousVolume, reopenWorkout, type SessionData } from '../workout/db';
 import { useUnits } from '../units/useUnits';
 
 export default function Done() {
@@ -22,6 +22,7 @@ export default function Done() {
   const [session, setSession] = useState<SessionData | null>(null);
   const [prev, setPrev] = useState<number | null>(null);
   const [records, setRecords] = useState<NewRecord[]>([]);
+  const [editError, setEditError] = useState<string | null>(null);
 
   useEffect(() => {
     void loadSession(app.db, sessionId).then(async (s) => {
@@ -32,6 +33,15 @@ export default function Done() {
   }, [app, sessionId]);
 
   if (!session) return <View style={{ flex: 1, backgroundColor: color.bg }} />;
+  // Reopen the workout to correct sets or log ones that were skipped, then finish it again.
+  const edit = async () => {
+    try {
+      await reopenWorkout(app.db, app.store, session.id);
+      router.replace({ pathname: '/workout', params: { sessionId: session.id } });
+    } catch (e) {
+      setEditError(e instanceof Error ? e.message : 'Could not reopen');
+    }
+  };
   const t = totals(session.exercises);
   const left = skipped(session.exercises);
   const change = volumeChange(prev, t.volumeKg);
@@ -111,7 +121,10 @@ export default function Done() {
       </ScrollView>
 
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 20, paddingTop: 14, paddingBottom: insets.bottom + 12, backgroundColor: color.nav, borderTopWidth: 1, borderTopColor: color.surface1 }}>
-        <Button label="Back to Train" onPress={() => router.replace('/(tabs)/train')} />
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <Button kind="secondary" label={editError ?? 'Edit workout'} onPress={() => void edit()} style={{ flex: 1 }} />
+          <Button label="Back to Train" onPress={() => router.replace('/(tabs)/train')} style={{ flex: 1.4 }} />
+        </View>
       </View>
     </View>
   );

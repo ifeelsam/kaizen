@@ -10,8 +10,8 @@ import { Button } from '../ui/Button';
 import { Rise } from '../ui/Rise';
 import { T } from '../ui/Text';
 import { StatusBarShield } from '../ui/StatusBarShield';
-import { clock, currentPosition, nextPosition, restLeftMs, totals } from '../workout/cursor';
-import { discardWorkout, finishWorkout, getRest, loadSession, logSet, setRest, type Rest, type SessionData } from '../workout/db';
+import { clock, currentPosition, currentSetIndex, nextPosition, restLeftMs, totals } from '../workout/cursor';
+import { addSet, discardWorkout, finishWorkout, getRest, loadSession, logSet, removeSet, setRest, type Rest, type SessionData } from '../workout/db';
 import { useUnits } from '../units/useUnits';
 
 const CIRCUMFERENCE = 2 * Math.PI * 34;
@@ -23,6 +23,7 @@ export default function Workout() {
   const u = useUnits();
   const [session, setSession] = useState<SessionData | null>(null);
   const [chosen, setChosen] = useState<number | null>(null);
+  const [selectedSet, setSelectedSet] = useState<string | null>(null); // a set picked to correct or log late
   const [kg, setKg] = useState(0);
   const [reps, setReps] = useState(0);
   const [rest, setRestState] = useState<Rest | null>(null);
@@ -50,15 +51,16 @@ export default function Workout() {
 
   const pos = session ? currentPosition(session.exercises, chosen) : null;
   const ex = session && pos !== null ? session.exercises.find((e) => e.position === pos)! : null;
-  const setIdx = ex ? ex.sets.findIndex((s) => !s.done) : -1;
+  const setIdx = ex ? currentSetIndex(ex.sets, selectedSet) : -1;
   const set = ex && setIdx >= 0 ? ex.sets[setIdx]! : null;
 
   // Steppers start from the planned numbers; later sets start from the weight you just lifted.
-  const draftKey = `${session?.id}:${pos}:${setIdx}`;
+  const draftKey = `${session?.id}:${pos}:${set?.id}`;
   useEffect(() => {
     if (!ex || !set) return;
     const prev = setIdx > 0 ? ex.sets[setIdx - 1] : undefined;
-    setKg(prev?.done ? prev.weightKg : set.weightKg);
+    // A set already logged shows what was logged; a new one starts from the weight just lifted.
+    setKg(!set.done && prev?.done ? prev.weightKg : set.weightKg);
     setReps(set.reps);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the current set changes, not on every reload
   }, [draftKey]);
@@ -97,23 +99,49 @@ export default function Workout() {
   };
 
   if (!session) return <View style={{ flex: 1, backgroundColor: color.bg }} />;
+  const elapsedMs = (session.endedAt ?? now) - session.startedAt; // a reopened workout keeps its original length
   const t = totals(session.exercises);
   const allDone = t.done === t.total;
   const nextPos = pos !== null ? nextPosition(session.exercises, pos) : null;
   const next = nextPos !== null ? session.exercises.find((e) => e.position === nextPos)! : null;
 
   const logCurrent = async () => {
-    if (!set || busy) return;
+    if (!set || !ex || busy) return;
     setBusy(true);
     try {
+      const wasDone = set.done;
       await logSet(app.store, set.id, { weightKg: kg, reps });
       const s = await reload();
+      setSelectedSet(null);
+      if (wasDone) return; // a correction: no rest, and stay where you are
       const n = totals(s.exercises);
       if (n.done < n.total) await startRest(restLen);
       else await stopRest();
+      // that exercise is finished: move on to the next one that has sets left
+      if (s.exercises.find((e) => e.position === ex.position)?.sets.every((x) => x.done)) setChosen(null);
     } finally {
       setBusy(false);
     }
+  };
+
+  const addAnotherSet = async () => {
+    if (!ex || busy) return;
+    const id = await addSet(app.db, app.store, session.id, ex.position);
+    await reload();
+    setSelectedSet(id);
+  };
+
+  const removeThisSet = () => {
+    if (!set) return;
+    Alert.alert(`Remove set ${setIdx + 1}?`, set.done ? 'It will no longer count toward your volume or records.' : 'It is taken out of this workout.', [
+      { text: 'Keep it', style: 'cancel' },
+      { text: 'Remove', style: 'destructive', onPress: () => void removeSet(app.store, set.id).then(reload).then(() => setSelectedSet(null)) },
+    ]);
+  };
+
+  const pickExercise = (position: number) => {
+    setChosen(position);
+    setSelectedSet(null);
   };
 
   const finish = async () => {
@@ -124,9 +152,11 @@ export default function Workout() {
   };
   const confirmFinish = () => {
     if (allDone) return void finish();
+    // A workout that was finished before and reopened cannot be thrown away from here: only a fresh one can.
+    const fresh = session.endedAt === null;
     Alert.alert('Finish workout?', `${t.total - t.done} sets are not done.`, [
       { text: 'Keep going', style: 'cancel' },
-      { text: 'Discard workout', style: 'destructive', onPress: () => void discardWorkout(app.db, app.store, session.id).then(stopRest).then(() => router.replace('/(tabs)/train')) },
+      ...(fresh ? [{ text: 'Discard workout', style: 'destructive' as const, onPress: () => void discardWorkout(app.db, app.store, session.id).then(stopRest).then(() => router.replace('/(tabs)/train')) }] : []),
       { text: 'Finish', onPress: () => void finish() },
     ]);
   };
@@ -156,7 +186,7 @@ export default function Workout() {
   return (
     <View style={{ flex: 1, backgroundColor: color.bg }}>
       <StatusBarShield />
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 230 }}>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 300 }}>
         <Rise>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Pressable accessibilityRole="button" accessibilityLabel="Minimize workout" onPress={() => router.back()} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: color.surface1, alignItems: 'center', justifyContent: 'center' }}>
@@ -164,15 +194,17 @@ export default function Workout() {
             </Pressable>
             <View style={{ alignItems: 'center' }}>
               <T v="strong" style={{ fontFamily: font.extrabold }}>{session.name}</T>
-              <T v="muted" style={{ fontVariant: ['tabular-nums'] }}>{clock(now - session.startedAt)}</T>
+              <T v="muted" style={{ fontVariant: ['tabular-nums'] }}>{clock(elapsedMs)}</T>
             </View>
             <Pressable accessibilityRole="button" onPress={confirmFinish} style={{ height: 40, paddingHorizontal: 16, borderRadius: 20, borderWidth: 1, borderColor: '#3A3A3C', justifyContent: 'center' }}>
               <T v="strong" style={{ fontSize: 14 }}>Finish</T>
             </Pressable>
           </View>
-          <View accessibilityLabel={`${session.exercises.filter((e) => e.sets.every((x) => x.done)).length} of ${session.exercises.length} exercises done`} style={{ marginTop: 18, flexDirection: 'row', gap: 5 }}>
+          <View accessibilityLabel={`${session.exercises.filter((e) => e.sets.every((x) => x.done)).length} of ${session.exercises.length} exercises done`} style={{ marginTop: 12, flexDirection: 'row', gap: 5 }}>
             {session.exercises.map((e) => (
-              <View key={e.position} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: e.sets.every((x) => x.done) ? color.pink : color.surface2 }} />
+              <Pressable key={e.position} accessibilityRole="button" accessibilityLabel={`${e.name}${e.position === pos ? ', current' : ''}`} onPress={() => pickExercise(e.position)} hitSlop={{ top: 12, bottom: 12 }} style={{ flex: 1, justifyContent: 'center', height: 20 }}>
+                <View style={{ height: e.position === pos ? 6 : 4, borderRadius: 3, backgroundColor: e.sets.every((x) => x.done) ? color.pink : color.surface2, borderWidth: e.position === pos ? 1 : 0, borderColor: color.text }} />
+              </Pressable>
             ))}
           </View>
         </Rise>
@@ -180,7 +212,7 @@ export default function Workout() {
         {ex && set ? (
           <Rise delay={80} key={ex.position}>
             <T v="title" style={{ marginTop: 20, fontSize: 30 }}>{ex.name}</T>
-            <T v="body" style={{ marginTop: 4, color: color.muted }}>Set {setIdx + 1} of {ex.sets.length} · {ex.repMin}–{ex.repMax} reps</T>
+            <T v="body" style={{ marginTop: 4, color: color.muted }}>Set {setIdx + 1} of {ex.sets.length} · {ex.repMin}–{ex.repMax} reps{set.done ? ' · logged' : ''}</T>
             {s?.kind === 'up' && topLast ? <Pill tone="up" text={`↑ Up from ${u.w(topLast.weightKg)} ${u.label}: you hit ${ex.repMax} reps`} /> : null}
             {s?.kind === 'down' && topLast ? <Pill tone="down" text={`↓ Lighter than last time: set 1 was ${topLast.reps} reps`} /> : null}
             {s?.kind === 'first' ? <Pill tone="down" text={`First time: find a weight you can do ${ex.repMin}+ reps with`} /> : null}
@@ -190,37 +222,43 @@ export default function Workout() {
               {stepper('Reps', String(reps), '', () => setReps((v) => Math.max(0, v - 1)), () => setReps((v) => v + 1))}
             </View>
 
-            <Button label={`Done · set ${setIdx + 1}`} onPress={() => void logCurrent()} disabled={busy} style={{ marginTop: 12, height: 58, borderRadius: 29 }} />
+            <Button label={set.done ? `Update set ${setIdx + 1}` : `Done · set ${setIdx + 1}`} onPress={() => void logCurrent()} disabled={busy} style={{ marginTop: 12, height: 58, borderRadius: 29 }} />
 
             <View style={{ marginTop: 14, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {ex.sets.map((x, i) => {
                 const now_ = i === setIdx;
                 return (
-                  <View key={x.id} style={{ flexBasis: '31%', flexGrow: 1, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: x.done ? color.lime : 'transparent', borderWidth: x.done ? 0 : now_ ? 2 : 1, borderColor: now_ ? color.text : color.surface2 }}>
+                  <Pressable key={x.id} accessibilityRole="button" accessibilityLabel={`Set ${i + 1}${x.done ? `, ${u.w(x.weightKg)} ${u.label} for ${x.reps}` : ', not done'}`} accessibilityState={{ selected: now_ }} onPress={() => setSelectedSet(x.id)} style={{ flexBasis: '31%', flexGrow: 1, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: x.done ? color.lime : 'transparent', borderWidth: now_ ? 2 : x.done ? 0 : 1, borderColor: now_ ? color.text : color.surface2 }}>
                     <T v="label" style={{ color: x.done ? '#000000' : color.muted, opacity: 0.8, fontFamily: font.bold, fontSize: 11 }}>SET {i + 1}</T>
                     <T v="strong" style={{ fontSize: 14, fontFamily: font.extrabold, color: x.done ? '#000000' : now_ ? color.text : color.muted }}>{x.done ? `${u.w(x.weightKg)}×${x.reps}` : now_ ? 'now' : `${u.w(x.weightKg)}×${x.reps}`}</T>
-                  </View>
+                  </Pressable>
                 );
               })}
+              <Pressable accessibilityRole="button" accessibilityLabel="Add a set" onPress={() => void addAnotherSet()} style={{ flexBasis: '31%', flexGrow: 0, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderStyle: 'dashed', borderColor: '#3A3A3C' }}>
+                <T v="strong" style={{ fontSize: 14, color: color.muted2 }}>+ Add set</T>
+              </Pressable>
             </View>
+            <Pressable accessibilityRole="button" onPress={removeThisSet} style={{ marginTop: 10, alignSelf: 'flex-start', paddingVertical: 8 }}>
+              <T v="muted" style={{ color: color.muted2, fontFamily: font.semibold }}>Remove set {setIdx + 1}</T>
+            </Pressable>
           </Rise>
         ) : (
           <Rise delay={80}>
             <T v="title" style={{ marginTop: 28 }}>All sets done</T>
-            <T v="body" style={{ marginTop: 6 }}>Nice work. Finish to see how it went.</T>
+            <T v="body" style={{ marginTop: 6 }}>Nice work. Finish to see how it went, or tap a bar above to review or correct an exercise.</T>
             <Button label="Finish workout" onPress={() => void finish()} style={{ marginTop: 16, height: 58, borderRadius: 29 }} />
           </Rise>
         )}
 
         {next ? (
-          <Pressable accessibilityRole="button" onPress={() => setChosen(next.position)} style={{ marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 18, backgroundColor: color.surfaceDeep, borderWidth: 1, borderColor: '#1F1F21' }}>
+          <Pressable accessibilityRole="button" onPress={() => pickExercise(next.position)} style={{ marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 18, backgroundColor: color.surfaceDeep, borderWidth: 1, borderColor: '#1F1F21' }}>
             <T v="label" style={{ fontFamily: font.bold }}>NEXT</T>
             <T v="strong" style={{ flex: 1, fontSize: 15 }} numberOfLines={1}>{next.name}</T>
             <T v="muted">{next.sets.length} × {next.repMin}–{next.repMax}</T>
           </Pressable>
         ) : null}
         {ex && next ? (
-          <Pressable accessibilityRole="button" onPress={() => setChosen(next.position)} style={{ marginTop: 10, alignSelf: 'flex-start', paddingVertical: 8 }}>
+          <Pressable accessibilityRole="button" onPress={() => pickExercise(next.position)} style={{ marginTop: 10, alignSelf: 'flex-start', paddingVertical: 8 }}>
             <T v="muted" style={{ color: color.muted2, fontFamily: font.semibold }}>Skip {ex.name}</T>
           </Pressable>
         ) : null}
@@ -230,7 +268,7 @@ export default function Workout() {
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           <View>
             <T v="label" style={{ letterSpacing: 1.2, fontFamily: font.bold }}>WORKOUT TIME</T>
-            <T v="title" style={{ fontSize: 26, lineHeight: 30, fontVariant: ['tabular-nums'] }}>{clock(now - session.startedAt)}</T>
+            <T v="title" style={{ fontSize: 26, lineHeight: 30, fontVariant: ['tabular-nums'] }}>{clock(elapsedMs)}</T>
           </View>
           <View style={{ alignItems: 'flex-end' }}>
             <T v="label" style={{ letterSpacing: 1.2, fontFamily: font.bold }}>SETS DONE</T>
