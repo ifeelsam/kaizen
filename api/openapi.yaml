@@ -1,0 +1,45 @@
+openapi: 3.0.3
+info:
+  title: Fitness server
+  version: 0.1.0
+  description: >
+    The contract between the phone app and the self-hosted server. The Go handlers and the
+    TypeScript client are generated from this file; never edit generated code.
+servers:
+  - url: /
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      summary: Liveness check, no login needed
+      responses:
+        '200':
+          description: The server is up
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+components:
+  schemas:
+    Health:
+      type: object
+      required: [status, version, schema_version]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        version:
+          type: string
+          description: Server build version
+        schema_version:
+          type: integer
+          description: The newest app schema version this server accepts
+    Error:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+          description: Stable machine-readable code
+        message:
+          type: string
