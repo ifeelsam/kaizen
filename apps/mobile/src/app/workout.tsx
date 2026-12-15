@@ -1,12 +1,16 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, Vibration, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Vibration, View, useWindowDimensions } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 import { useAppState } from '../state';
 import { scheduleHealthSync } from '../health/runtime';
 import { color, font } from '../theme';
 import { Button } from '../ui/Button';
+import { ExercisePicture } from '../ui/ExercisePicture';
 import { Rise } from '../ui/Rise';
 import { T } from '../ui/Text';
 import { StatusBarShield } from '../ui/StatusBarShield';
@@ -30,6 +34,37 @@ export default function Workout() {
   const [restLen, setRestLen] = useState(90_000); // the current rest; the default lives in Settings
   const [now, setNow] = useState(Date.now());
   const [busy, setBusy] = useState(false);
+
+  // Slide the workout down to get back to the app. It keeps running: the clock, the rest timer and every logged set are in the database.
+  const nav = useNavigation();
+  const { height: screenHeight } = useWindowDimensions();
+  const slide = useSharedValue(0);
+  const [atTop, setAtTop] = useState(true); // the drag only works from the top of the page; lower down it is a scroll
+  const minimize = useCallback(() => {
+    nav.setOptions({ animation: 'none' }); // the sheet is already out of sight: no second slide
+    router.back();
+  }, [nav]);
+  const drag = Gesture.Pan()
+    .enabled(atTop)
+    .activeOffsetY(4) // only a downward drag takes over (and early, before the page's own scroll claims the touch)
+    .failOffsetX([-30, 30])
+    .onUpdate((e) => {
+      slide.value = Math.max(0, e.translationY);
+    })
+    .onEnd((e) => {
+      if (slide.value > 140 || e.velocityY > 1000) {
+        slide.value = withTiming(screenHeight, { duration: 180 }, (finished) => {
+          if (finished) scheduleOnRN(minimize);
+        });
+      } else {
+        slide.value = withSpring(0, { damping: 22, stiffness: 240 });
+      }
+    });
+  const sheetStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: slide.value }],
+    borderTopLeftRadius: Math.min(32, slide.value / 3),
+    borderTopRightRadius: Math.min(32, slide.value / 3),
+  }));
 
   const reload = useCallback(async () => {
     const s = await loadSession(app.db, sessionId);
@@ -167,13 +202,13 @@ export default function Workout() {
   const dash = CIRCUMFERENCE * (resting ? Math.max(0, Math.min(1, left / totalMs)) : 1);
 
   const stepper = (label: string, value: string, unit: string, down: () => void, up: () => void) => (
-    <View style={{ flex: 1, borderRadius: 24, backgroundColor: color.surface1, paddingTop: 14, paddingHorizontal: 10, paddingBottom: 10, alignItems: 'center' }}>
+    <View style={{ flex: 1, borderRadius: 24, backgroundColor: color.surface1, paddingTop: 10, paddingHorizontal: 10, paddingBottom: 10, alignItems: 'center' }}>
       <T v="label" style={{ letterSpacing: 1, fontFamily: font.bold }}>{label.toUpperCase()}</T>
-      <T v="title" style={{ fontSize: 52, lineHeight: 58, letterSpacing: -2, fontVariant: ['tabular-nums'] }}>
+      <T v="title" style={{ fontSize: 46, lineHeight: 50, letterSpacing: -2, fontVariant: ['tabular-nums'] }}>
         {value}
         {unit ? <T v="muted" style={{ fontSize: 16 }}> {unit}</T> : null}
       </T>
-      <View style={{ marginTop: 6, flexDirection: 'row', justifyContent: 'space-between', alignSelf: 'stretch' }}>
+      <View style={{ marginTop: 2, flexDirection: 'row', justifyContent: 'space-between', alignSelf: 'stretch' }}>
         {[['−', down, 'Less'], ['+', up, 'More']].map(([sign, fn, word]) => (
           <Pressable key={sign as string} accessibilityRole="button" accessibilityLabel={`${word} ${label.toLowerCase()}`} onPress={fn as () => void} style={({ pressed }) => ({ width: 52, height: 44, borderRadius: 22, backgroundColor: color.surface2, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.94 : 1 }] })}>
             <T v="strong" style={{ fontSize: 22, lineHeight: 26 }}>{sign as string}</T>
@@ -184,9 +219,10 @@ export default function Workout() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: color.bg }}>
+    <GestureDetector gesture={drag}>
+    <Animated.View style={[{ flex: 1, backgroundColor: color.bg, overflow: 'hidden' }, sheetStyle]}>
       <StatusBarShield />
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 300 }}>
+      <ScrollView onScroll={(e) => setAtTop(e.nativeEvent.contentOffset.y <= 1)} scrollEventThrottle={32} contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 20, paddingBottom: 300 }}>
         <Rise>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Pressable accessibilityRole="button" accessibilityLabel="Minimize workout" onPress={() => router.back()} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: color.surface1, alignItems: 'center', justifyContent: 'center' }}>
@@ -211,30 +247,36 @@ export default function Workout() {
 
         {ex && set ? (
           <Rise delay={80} key={ex.position}>
-            <T v="title" style={{ marginTop: 20, fontSize: 30 }}>{ex.name}</T>
+            <T v="title" style={{ marginTop: 16, fontSize: 28 }}>{ex.name}</T>
             <T v="body" style={{ marginTop: 4, color: color.muted }}>Set {setIdx + 1} of {ex.sets.length} · {ex.repMin}–{ex.repMax} reps{set.done ? ' · logged' : ''}</T>
+            <Pressable accessibilityRole="button" accessibilityLabel={`${ex.name}: how to do it`} onPress={() => router.push({ pathname: '/exercise', params: { id: ex.exerciseId } })} style={{ marginTop: 12, height: 172, borderRadius: 24, overflow: 'hidden', backgroundColor: color.surface1, borderWidth: 1, borderColor: color.surface2 }}>
+              <ExercisePicture exerciseId={ex.exerciseId} iconSize={44} style={{ width: '100%', height: '100%', backgroundColor: color.surface1 }} />
+              <View style={{ position: 'absolute', top: 12, right: 12, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.6)', borderWidth: 1.5, borderColor: color.lime, alignItems: 'center', justifyContent: 'center' }}>
+                <T v="strong" style={{ color: color.lime, fontSize: 18, lineHeight: 22, fontFamily: font.extrabold }}>i</T>
+              </View>
+            </Pressable>
             {s?.kind === 'up' && topLast ? <Pill tone="up" text={`↑ Up from ${u.w(topLast.weightKg)} ${u.label}: you hit ${ex.repMax} reps`} /> : null}
             {s?.kind === 'down' && topLast ? <Pill tone="down" text={`↓ Lighter than last time: set 1 was ${topLast.reps} reps`} /> : null}
             {s?.kind === 'first' ? <Pill tone="down" text={`First time: find a weight you can do ${ex.repMin}+ reps with`} /> : null}
 
-            <View style={{ marginTop: 18, flexDirection: 'row', gap: 10 }}>
+            <View style={{ marginTop: 12, flexDirection: 'row', gap: 10 }}>
               {stepper('Weight', u.w(kg), u.label, () => setKg((v) => Math.max(0, Number((v - u.step).toFixed(3)))), () => setKg((v) => Number((v + u.step).toFixed(3))))}
               {stepper('Reps', String(reps), '', () => setReps((v) => Math.max(0, v - 1)), () => setReps((v) => v + 1))}
             </View>
 
-            <Button label={set.done ? `Update set ${setIdx + 1}` : `Done · set ${setIdx + 1}`} onPress={() => void logCurrent()} disabled={busy} style={{ marginTop: 12, height: 58, borderRadius: 29 }} />
+            <Button label={set.done ? `Update set ${setIdx + 1}` : `Done · set ${setIdx + 1}`} onPress={() => void logCurrent()} disabled={busy} style={{ marginTop: 10, height: 54, borderRadius: 27 }} />
 
-            <View style={{ marginTop: 14, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <View style={{ marginTop: 10, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {ex.sets.map((x, i) => {
                 const now_ = i === setIdx;
                 return (
-                  <Pressable key={x.id} accessibilityRole="button" accessibilityLabel={`Set ${i + 1}${x.done ? `, ${u.w(x.weightKg)} ${u.label} for ${x.reps}` : ', not done'}`} accessibilityState={{ selected: now_ }} onPress={() => setSelectedSet(x.id)} style={{ flexBasis: '31%', flexGrow: 1, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: x.done ? color.lime : 'transparent', borderWidth: now_ ? 2 : x.done ? 0 : 1, borderColor: now_ ? color.text : color.surface2 }}>
+                  <Pressable key={x.id} accessibilityRole="button" accessibilityLabel={`Set ${i + 1}${x.done ? `, ${u.w(x.weightKg)} ${u.label} for ${x.reps}` : ', not done'}`} accessibilityState={{ selected: now_ }} onPress={() => setSelectedSet(x.id)} style={{ flexBasis: '31%', flexGrow: 1, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: x.done ? color.lime : 'transparent', borderWidth: now_ ? 2 : x.done ? 0 : 1, borderColor: now_ ? color.text : color.surface2 }}>
                     <T v="label" style={{ color: x.done ? '#000000' : color.muted, opacity: 0.8, fontFamily: font.bold, fontSize: 11 }}>SET {i + 1}</T>
                     <T v="strong" style={{ fontSize: 14, fontFamily: font.extrabold, color: x.done ? '#000000' : now_ ? color.text : color.muted }}>{x.done ? `${u.w(x.weightKg)}×${x.reps}` : now_ ? 'now' : `${u.w(x.weightKg)}×${x.reps}`}</T>
                   </Pressable>
                 );
               })}
-              <Pressable accessibilityRole="button" accessibilityLabel="Add a set" onPress={() => void addAnotherSet()} style={{ flexBasis: '31%', flexGrow: 0, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderStyle: 'dashed', borderColor: '#3A3A3C' }}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Add a set" onPress={() => void addAnotherSet()} style={{ flexBasis: '31%', flexGrow: 0, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderStyle: 'dashed', borderColor: '#3A3A3C' }}>
                 <T v="strong" style={{ fontSize: 14, color: color.muted2 }}>+ Add set</T>
               </Pressable>
             </View>
@@ -251,7 +293,8 @@ export default function Workout() {
         )}
 
         {next ? (
-          <Pressable accessibilityRole="button" onPress={() => pickExercise(next.position)} style={{ marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 18, backgroundColor: color.surfaceDeep, borderWidth: 1, borderColor: '#1F1F21' }}>
+          <Pressable accessibilityRole="button" onPress={() => pickExercise(next.position)} style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingLeft: 8, paddingRight: 16, borderRadius: 18, backgroundColor: color.surfaceDeep, borderWidth: 1, borderColor: '#1F1F21' }}>
+            <ExercisePicture exerciseId={next.exerciseId} iconSize={16} style={{ width: 36, height: 36, borderRadius: 10 }} />
             <T v="label" style={{ fontFamily: font.bold }}>NEXT</T>
             <T v="strong" style={{ flex: 1, fontSize: 15 }} numberOfLines={1}>{next.name}</T>
             <T v="muted">{next.sets.length} × {next.repMin}–{next.repMax}</T>
@@ -295,7 +338,8 @@ export default function Workout() {
           </View>
         </View>
       </View>
-    </View>
+    </Animated.View>
+    </GestureDetector>
   );
 }
 

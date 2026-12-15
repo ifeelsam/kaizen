@@ -50,7 +50,9 @@ export default function RootLayout() {
           <Stack.Protected guard={ready.onboarded}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="preview" />
-            <Stack.Screen name="workout" />
+            {/* A see-through sheet, so the app shows behind the workout while it is dragged down. */}
+            <Stack.Screen name="workout" options={{ presentation: 'transparentModal', animation: 'slide_from_bottom', contentStyle: { backgroundColor: 'transparent' } }} />
+            <Stack.Screen name="exercise" />
             <Stack.Screen name="log" />
             <Stack.Screen name="custom-food" />
             <Stack.Screen name="weigh-in" />

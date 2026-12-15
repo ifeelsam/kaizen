@@ -64,8 +64,8 @@ button:active,a:active{transform:scale(.96)}
 <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px"><h2 style="margin:0;font-size:19px;font-weight:700">Exercises</h2><span style="font-size:13px;color:#8E8E93">Hold to reorder</span></div>
 <div style="display:flex;flex-direction:column;gap:8px">
 <sc-for list="{{ex}}" as="x" hint-placeholder-count="6">
-<a href="BExercise.dc.html" class="r" style="animation-delay:{{x.delay}};display:flex;align-items:center;gap:12px;padding:14px 12px 14px 14px;border-radius:20px;background:#1C1C1E">
-<span style="width:30px;height:30px;border-radius:50%;background:#2C2C2E;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex-shrink:0">{{x.num}}</span>
+<a href="BExercise.dc.html" class="r" style="animation-delay:{{x.delay}};display:flex;align-items:center;gap:14px;padding:10px 12px 10px 10px;border-radius:20px;background:#1C1C1E">
+<span style="position:relative;flex-shrink:0;width:64px;height:64px"><sc-if value="{{x.hasImg}}" hint-placeholder-val="{{true}}"><img src="{{x.img}}" alt="" width="64" height="64" style="display:block;width:64px;height:64px;border-radius:16px;object-fit:cover"></sc-if><sc-if value="{{x.noImg}}" hint-placeholder-val="{{false}}"><span style="display:flex;width:64px;height:64px;border-radius:16px;background:#2C2C2E;align-items:center;justify-content:center;color:#636366"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></span></sc-if><span style="position:absolute;left:-5px;top:-5px;width:24px;height:24px;border-radius:50%;background:#000;border:2px solid #1C1C1E;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800">{{x.num}}</span></span>
 <span style="flex:1;min-width:0">
 <span style="display:block;font-size:16px;font-weight:700">{{x.n}}</span>
 <span style="display:block;margin-top:2px;font-size:13px;color:#8E8E93">{{x.sub}}</span>
@@ -89,6 +89,7 @@ button:active,a:active{transform:scale(.96)}
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1100}}'>
 class Component extends DCLogic {
   renderVals() {
+    const IMG = ['/_blob/d3ccbd204e8ae6b91d111e812cbc260e', '/_blob/e3f88a5d3dbf02640d3348fc2e183dc2'];
     const ex = [
       ['Lat pulldown', '3 × 8–12 · last 35 kg × 9', 'up', 'Add weight: 15 reps at 30 kg'],
       ['Lat-focused cable row', '4 × 10–15 · last 25 kg × 6, 11', 'down', 'Go lighter: set 1 was 6 reps'],
@@ -97,7 +98,7 @@ class Component extends DCLogic {
       ['Hammer curl', '2 × 8–12 · first time', '', ''],
       ['Standing face pull', '2 × 10–15 · first time', '', '']
     ];
-    return { ex: ex.map((x, i) => ({ delay: (0.26 + i * 0.06).toFixed(2) + 's', num: i + 1, n: x[0], sub: x[1], up: x[2] === 'up', down: x[2] === 'down', tip: x[3] })) };
+    return { ex: ex.map((x, i) => ({ delay: (0.26 + i * 0.06).toFixed(2) + 's', num: i + 1, n: x[0], sub: x[1], up: x[2] === 'up', down: x[2] === 'down', tip: x[3], img: IMG[i] || '', hasImg: !!IMG[i], noImg: !IMG[i] })) };
   }
 }
 </script>

@@ -32,6 +32,11 @@ Build the real screens in React Native from these, using the tokens below.
 
 Flow: Today → workout card → Preview → Start → Live workout → Finish → Done. Minimizing a live workout returns to Train with the workout still running.
 
+Added after the first build (not in the mockups, decided with Sam):
+- **Slide down to minimize.** The live workout is a sheet: drag it down from the top of the page (or tap ⌄) and the app shows behind it. A "workout running" bar (name, time, Resume) sits above the tab bar until it is finished.
+- **Exercise pictures.** The preview rows (64 px, number as a corner badge), the live workout (a 172 px picture card, tap for the guide) and the "Next" card use the library's pictures. The mockups show a play button on the card; the app shows an "i" instead, because the library has two still photos, not video.
+- **Exercise guide** (`BExercise`): built, without the "Watch for" tip (the library has no tips).
+
 ## Tokens
 
 | Token | Value | Use |

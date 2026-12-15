@@ -8,6 +8,7 @@ import { useAppState } from '../state';
 import { color, font } from '../theme';
 import { cap, dayLabel, dowName } from '../train/format';
 import { Button } from '../ui/Button';
+import { ExercisePicture } from '../ui/ExercisePicture';
 import { Rise } from '../ui/Rise';
 import { T } from '../ui/Text';
 import { StatusBarShield } from '../ui/StatusBarShield';
@@ -80,9 +81,12 @@ export default function Preview() {
               const s = e.suggestion;
               const topLast = e.last?.[0];
               return (
-                <View key={e.exerciseId} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 20, backgroundColor: color.surface1 }}>
-                  <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: color.surface2, alignItems: 'center', justifyContent: 'center' }}>
-                    <T v="label" style={{ color: color.text, fontFamily: font.extrabold, fontSize: 13 }}>{i + 1}</T>
+                <Pressable key={e.exerciseId} accessibilityRole="button" accessibilityLabel={`${e.name}: how to do it`} onPress={() => router.push({ pathname: '/exercise', params: { id: e.exerciseId } })} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, paddingLeft: 10, paddingRight: 12, borderRadius: 20, backgroundColor: color.surface1, transform: [{ scale: pressed ? 0.99 : 1 }] })}>
+                  <View style={{ width: 64, height: 64 }}>
+                    <ExercisePicture exerciseId={e.exerciseId} style={{ width: 64, height: 64, borderRadius: 16 }} />
+                    <View style={{ position: 'absolute', left: -5, top: -5, width: 24, height: 24, borderRadius: 12, backgroundColor: '#000000', borderWidth: 2, borderColor: color.surface1, alignItems: 'center', justifyContent: 'center' }}>
+                      <T v="label" style={{ color: color.text, fontFamily: font.extrabold, fontSize: 11 }}>{i + 1}</T>
+                    </View>
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <T v="strong">{e.name}</T>
@@ -98,7 +102,7 @@ export default function Preview() {
                       </View>
                     ) : null}
                   </View>
-                </View>
+                </Pressable>
               );
             })}
           </View>

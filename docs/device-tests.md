@@ -264,3 +264,15 @@ The app draws edge to edge, where Android no longer resizes the window for the o
 - [ ] On your phone: onboarding "My server" step, Settings, "Make your own food": tap the lowest field on each; it should end up visible above the keyboard
 - [ ] Tap Next/Go on the keyboard in the password field: it signs in
 
+
+
+## Swipe down on the live workout, exercise pictures and the guide
+
+**Checked on the emulator:** dragging the live workout down slides it away with the app showing behind it, and the workout keeps running; tapping the "Upper, Resume" bar above the tabs brings it back exactly as it was (same exercise and set, rest timer intact); scrolling the page and then dragging down scrolls back up instead of dismissing; the preview and the workout show the pictures after the first view (downloaded then); the guide opens from the picture card and from a preview row.
+
+- [ ] On your phone, in a real workout: swipe the sheet down with a thumb from the top of the page; check it does not trigger when you tap the − / + buttons or scroll
+- [ ] With the app in airplane mode, open a workout you have never opened: the dumbbell icon shows instead of the picture, and the picture appears once you are back online (it is then kept on the phone)
+- [ ] The picture card and rows look right on your screen size (the card is a fixed 172 px high; on a short phone the set chips sit just under the bottom panel and the page scrolls)
+- [ ] Your history on the guide screen: do a couple of workouts with an exercise, finish them, open its guide: best set, the change since the first workout, the chart and the list agree with what you lifted
+- [ ] Minimized workout: the bar's clock keeps running while the app is open
+\n

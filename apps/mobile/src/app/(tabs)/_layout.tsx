@@ -1,7 +1,10 @@
 import { Tabs } from 'expo-router';
+import { BottomTabBar } from 'expo-router/js-tabs';
+import { View } from 'react-native';
 import { Text, type ColorValue } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { color, font } from '../../theme';
+import { ActiveWorkoutBar } from '../../ui/ActiveWorkoutBar';
 
 // The three icons from the design's bottom nav (design/screens/BTrain.dc.html), drawn in the tab's colour.
 const ICONS = {
@@ -32,6 +35,12 @@ const label = (text: string) =>
 export default function TabsLayout() {
   return (
     <Tabs
+      tabBar={(props) => (
+        <View>
+          <ActiveWorkoutBar />
+          <BottomTabBar {...props} />
+        </View>
+      )}
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: color.bg },
