@@ -1,7 +1,8 @@
 import { localDate, ringFraction, sumNutrition } from '@fitness/stats';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
+import { FormScroll, KeyboardFrame } from '../ui/Keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, G } from 'react-native-svg';
 import { dayTotals, loadFavourites, loadFood, loadRecent, loadTargets, logMeal, searchFoods, toggleFavourite, type FoodRef } from '../food/db';
@@ -133,9 +134,9 @@ export default function Log() {
   const time = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase();
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: color.bg }}>
+    <KeyboardFrame>
       <StatusBarShield />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 260, gap: 14 }}>
+      <FormScroll contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 260, gap: 14 }}>
         <Rise>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <View>
@@ -223,7 +224,7 @@ export default function Log() {
             <Button kind="secondary" label="Make your own food" onPress={() => router.push('/custom-food')} />
           </>
         )}
-      </ScrollView>
+      </FormScroll>
 
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 18, paddingHorizontal: 20, paddingBottom: insets.bottom + 12, backgroundColor: color.nav, borderTopLeftRadius: 28, borderTopRightRadius: 28, borderTopWidth: 1, borderTopColor: color.surface1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
@@ -248,6 +249,6 @@ export default function Log() {
         {error ? <T v="muted" style={{ color: color.danger, marginTop: 8 }}>{error}</T> : null}
         <Button label={saving ? 'Saving…' : `Add to ${slot}`} onPress={() => void save()} disabled={lines.length === 0 || saving} style={{ marginTop: 16 }} />
       </View>
-    </KeyboardAvoidingView>
+    </KeyboardFrame>
   );
 }

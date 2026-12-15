@@ -9,7 +9,8 @@ import { HEALTH_OPTIONS } from '../health/options';
 import { appReturns } from '../health/appReturns';
 import { askPermissions } from '../health/permissions';
 import type { Permission } from '../health/types';
-import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Switch, View } from 'react-native';
+import { Linking, Pressable, Switch, View } from 'react-native';
+import { FormScroll, KeyboardFrame } from '../ui/Keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -119,7 +120,7 @@ export function Flow() {
   const next = () => (i === steps.length - 1 ? finish() : setI(i + 1));
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: color.bg }}>
+    <KeyboardFrame>
       <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 20, gap: 14 }}>
         <View style={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={`Step ${i + 1} of ${steps.length}`}>
           {steps.map((s, k) => (
@@ -135,7 +136,7 @@ export function Flow() {
         </View>
       </View>
 
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24, gap: 16 }}>
+      <FormScroll contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24, gap: 16 }}>
         <Rise key={step}>
           {step === 'where' && (
             <Where
@@ -161,13 +162,13 @@ export function Flow() {
           {step === 'program' && <Program d={d} patch={patch} forDays={forDays} template={template} weekdays={weekdays} start={start} />}
           {step === 'reminders' && <Reminders d={d} patch={patch} />}
         </Rise>
-      </ScrollView>
+      </FormScroll>
 
       <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 12, backgroundColor: color.nav, gap: 8 }}>
         {error ? <T v="muted" style={{ color: color.danger }}>{error}</T> : null}
         <Button label={i === steps.length - 1 ? (saving ? 'Saving…' : 'Start training') : 'Continue'} onPress={next} disabled={!canContinue[step] || saving} />
       </View>
-    </KeyboardAvoidingView>
+    </KeyboardFrame>
   );
 }
 

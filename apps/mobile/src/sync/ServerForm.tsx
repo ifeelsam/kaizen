@@ -4,6 +4,7 @@ import { Platform, TextInput, View, type TextInputProps } from 'react-native';
 import { useAppState } from '../state';
 import { color, font } from '../theme';
 import { Button } from '../ui/Button';
+import { useScrollIntoViewOnFocus } from '../ui/Keyboard';
 import { Segmented } from '../ui/Segmented';
 import { T } from '../ui/Text';
 import { probeServer, signIn, type ServerInfo } from './account';
@@ -14,10 +15,13 @@ import { checkServerUrl, isHomeNetworkAddress, LOCAL_NETWORK_HINT } from './url'
 
 function Field(props: TextInputProps & { label: string }) {
   const { label, ...rest } = props;
+  const focus = useScrollIntoViewOnFocus();
   return (
     <View style={{ gap: 6 }}>
       <T v="label">{label}</T>
       <TextInput
+        ref={focus.ref}
+        onFocus={focus.onFocus}
         accessibilityLabel={label}
         placeholderTextColor={color.muted}
         autoCapitalize="none"

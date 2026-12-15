@@ -4,7 +4,8 @@ import { File, Paths } from 'expo-file-system';
 import { router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, Switch, View } from 'react-native';
+import { Alert, Pressable, Switch, View } from 'react-native';
+import { FormScroll, KeyboardFrame } from '../ui/Keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HEALTH_OPTIONS } from '../health/options';
 import { appReturns } from '../health/appReturns';
@@ -65,9 +66,9 @@ export default function SettingsScreen() {
   const inUnit = (kg: number) => Number(fmtWeight(kg, units));
 
   return (
-    <View style={{ flex: 1, backgroundColor: color.bg }}>
+    <KeyboardFrame>
       <StatusBarShield />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: insets.bottom + 32, gap: 22 }}>
+      <FormScroll contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: insets.bottom + 32, gap: 22 }}>
         <Rise style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: color.surface1, alignItems: 'center', justifyContent: 'center' }}>
             <T v="strong" style={{ fontSize: 22, lineHeight: 26 }}>‹</T>
@@ -147,8 +148,8 @@ export default function SettingsScreen() {
         </Section>
 
         <T v="muted" style={{ textAlign: 'center' }}>Version {Constants.expoConfig?.version ?? '0.1.0'}</T>
-      </ScrollView>
-    </View>
+      </FormScroll>
+    </KeyboardFrame>
   );
 }
 

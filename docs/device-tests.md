@@ -257,3 +257,10 @@ I ran it in a real browser (headless Chrome driven by a script) against the real
 - [ ] Restart the machine: the container comes back by itself (`restart: unless-stopped`) with your data
 - [ ] If you use a bind mount (`./data:/data`) instead of the named volume, `chown 65532:65532 data` first, or the server cannot write its database
 
+## Keyboard covering text fields (fixed)
+
+The app draws edge to edge, where Android no longer resizes the window for the on-screen keyboard, so fields near the bottom ended up behind it. Every screen with text fields (onboarding, Settings, Log food, Make your own food) now lifts above the keyboard and scrolls a hidden field into view (`apps/mobile/src/ui/Keyboard.tsx`). Checked on the emulator in Settings with the docked keyboard: the "Steps a day" field at the bottom of the screen moved up above the number pad.
+
+- [ ] On your phone: onboarding "My server" step, Settings, "Make your own food": tap the lowest field on each; it should end up visible above the keyboard
+- [ ] Tap Next/Go on the keyboard in the password field: it signs in
+

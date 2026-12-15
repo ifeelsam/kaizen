@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
+import { FormScroll, KeyboardFrame, useScrollIntoViewOnFocus } from '../ui/Keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createCustomFood } from '../food/db';
 import { useAppState } from '../state';
@@ -22,18 +23,7 @@ export default function CustomFood() {
   const [error, setError] = useState<string | null>(null);
 
   const field = (label: string, value: string, onChange: (t: string) => void, opts: { numeric?: boolean; placeholder?: string } = {}) => (
-    <View style={{ gap: 6 }}>
-      <T v="label">{label}</T>
-      <TextInput
-        accessibilityLabel={label}
-        value={value}
-        onChangeText={onChange}
-        keyboardType={opts.numeric ? 'decimal-pad' : 'default'}
-        placeholder={opts.placeholder}
-        placeholderTextColor={color.muted}
-        style={{ height: 50, borderRadius: 16, backgroundColor: color.surface1, paddingHorizontal: 16, color: color.text, fontFamily: font.medium, fontSize: 16 }}
-      />
-    </View>
+    <FoodField key={label} label={label} value={value} onChange={onChange} numeric={opts.numeric} placeholder={opts.placeholder} />
   );
 
   const save = async () => {
@@ -51,8 +41,8 @@ export default function CustomFood() {
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: color.bg }}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 140, gap: 16 }}>
+    <KeyboardFrame>
+      <FormScroll contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 140, gap: 16 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <T v="title" style={{ fontSize: 28 }}>Your own food</T>
           <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => router.back()} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: color.surface1, alignItems: 'center', justifyContent: 'center' }}>
@@ -68,11 +58,31 @@ export default function CustomFood() {
         <T v="strong" style={{ fontSize: 14, marginTop: 4 }}>A portion (optional)</T>
         {field('Portion name', unit, setUnit, { placeholder: 'katori' })}
         {field('Grams in one portion', grams, setGrams, { numeric: true, placeholder: '170' })}
-      </ScrollView>
+      </FormScroll>
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 12, backgroundColor: color.nav, gap: 8 }}>
         {error ? <T v="muted" style={{ color: color.danger }}>{error}</T> : null}
         <Button label={saving ? 'Saving…' : 'Save and add'} onPress={() => void save()} disabled={saving} />
       </View>
-    </KeyboardAvoidingView>
+    </KeyboardFrame>
+  );
+}
+
+function FoodField({ label, value, onChange, numeric, placeholder }: { label: string; value: string; onChange: (t: string) => void; numeric?: boolean; placeholder?: string }) {
+  const focus = useScrollIntoViewOnFocus();
+  return (
+    <View style={{ gap: 6 }}>
+      <T v="label">{label}</T>
+      <TextInput
+        ref={focus.ref}
+        onFocus={focus.onFocus}
+        accessibilityLabel={label}
+        value={value}
+        onChangeText={onChange}
+        keyboardType={numeric ? 'decimal-pad' : 'default'}
+        placeholder={placeholder}
+        placeholderTextColor={color.muted}
+        style={{ height: 50, borderRadius: 16, backgroundColor: color.surface1, paddingHorizontal: 16, color: color.text, fontFamily: font.medium, fontSize: 16 }}
+      />
+    </View>
   );
 }
