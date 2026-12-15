@@ -2,7 +2,11 @@ package api
 
 import (
 	"context"
+	"database/sql"
 	"net/http"
+	"time"
+
+	"github.com/ifeelsam/fitness/server/internal/store"
 )
 
 // SchemaVersion is the newest app schema this server understands (the app's SQLite migration number).
@@ -10,10 +14,26 @@ import (
 const SchemaVersion = 7
 
 type Server struct {
-	Version string
+	Version   string
+	PublicURL string
+	DB        *sql.DB
+	Now       func() time.Time // tests set this; nil means the real clock
+
+	q        *store.Queries
+	logins   *throttle
+	handler  http.Handler
+	initErr  error
+	initDone bool
 }
 
 var _ StrictServerInterface = (*Server)(nil)
+
+func (s *Server) now() time.Time {
+	if s.Now != nil {
+		return s.Now()
+	}
+	return time.Now()
+}
 
 func (s *Server) GetHealth(ctx context.Context, _ GetHealthRequestObject) (GetHealthResponseObject, error) {
 	return GetHealth200JSONResponse{Status: Ok, Version: s.Version, SchemaVersion: SchemaVersion}, nil
@@ -21,5 +41,20 @@ func (s *Server) GetHealth(ctx context.Context, _ GetHealthRequestObject) (GetHe
 
 // Handler is the whole HTTP surface of the server.
 func (s *Server) Handler() http.Handler {
-	return Handler(NewStrictHandler(s, nil))
+	if s.initDone {
+		return s.handler
+	}
+	s.initDone = true
+	s.q = store.New(s.DB)
+	s.logins = newThrottle(10, 15*time.Minute)
+	rules, err := accessRules()
+	if err != nil {
+		panic(err) // the embedded contract failing to load is a build error
+	}
+	strict := NewStrictHandlerWithOptions(s, []StrictMiddlewareFunc{s.authMiddleware(rules)}, StrictHTTPServerOptions{
+		RequestErrorHandlerFunc:  requestErrorHandler,
+		ResponseErrorHandlerFunc: responseErrorHandler,
+	})
+	s.handler = Handler(strict)
+	return s.handler
 }

@@ -19,8 +19,312 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Health'
+  /api/setup:
+    get:
+      operationId: getSetup
+      summary: Whether the first admin still has to be created
+      responses:
+        '200':
+          description: Setup state
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [needs_setup]
+                properties:
+                  needs_setup:
+                    type: boolean
+    post:
+      operationId: postSetup
+      summary: Create the first admin and sign this phone in. Only works while there are no users.
+      requestBody:
+        $ref: '#/components/requestBodies/Credentials'
+      responses:
+        '200':
+          $ref: '#/components/responses/SessionResponse'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/login:
+    post:
+      operationId: postLogin
+      summary: Sign in. Each phone gets its own long-lived token.
+      requestBody:
+        $ref: '#/components/requestBodies/Credentials'
+      responses:
+        '200':
+          $ref: '#/components/responses/SessionResponse'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/logout:
+    post:
+      operationId: postLogout
+      summary: Sign this phone out (revokes its token)
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Signed out
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/me:
+    get:
+      operationId: getMe
+      summary: The signed-in user
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/devices:
+    get:
+      operationId: listDevices
+      summary: Your signed-in phones and browsers
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Devices
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Device'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/devices/{id}:
+    delete:
+      operationId: revokeDevice
+      summary: Sign one of your devices out
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Revoked
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/users:
+    get:
+      operationId: listUsers
+      summary: Members and when each last synced (admin only; never their data)
+      security:
+        - bearerAuth: [admin]
+      responses:
+        '200':
+          description: Users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/users/{id}:
+    delete:
+      operationId: removeUser
+      summary: Remove a member, their data and sign out their phones (admin only)
+      security:
+        - bearerAuth: [admin]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Removed
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/invites:
+    get:
+      operationId: listInvites
+      summary: Invites not yet used or expired (admin only)
+      security:
+        - bearerAuth: [admin]
+      responses:
+        '200':
+          description: Pending invites
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Invite'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+    post:
+      operationId: createInvite
+      summary: Make a single-use invite link that expires after 7 days (admin only)
+      security:
+        - bearerAuth: [admin]
+      responses:
+        '201':
+          description: The invite. The token is shown once.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InviteCreated'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/invites/{id}:
+    delete:
+      operationId: deleteInvite
+      summary: Cancel an invite (admin only)
+      security:
+        - bearerAuth: [admin]
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Cancelled
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+  /api/invites/accept:
+    post:
+      operationId: acceptInvite
+      summary: Join with an invite token and sign this phone in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/Credentials'
+                - type: object
+                  required: [invite_token]
+                  properties:
+                    invite_token:
+                      type: string
+      responses:
+        '200':
+          $ref: '#/components/responses/SessionResponse'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: A device token from setup, login or accepting an invite. Scope `admin` means admins only.
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+  requestBodies:
+    Credentials:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Credentials'
+  responses:
+    SessionResponse:
+      description: Signed in
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Session'
+    ErrorResponse:
+      description: Something went wrong. The HTTP status says what kind; `error` is a stable code.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
   schemas:
+    Credentials:
+      type: object
+      required: [name, password, device_name]
+      properties:
+        name:
+          type: string
+          description: Sign-in name, 1 to 40 characters, unique ignoring case
+        password:
+          type: string
+          description: At least 8 characters
+        device_name:
+          type: string
+          description: Shown in the device list, for example "Pixel 9a"
+    Session:
+      type: object
+      required: [token, user, device]
+      properties:
+        token:
+          type: string
+          description: Send as a bearer token. Shown once; only a hash is kept.
+        user:
+          $ref: '#/components/schemas/User'
+        device:
+          $ref: '#/components/schemas/Device'
+    User:
+      type: object
+      required: [id, name, is_admin, created_at]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        is_admin:
+          type: boolean
+        created_at:
+          type: integer
+          format: int64
+          description: Milliseconds since epoch
+        last_sync_at:
+          type: integer
+          format: int64
+          description: Milliseconds since epoch, only in the admin's member list. 0 = never.
+    Device:
+      type: object
+      required: [id, name, created_at, last_seen_at, last_sync_at, current]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        created_at:
+          type: integer
+          format: int64
+        last_seen_at:
+          type: integer
+          format: int64
+        last_sync_at:
+          type: integer
+          format: int64
+        current:
+          type: boolean
+          description: True for the device making this request
+    Invite:
+      type: object
+      required: [id, created_at, expires_at]
+      properties:
+        id:
+          type: string
+        created_at:
+          type: integer
+          format: int64
+        expires_at:
+          type: integer
+          format: int64
+    InviteCreated:
+      type: object
+      required: [invite, token, url]
+      properties:
+        invite:
+          $ref: '#/components/schemas/Invite'
+        token:
+          type: string
+        url:
+          type: string
+          description: Link to open on the new phone or in a browser (uses PUBLIC_URL when set)
     Health:
       type: object
       required: [status, version, schema_version]

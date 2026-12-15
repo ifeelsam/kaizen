@@ -33,7 +33,7 @@ func main() {
 
 	srv := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           (&api.Server{Version: version}).Handler(),
+		Handler:           (&api.Server{Version: version, PublicURL: cfg.PublicURL, DB: database}).Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	go func() {
