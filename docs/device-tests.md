@@ -276,3 +276,18 @@ The app draws edge to edge, where Android no longer resizes the window for the o
 - [ ] Your history on the guide screen: do a couple of workouts with an exercise, finish them, open its guide: best set, the change since the first workout, the chart and the list agree with what you lifted
 - [ ] Minimized workout: the bar's clock keeps running while the app is open
 \n
+
+## Workout states on Today (0.2.3)
+
+**Checked on the emulator:** Start from Today, log sets, minimize: the card shows "In progress" with the clock and "Exercise 1 of 6" with the first bar filling; the bar at the bottom shows the exercise, "Set 2 of 3 · 4:08 in", the lime + and a pink Train tab with a dot; after a set, the card says "Resting · 1:21 left" and the bar's ring counts down the rest; Finish gives the "Done · 4:41 to 4:53" summary card (12 min, 3 sets) and brings back the Log food / Weigh in buttons. Duplicate outside walks and the "only one workout" rule are covered by unit tests.
+
+**Not checked on a device:**
+- The "Finish or discard?" question for a workout open more than 3 hours with nothing logged (the rule is unit tested; the dialog itself was not triggered).
+- The "Another workout is still running" dialog when starting a second workout.
+- **Not built:** the Android ongoing notification that shows the same bar when the app is closed (needs a notification library and a foreground service). The rest timer itself survives closing the app, because it is stored as an end time.
+
+- [ ] Start a workout, leave the app for a few minutes, come back: the clock is right, and if a rest was running it shows the right time left (or none)
+- [ ] Start a workout from Train while another is running: you are asked to finish or discard it
+- [ ] Leave a workout open with nothing logged for 3+ hours, open the app: "Finish or discard?" appears once
+- [ ] The pulsing dot and the bar look right on your phone (the bar sits above the tab bar, the lime + does not overlap the pill on a narrow screen)
+- [ ] On a day Health Connect gives the same walk twice, Today shows it once

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Workout state rules</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#000}
+a{color:#F5F5F7;text-decoration:none}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes riseB{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.7)}60%{opacity:1;transform:scale(1.07)}100%{opacity:1;transform:scale(1)}}
+@keyframes popB{0%{opacity:0;transform:scale(.7)}60%{opacity:1;transform:scale(1.07)}100%{opacity:1;transform:scale(1)}}
+@keyframes bump{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes bumpB{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes draw{from{stroke-dasharray:0 1000}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes sheet{from{transform:translateY(100%)}}
+@keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(245,245,247,.45)}50%{box-shadow:0 0 0 7px rgba(245,245,247,0)}}
+.r{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.pop{animation:pop .55s cubic-bezier(.2,.8,.2,1) both}
+.draw{animation:draw 1.3s cubic-bezier(.3,.7,.2,1) both}
+.grow{transform-origin:left center;animation:grow 1s cubic-bezier(.3,.7,.2,1) both}
+.sheet{animation:sheet .55s cubic-bezier(.2,.8,.2,1) both}
+.pulse{animation:pulse 2s ease-in-out infinite}
+button,a{transition:transform .16s ease,background-color .25s ease,border-color .25s ease,color .25s ease,box-shadow .25s ease}
+button:active,a:active{transform:scale(.96)}
+@keyframes livePing{0%{transform:scale(1);opacity:.55}100%{transform:scale(2.4);opacity:0}}
+.ping{position:absolute;inset:0;border-radius:50%;background:#FF5C8A;animation:livePing 1.6s ease-out infinite}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="width:760px;height:1100px;position:relative;overflow:hidden;background:#000;color:#F5F5F7;font-family:'Plus Jakarta Sans',system-ui,sans-serif;box-sizing:border-box;padding:44px">
+<h1 class="r" style="margin:0;font-size:34px;font-weight:800;letter-spacing:-0.02em">Workout states</h1>
+<p class="r" style="font-size:15px;line-height:1.5;color:#AEAEB2;margin:0;margin-top:6px;font-size:16px">What Today shows for each state of a workout. The three screens on the left are Active, Resting and Finished.</p>
+<section class="r" style="animation-delay:.06s;background:#1C1C1E;border-radius:24px;padding:24px;margin-top:24px"><div style="display:grid;grid-template-columns:110px minmax(0, 1fr);gap:16px;padding:14px 0;border-top:1px solid #2C2C2E"><div style="font-size:15px;font-weight:800">Planned</div><p style="font-size:15px;line-height:1.5;color:#AEAEB2;margin:0">White <b style="color:#F5F5F7">Start</b> on the card, at its planned time. Normal dock: Log food and Weigh in.</p></div><div style="display:grid;grid-template-columns:110px minmax(0, 1fr);gap:16px;padding:14px 0;border-top:1px solid #2C2C2E"><div style="font-size:15px;font-weight:800">Active</div><p style="font-size:15px;line-height:1.5;color:#AEAEB2;margin:0">Card moves to when you started, with a pulsing pink dot, <b style="color:#F5F5F7">Resume</b> and progress by exercise. The dock becomes the workout bar: current exercise, set and time, plus a lime + for logging. The Train tab gets a pink dot. Same bar on every tab.</p></div><div style="display:grid;grid-template-columns:110px minmax(0, 1fr);gap:16px;padding:14px 0;border-top:1px solid #2C2C2E"><div style="font-size:15px;font-weight:800">Resting</div><p style="font-size:15px;line-height:1.5;color:#AEAEB2;margin:0">Same as active, but the ring counts down the rest and the card says how long is left.</p></div><div style="display:grid;grid-template-columns:110px minmax(0, 1fr);gap:16px;padding:14px 0;border-top:1px solid #2C2C2E"><div style="font-size:15px;font-weight:800">Finished</div><p style="font-size:15px;line-height:1.5;color:#AEAEB2;margin:0">Card becomes a summary: time, sets, records. It opens the Done screen. Normal dock comes back.</p></div></section>
+<section class="r" style="animation-delay:.12s;background:#1C1C1E;border-radius:24px;padding:24px;margin-top:16px"><h2 style="margin:0;font-size:20px;font-weight:800">Rules for the code</h2><ul style="font-size:15px;line-height:1.5;color:#AEAEB2;margin:0;padding-left:20px;margin-top:4px"><li style="margin-top:10px">One source of truth: the session row in SQLite (<code style="color:#D7FF3F">status</code> planned, active or finished, <code style="color:#D7FF3F">started_at</code>, <code style="color:#D7FF3F">ended_at</code>). Today, the workout bar and Train all read it; none keeps its own copy. That is the bug in the current build: Today reads the plan and never looks at the active session.</li><li style="margin-top:10px">Only one active session. Starting another asks to finish or discard the current one.</li><li style="margin-top:10px">Rest is stored as <code style="color:#D7FF3F">rest_ends_at</code>, a timestamp, not a ticking counter, so it survives the app being closed. Android shows the same bar as an ongoing notification.</li><li style="margin-top:10px">A session still active after 3 hours with no set logged asks "Finish or discard?" on the next open.</li></ul></section>
+<section class="r" style="animation-delay:.18s;background:#1C1C1E;border-radius:24px;padding:24px;margin-top:16px;border:1px solid #3D1520"><h2 style="margin:0;font-size:20px;font-weight:800">Also in your screenshot: duplicate walks</h2><p style="font-size:15px;line-height:1.5;color:#AEAEB2;margin:0;margin-top:8px">Health Connect gives you the same walk twice (8:55 and 10:10 each appear twice). Before showing outside sessions: skip records from our own app, then merge sessions of the same type that overlap by more than 80%, keeping the one with more detail.</p></section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":760,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

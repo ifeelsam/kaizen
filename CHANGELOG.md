@@ -2,6 +2,19 @@
 
 All notable changes to Kaizen. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). The app is Android only for now; each release has an APK attached on the [Releases page](../../releases).
 
+## [0.2.3] - 2026-12-16
+
+### Changed
+- **Today follows your workout**, following the new "workout states" design. Before this, Today only knew the plan and never noticed a workout that was running.
+  - While a workout runs, the Start card moves to the time you started: a pulsing pink dot, "In progress" with the clock (or "Resting" with the time left), the exercise you are on, a bar per exercise and a Resume button.
+  - The bar at the bottom, on every tab, becomes the workout bar: a ring with the exercise photo (or the rest countdown), the exercise and set, and a lime + for logging food. The Train tab turns pink with a dot.
+  - When you finish, the card becomes a summary (time range, minutes, sets, records) that opens the results, and the Log food / Weigh in buttons come back.
+- Only one workout runs at a time. Starting another asks whether to finish or discard the current one (before, it was finished for you without asking, or the wrong day was resumed).
+- A workout left open for more than 3 hours with nothing logged asks "Finish or discard?" the next time you open Today.
+
+### Fixed
+- The same walk showing twice on Today (Health Connect can report one walk from two sources): workouts of the same kind that overlap by more than 80% are now shown once, keeping the one with more detail.
+
 ## [0.2.2] - 2026-12-15
 
 ### Changed

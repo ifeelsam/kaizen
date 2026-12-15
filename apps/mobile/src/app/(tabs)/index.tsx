@@ -74,7 +74,9 @@ export default function Today() {
   }, [staleId, app, load]);
 
   if (!day) return <View style={{ flex: 1, backgroundColor: color.bg }} />;
-  const date = new Date(now);
+  // While a workout runs the screen is already refreshing every second, so the "now" marker keeps up with it.
+  const clockNow = active ? Math.max(now, activeAt) : now;
+  const date = new Date(clockNow);
   const totals = day.totals;
   const fr: [number, number, number] = [ringFraction(totals.kcal, targets.kcal), ringFraction(totals.protein, targets.protein), ringFraction(day.steps ?? 0, targets.steps)];
   const left = targets.kcal ? targets.kcal - totals.kcal : null;
@@ -82,7 +84,7 @@ export default function Today() {
   const snap = active?.snapshot ?? null;
   const startedToday = snap !== null && localDate(new Date(snap.startedAt)) === localDate(date);
   const activeName = snap ? (planned && planned.dayId === snap.programDayId ? planned.name : snap.name) : '';
-  const timeline = buildTimeline({ now, meals: day.meals, weighIns: day.weighIns, sessions: day.sessions, activities: day.activities, active: snap && startedToday ? { id: snap.id, at: snap.startedAt, name: activeName } : null, planned: snap ? null : planned, units: u.units });
+  const timeline = buildTimeline({ now: clockNow, meals: day.meals, weighIns: day.weighIns, sessions: day.sessions, activities: day.activities, active: snap && startedToday ? { id: snap.id, at: snap.startedAt, name: activeName } : null, planned: snap ? null : planned, units: u.units });
   const pct = (f: number) => Math.round(f * 100);
 
   const stat = (name: string, tint: string, value: string, of: string) => (
@@ -125,7 +127,7 @@ export default function Today() {
         <View style={{ marginTop: 8 }}>
           <View style={{ position: 'absolute', left: 65, top: 10, bottom: 10, width: 2, backgroundColor: '#232326' }} />
           {timeline.map((item, i) => (
-            <Row key={`${item.kind}-${i}`} item={item} now={now} planned={planned} live={active} liveAt={activeAt} />
+            <Row key={`${item.kind}-${i}`} item={item} now={clockNow} planned={planned} live={active} liveAt={activeAt} />
           ))}
         </View>
       </ScrollView>
@@ -175,7 +177,7 @@ function Row({ item, now, planned, live, liveAt }: { item: TimelineItem; now: nu
     );
     return (
       <View style={{ ...grid, alignItems: 'flex-start', marginVertical: 6 }}>
-        {time(item.at)}
+        <T v="muted" style={{ width: 46, textAlign: 'right', fontSize: 13, paddingTop: 16 }}>{clockTime(item.at)}</T>
         <View style={{ width: 24, alignItems: 'center', paddingTop: 16 }}>
           <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: color.pink, alignItems: 'center', justifyContent: 'center' }}>
             <Svg width={10} height={10} viewBox="0 0 24 24" fill="none" stroke="#000000" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round"><Path d="M5 12l5 5 9-10" /></Svg>

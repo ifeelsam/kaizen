@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Today, workout in progress</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#000}
+a{color:#F5F5F7;text-decoration:none}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes riseB{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.7)}60%{opacity:1;transform:scale(1.07)}100%{opacity:1;transform:scale(1)}}
+@keyframes popB{0%{opacity:0;transform:scale(.7)}60%{opacity:1;transform:scale(1.07)}100%{opacity:1;transform:scale(1)}}
+@keyframes bump{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes bumpB{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes draw{from{stroke-dasharray:0 1000}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes sheet{from{transform:translateY(100%)}}
+@keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(245,245,247,.45)}50%{box-shadow:0 0 0 7px rgba(245,245,247,0)}}
+.r{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.pop{animation:pop .55s cubic-bezier(.2,.8,.2,1) both}
+.draw{animation:draw 1.3s cubic-bezier(.3,.7,.2,1) both}
+.grow{transform-origin:left center;animation:grow 1s cubic-bezier(.3,.7,.2,1) both}
+.sheet{animation:sheet .55s cubic-bezier(.2,.8,.2,1) both}
+.pulse{animation:pulse 2s ease-in-out infinite}
+button,a{transition:transform .16s ease,background-color .25s ease,border-color .25s ease,color .25s ease,box-shadow .25s ease}
+button:active,a:active{transform:scale(.96)}
+@keyframes livePing{0%{transform:scale(1);opacity:.55}100%{transform:scale(2.4);opacity:0}}
+.ping{position:absolute;inset:0;border-radius:50%;background:#FF5C8A;animation:livePing 1.6s ease-out infinite}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#000;color:#F5F5F7;font-family:'Plus Jakarta Sans',system-ui,sans-serif;box-sizing:border-box">
+<div style="padding:52px 20px 0">
+<div class="r" style="display:flex;justify-content:space-between;align-items:flex-start">
+<div><h1 style="margin:0;font-size:30px;font-weight:800;letter-spacing:-0.02em;line-height:1.1">Tuesday</h1><div style="margin-top:2px;font-size:15px;color:#8E8E93">December 15</div></div>
+<a href="BSettings.dc.html" aria-label="Settings" style="width:44px;height:44px;border-radius:50%;background:#1C1C1E;display:flex;align-items:center;justify-content:center;color:#F5F5F7"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a>
+</div>
+<div class="pop" style="animation-delay:0.05s;margin-top:20px;display:flex;align-items:center;gap:22px">
+<svg role="img" aria-label="Calories 0 percent, protein 0 percent, steps 45 percent of today's targets" width="168" height="168" viewBox="0 0 180 180" style="flex-shrink:0">
+<g fill="none" stroke-width="14" stroke-linecap="round" transform="rotate(-90 90 90)"><circle cx="90" cy="90" r="78" stroke="#2A3310"/><circle cx="90" cy="90" r="58" stroke="#0F2D3D"/><circle cx="90" cy="90" r="38" stroke="#3D1520"/><circle cx="90" cy="90" r="38" stroke="#FF5C8A" stroke-dasharray="108.4 238.8" class="draw" style="animation-delay:0.15s"/></g></svg>
+<div class="r" style="animation-delay:0.25s;display:flex;flex-direction:column;gap:14px;min-width:0">
+<div><div style="font-size:12px;font-weight:600;color:#D7FF3F">Calories</div><div style="margin-top:1px;font-size:24px;font-weight:800;letter-spacing:-0.02em">0<span style="font-size:14px;font-weight:500;color:#8E8E93"> / 2,430</span></div></div>
+<div><div style="font-size:12px;font-weight:600;color:#4FC3FF">Protein</div><div style="margin-top:1px;font-size:24px;font-weight:800;letter-spacing:-0.02em">0<span style="font-size:14px;font-weight:500;color:#8E8E93"> / 225 g</span></div></div>
+<div><div style="font-size:12px;font-weight:600;color:#FF5C8A">Steps</div><div style="margin-top:1px;font-size:24px;font-weight:800;letter-spacing:-0.02em">3,177<span style="font-size:14px;font-weight:500;color:#8E8E93"> / 7k</span></div></div>
+</div></div>
+<div class="r" style="animation-delay:0.35s;margin-top:24px;display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-size:19px;font-weight:700">Your day</h2><span style="font-size:13px;color:#8E8E93">2,430 cal to go</span></div>
+<div style="margin-top:8px;position:relative">
+<div aria-hidden="true" style="position:absolute;left:65px;top:10px;bottom:10px;width:2px;background:#232326"></div>
+<div class="r" style="animation-delay:0.42s;display:grid;grid-template-columns:46px 24px minmax(0, 1fr) auto;align-items:center;height:40px;column-gap:8px"><span style="font-size:13px;color:#8E8E93;text-align:right">8:55</span><span style="width:10px;height:10px;border-radius:50%;background:#4FC3FF;justify-self:center;position:relative"></span><span style="font-size:15px">Walk</span><span style="font-size:14px;font-weight:600">8 min</span></div><div class="r" style="animation-delay:0.48s;display:grid;grid-template-columns:46px 24px minmax(0, 1fr) auto;align-items:center;height:40px;column-gap:8px"><span style="font-size:13px;color:#8E8E93;text-align:right">10:10</span><span style="width:10px;height:10px;border-radius:50%;background:#4FC3FF;justify-self:center;position:relative"></span><span style="font-size:15px">Walk</span><span style="font-size:14px;font-weight:600">9 min</span></div><div class="r" style="animation-delay:0.54s;display:grid;grid-template-columns:46px 24px minmax(0, 1fr) auto;align-items:center;height:40px;column-gap:8px"><span style="font-size:13px;color:#8E8E93;text-align:right">1:35</span><span style="width:10px;height:10px;border-radius:50%;background:#48484A;justify-self:center;position:relative"></span><span style="font-size:15px">Weigh-in</span><span style="font-size:14px;font-weight:600">113.4 kg</span></div>
+<div class="pop" style="animation-delay:0.62s;display:grid;grid-template-columns:46px 24px minmax(0, 1fr);align-items:start;column-gap:8px;margin:6px 0">
+<span style="font-size:13px;font-weight:700;color:#FF5C8A;text-align:right;padding-top:16px">2:43</span>
+<span style="justify-self:center;margin-top:18px;width:12px;height:12px;position:relative"><span class="ping"></span><span style="position:absolute;inset:0;border-radius:50%;background:#FF5C8A"></span></span>
+<a href="BWorkout.dc.html" aria-label="Legs workout in progress, exercise 2 of 6. Resume" style="display:block;padding:14px 14px 14px 16px;border-radius:20px;background:#1C1C1E;border:1px solid #4A1C2B">
+<span style="display:block;font-size:11px;font-weight:800;letter-spacing:0.08em;color:#FF5C8A">IN PROGRESS · 7:35</span>
+<span style="display:block;margin-top:3px;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Legs · hamstrings and glutes</span>
+<span style="margin-top:10px;display:flex;align-items:center;gap:12px">
+<span style="flex:1;min-width:0"><span style="display:block;font-size:13px;color:#8E8E93">Exercise 2 of 6</span><span aria-hidden="true" style="margin-top:8px;display:grid;grid-template-columns:repeat(6, minmax(0, 1fr));gap:4px"><span style="height:4px;border-radius:2px;background:#FF5C8A"></span><span style="height:4px;border-radius:2px;background:linear-gradient(90deg,#FF5C8A 55%,#2C2C2E 55%)"></span><span style="height:4px;border-radius:2px;background:#2C2C2E"></span><span style="height:4px;border-radius:2px;background:#2C2C2E"></span><span style="height:4px;border-radius:2px;background:#2C2C2E"></span><span style="height:4px;border-radius:2px;background:#2C2C2E"></span></span></span>
+<span style="height:40px;padding:0 16px 0 12px;border-radius:20px;background:#FF5C8A;color:#000;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:800;flex-shrink:0"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>Resume</span>
+</span>
+</a></div><div class="r" style="animation-delay:0.72s;display:grid;grid-template-columns:46px minmax(0, 1fr);align-items:center;height:28px;column-gap:8px;position:relative"><span class="pulse" style="font-size:12px;font-weight:700;color:#000;background:#F5F5F7;border-radius:10px;text-align:center;line-height:20px">2:50</span><span style="height:2px;background:#F5F5F7;border-radius:1px"></span></div>
+<div class="r" style="animation-delay:0.80s;display:grid;grid-template-columns:46px 24px minmax(0, 1fr) auto;align-items:center;height:48px;column-gap:8px"><span></span><span style="width:10px;height:10px;border-radius:50%;border:2px solid #48484A;box-sizing:border-box;background:#000;justify-self:center;position:relative"></span><span style="font-size:15px;color:#8E8E93">Snack</span><a href="BLog.dc.html" style="height:34px;padding:0 14px;border-radius:17px;background:#1C1C1E;display:flex;align-items:center;gap:4px;font-size:14px;font-weight:700">+ Log</a></div>
+</div>
+</div>
+<div class="sheet" style="animation-delay:0.5s;position:absolute;left:16px;right:16px;bottom:96px;display:flex;gap:10px;align-items:center">
+<a href="BWorkout.dc.html" aria-label="Resume workout: Romanian deadlift, set 2 of 3, 7 minutes 35 in" style="flex:1;min-width:0;height:64px;border-radius:32px;background:#141416;border:1px solid #2C2C2E;display:flex;align-items:center;gap:12px;padding:0 8px;box-sizing:border-box">
+<span style="position:relative;width:48px;height:48px;flex-shrink:0">
+<svg aria-hidden="true" width="48" height="48" viewBox="0 0 48 48"><g fill="none" stroke-width="4" stroke-linecap="round" transform="rotate(-90 24 24)"><circle cx="24" cy="24" r="20" stroke="#3D1520"/><circle cx="24" cy="24" r="20" stroke="#FF5C8A" stroke-dasharray="31.4 125.7"/></g></svg><img src="/_blob/d59a1aa2112f9d6077b343bd6f4c7db7" alt="" width="48" height="48" style="position:absolute;inset:6px;width:36px;height:36px;border-radius:50%;object-fit:cover;object-position:48% 40%"></span>
+<span style="flex:1;min-width:0"><span style="display:block;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Romanian deadlift</span><span style="display:block;font-size:12px;color:#8E8E93;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Set 2 of 3 · 7:35 in</span></span>
+<span aria-hidden="true" style="width:40px;height:40px;border-radius:50%;background:#FF5C8A;color:#000;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15l-6-6-6 6"/></svg></span>
+</a>
+<a href="BLog.dc.html" aria-label="Log food or a weigh-in" style="width:58px;height:58px;border-radius:50%;background:#D7FF3F;color:#000;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></a>
+</div>
+<nav aria-label="Main" style="position:absolute;left:0;right:0;bottom:0;height:84px;background:#0A0A0B;border-top:1px solid #1C1C1E;display:flex;justify-content:space-around;padding:8px 24px 20px;box-sizing:border-box">
+<a href="#" aria-current="page" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:72px;font-size:11px;font-weight:700"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/></svg>Today</a>
+<a href="BTrain.dc.html" aria-label="Train, workout in progress" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:72px;font-size:11px;font-weight:600;color:#FF5C8A"><span style="position:relative;display:block;height:24px"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg><span aria-hidden="true" style="position:absolute;top:-2px;right:-6px;width:9px;height:9px;border-radius:50%;background:#FF5C8A;border:2px solid #0A0A0B"></span></span>Train</a>
+<a href="BProgress.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:72px;font-size:11px;font-weight:600;color:#8E8E93"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Progress</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

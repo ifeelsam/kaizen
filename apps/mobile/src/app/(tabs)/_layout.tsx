@@ -20,8 +20,9 @@ const ICONS = {
 } as const;
 
 const icon = (name: keyof typeof ICONS) =>
-  function TabIcon({ color: c }: { color: ColorValue }) {
+  function TabIcon({ color: c, focused }: { color: ColorValue; focused: boolean }) {
     const { active } = useActiveWorkout();
+    if (name === 'train' && active && !focused) c = color.pink;
     return (
       <View>
         <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
@@ -32,13 +33,13 @@ const icon = (name: keyof typeof ICONS) =>
     );
   };
 
-const label = (text: string) =>
+const label = (text: string, runningTint = false) =>
   function TabLabel({ focused, color: c }: { focused: boolean; color: ColorValue }) {
-    return <Text style={{ color: c, fontFamily: focused ? font.bold : font.semibold, fontSize: 11 }}>{text}</Text>;
+    const { active } = useActiveWorkout();
+    return <Text style={{ color: runningTint && active && !focused ? color.pink : c, fontFamily: focused ? font.bold : font.semibold, fontSize: 11 }}>{text}</Text>;
   };
 
 export default function TabsLayout() {
-  const { active } = useActiveWorkout();
   return (
     <Tabs
       tabBar={(props) => (
@@ -56,7 +57,7 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Today', tabBarIcon: icon('index'), tabBarLabel: label('Today') }} />
-      <Tabs.Screen name="train" options={{ title: 'Train', tabBarIcon: icon('train'), tabBarLabel: label('Train'), ...(active ? { tabBarInactiveTintColor: color.pink } : {}) }} />
+      <Tabs.Screen name="train" options={{ title: 'Train', tabBarIcon: icon('train'), tabBarLabel: label('Train', true) }} />
       <Tabs.Screen name="progress" options={{ title: 'Progress', tabBarIcon: icon('progress'), tabBarLabel: label('Progress') }} />
     </Tabs>
   );
