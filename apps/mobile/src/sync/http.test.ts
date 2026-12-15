@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { probeServer, signIn } from './account';
-import { httpTransport } from './http';
+import { call, httpTransport, withTimeout } from './http';
 import { SyncError } from './types';
 
 interface Seen {
@@ -125,5 +125,28 @@ describe('signIn', () => {
       code: 'bad_credentials',
       message: 'Wrong name or password.',
     });
+  });
+});
+
+describe('withTimeout', () => {
+  // A server that accepts the connection and never answers, like a firewall that drops packets.
+  const hangs = ((_input: unknown, init?: RequestInit) =>
+    new Promise((_res, rej) => init?.signal?.addEventListener('abort', () => rej(new DOMException('aborted', 'AbortError'))))) as unknown as typeof fetch;
+
+  it('gives up on a request that never answers, and reports it as offline', async () => {
+    const f = withTimeout(30, hangs);
+    const err = await call(() => f('https://fit.example.com/api/health').then((response) => ({ response }))).catch((e) => e);
+    expect(err).toMatchObject({ code: 'offline' });
+  });
+
+  it('leaves a request that answers in time alone', async () => {
+    const f = withTimeout(1000, (async () => new Response('ok')) as typeof fetch);
+    expect(await (await f('https://fit.example.com')).text()).toBe('ok');
+  });
+
+  it('the real transport and sign-in use it by default (a hung server fails instead of waiting)', async () => {
+    // httpTransport's default fetch is withTimeout(REQUEST_TIMEOUT_MS); here we pass a short one to prove the path.
+    const t = httpTransport(conn, 7, withTimeout(30, hangs));
+    await expect(t.pull(0, 500)).rejects.toMatchObject({ code: 'offline' });
   });
 });

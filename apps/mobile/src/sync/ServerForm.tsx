@@ -10,7 +10,7 @@ import { probeServer, signIn, type ServerInfo } from './account';
 import { connectToServer, runServerSync } from './runtime';
 import { getSyncStatus } from './status';
 import { SyncError } from './types';
-import { checkServerUrl } from './url';
+import { checkServerUrl, isHomeNetworkAddress, LOCAL_NETWORK_HINT } from './url';
 
 function Field(props: TextInputProps & { label: string }) {
   const { label, ...rest } = props;
@@ -48,7 +48,10 @@ export function ServerForm({ onConnected, initialUrl = '' }: { onConnected: () =
   const [error, setError] = useState<string | null>(null);
   const [needsRetry, setNeedsRetry] = useState(false);
 
-  const fail = (e: unknown) => setError(e instanceof SyncError ? e.message : e instanceof Error ? e.message : 'Something went wrong.');
+  const fail = (e: unknown, at?: string) => {
+    const hint = e instanceof SyncError && e.code === 'offline' && at && isHomeNetworkAddress(at) ? LOCAL_NETWORK_HINT : '';
+    setError((e instanceof SyncError ? e.message : e instanceof Error ? e.message : 'Something went wrong.') + hint);
+  };
 
   const check = async () => {
     setError(null);
@@ -61,7 +64,7 @@ export function ServerForm({ onConnected, initialUrl = '' }: { onConnected: () =
       setAddress(r.url);
     } catch (e) {
       setInfo(null);
-      fail(e);
+      fail(e, r.url);
     } finally {
       setBusy(null);
     }
@@ -79,7 +82,7 @@ export function ServerForm({ onConnected, initialUrl = '' }: { onConnected: () =
     } catch (e) {
       // Signed in but the first sync did not finish (no signal, say): the account is saved, so offer to try again.
       if (getSyncStatus().state !== 'off') setNeedsRetry(true);
-      fail(e);
+      fail(e, url);
     } finally {
       setBusy(null);
     }
@@ -121,7 +124,7 @@ export function ServerForm({ onConnected, initialUrl = '' }: { onConnected: () =
           ) : null}
           {!info.needsSetup && mode === 'invite' ? <Field label="Invite link or code" value={invite} onChangeText={setInvite} /> : null}
           <Field label={mode === 'invite' || info.needsSetup ? 'Pick a name' : 'Name'} value={name} onChangeText={setName} textContentType="username" autoComplete="username" />
-          <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry textContentType={info.needsSetup || mode === 'invite' ? 'newPassword' : 'password'} autoComplete={info.needsSetup || mode === 'invite' ? 'new-password' : 'current-password'} placeholder="At least 8 characters" />
+          <Field label="Password" value={password} onChangeText={setPassword} returnKeyType="go" onSubmitEditing={() => ready && busy === null && void connect()} secureTextEntry textContentType={info.needsSetup || mode === 'invite' ? 'newPassword' : 'password'} autoComplete={info.needsSetup || mode === 'invite' ? 'new-password' : 'current-password'} placeholder="At least 8 characters" />
           <Button label={busy === 'connect' ? 'Connecting…' : info.needsSetup ? 'Create account and connect' : mode === 'invite' ? 'Join and connect' : 'Sign in'} onPress={connect} disabled={!ready || busy !== null} />
         </>
       ) : null}

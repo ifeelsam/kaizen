@@ -9,7 +9,7 @@ export function Segmented<V extends string>({ label, options, value, onChange }:
       {options.map((o) => {
         const on = o.value === value;
         return (
-          <Pressable key={o.value} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => onChange(o.value)} style={{ minWidth: 52, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? color.text : 'transparent' }}>
+          <Pressable key={o.value} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => onChange(o.value)} style={{ minWidth: 52, paddingHorizontal: 14, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? color.text : 'transparent' }}>
             <T v="strong" style={{ fontSize: 14, fontFamily: font.bold, color: on ? '#000000' : color.muted2 }}>{o.label}</T>
           </Pressable>
         );

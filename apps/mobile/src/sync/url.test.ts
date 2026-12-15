@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkServerUrl } from './url';
+import { checkServerUrl, isHomeNetworkAddress } from './url';
 
 const ok = (input: string) => {
   const r = checkServerUrl(input);
@@ -60,5 +60,14 @@ describe('checkServerUrl', () => {
 
   it('drops anything after the address that is not part of a path', () => {
     expect(ok('https://fit.example.com/?a=1#x')).toBe('https://fit.example.com');
+  });
+});
+
+describe('isHomeNetworkAddress', () => {
+  it('is true for addresses Android asks permission for', () => {
+    for (const u of ['http://192.168.1.20:8080', 'http://10.0.2.2:18080', 'http://172.16.0.5', 'http://nas.local', 'http://mynas:8080', 'http://100.64.0.1']) expect(isHomeNetworkAddress(u)).toBe(true);
+  });
+  it('is false for this phone itself and for the internet', () => {
+    for (const u of ['http://localhost:8080', 'http://127.0.0.1:8080', 'http://[::1]:8080', 'https://fit.example.com', 'https://8.8.8.8', 'not a url']) expect(isHomeNetworkAddress(u)).toBe(false);
   });
 });

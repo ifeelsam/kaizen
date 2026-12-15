@@ -1,5 +1,5 @@
 import { createApiClient } from '@fitness/api';
-import { call, type Connection } from './http';
+import { call, REQUEST_TIMEOUT_MS, withTimeout, type Connection } from './http';
 import { SyncError } from './types';
 
 export interface ServerInfo {
@@ -10,7 +10,7 @@ export interface ServerInfo {
 }
 
 /** Checks that an address is a Fitness server and whether it still needs its first admin. */
-export async function probeServer(url: string, fetchImpl?: typeof fetch): Promise<ServerInfo> {
+export async function probeServer(url: string, fetchImpl: typeof fetch = withTimeout(REQUEST_TIMEOUT_MS)): Promise<ServerInfo> {
   const client = createApiClient(url, undefined, fetchImpl);
   let health;
   try {
@@ -35,7 +35,7 @@ export type SignInRequest = (Who & { mode: 'setup' }) | (Who & { mode: 'login' }
 export const inviteToken = (pasted: string) => pasted.trim().replace(/^.*\/invite\//, '').replace(/[/?#].*$/, '');
 
 /** Creates the first admin, signs in, or joins with an invite. Returns the connection to save; nothing is saved here. */
-export async function signIn(url: string, req: SignInRequest, fetchImpl?: typeof fetch): Promise<Connection> {
+export async function signIn(url: string, req: SignInRequest, fetchImpl: typeof fetch = withTimeout(REQUEST_TIMEOUT_MS)): Promise<Connection> {
   const client = createApiClient(url, undefined, fetchImpl);
   const creds = { name: req.name.trim(), password: req.password, device_name: req.deviceName };
   const session = await call(() => {
@@ -47,7 +47,7 @@ export async function signIn(url: string, req: SignInRequest, fetchImpl?: typeof
 }
 
 /** Signs this phone out on the server. Failing (offline) is fine: the person can revoke it from the dashboard. */
-export async function signOutRemote(conn: Connection, fetchImpl?: typeof fetch): Promise<void> {
+export async function signOutRemote(conn: Connection, fetchImpl: typeof fetch = withTimeout(REQUEST_TIMEOUT_MS)): Promise<void> {
   try {
     await createApiClient(conn.url, conn.token, fetchImpl).POST('/api/logout');
   } catch {

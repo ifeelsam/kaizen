@@ -24,6 +24,22 @@ export function isLocalHost(host: string): boolean {
   return !h.includes('.'); // a bare name like "mynas" only resolves on the home network
 }
 
+/** An address on the home network (not this phone itself). Android 17 asks permission before an app may reach these. */
+export function isHomeNetworkAddress(url: string): boolean {
+  let host: string;
+  try {
+    host = new URL(url).hostname;
+  } catch {
+    return false;
+  }
+  const h = host.toLowerCase().replace(/^\[|\]$/g, '');
+  if (h === 'localhost' || h === '::1' || /^127\./.test(h)) return false;
+  return isLocalHost(h);
+}
+
+/** Added to "cannot reach the server" when the address is on the home network, where a refused permission looks the same as a server that is down. */
+export const LOCAL_NETWORK_HINT = ' If your phone asked to allow nearby devices, choose Allow (Settings, Apps, Kaizen, Permissions).';
+
 /**
  * Cleans up what was typed into "server address". Adds a scheme if there is none, and refuses plain http unless the
  * server is on this network or Tailscale, so a password is never sent across the internet unencrypted.

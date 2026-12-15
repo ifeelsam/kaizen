@@ -1,6 +1,22 @@
 import { createApiClient } from '@fitness/api';
 import { SyncError, type Transport } from './types';
 
+/** A request that has not answered in this long is given up on, so a server that is down or unreachable shows an error instead of waiting forever. */
+export const REQUEST_TIMEOUT_MS = 20_000;
+
+/** Wraps fetch so a request that gets no answer within `ms` is aborted (and reported as offline by `call`). */
+export function withTimeout(ms: number, base: typeof fetch = (...a) => fetch(...a)): typeof fetch {
+  return async (input, init) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), ms);
+    try {
+      return await base(input, { ...init, signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+}
+
 export interface Connection {
   /** Server address, no trailing slash. */
   url: string;
@@ -32,7 +48,7 @@ export async function call<T>(run: () => Promise<{ data?: T; error?: unknown; re
 }
 
 /** The real transport: HTTP to the server in `conn`, speaking the app's schema version. */
-export function httpTransport(conn: Connection, schemaVersion: number, fetchImpl?: typeof fetch): Transport {
+export function httpTransport(conn: Connection, schemaVersion: number, fetchImpl: typeof fetch = withTimeout(REQUEST_TIMEOUT_MS)): Transport {
   const client = createApiClient(conn.url, conn.token, fetchImpl);
   return {
     push: (records) => call(() => client.POST('/api/sync/push', { body: { schema_version: schemaVersion, records } })),
