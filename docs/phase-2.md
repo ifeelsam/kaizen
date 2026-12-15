@@ -8,7 +8,7 @@ Done when: **a wiped phone restores fully** from the server (see `docs/architect
 4. **App sync engine.** In `apps/mobile`: connect to a server (Settings and the onboarding "where your data lives" choice), drain the outbox, apply pulled rows, on open / 2 s after a save / every 15 min. Tests first. *(done; "network came back" is a 60 s retry after a failure, and the 15 min background run needs a native background task, see below)*
 5. **Catalogs.** Serve exercises, program templates and foods (embedded from `data/`), with food search on the server. *(done; the app still uses its own bundled copy, the server endpoints are there for phase 3's server-side food search and for updating templates without an app release)*
 6. **Backups and restore.** Nightly SQLite backup under `/data/backups`; a new phone signs in and pulls everything. *(done)*
-7. **Web dashboard.** `apps/web`, built to static files and embedded in the binary: first-run setup, history, streaks and records (reusing `packages/stats`), users and invites for the admin.
+7. **Web dashboard.** `apps/web`, built to static files and embedded in the binary: first-run setup, history, streaks and records (reusing `packages/stats`), users and invites for the admin. *(done)*
 8. **Image and compose.** Multi-arch Docker image, the compose example, and the end-to-end test: wipe the phone, sign in, everything is back.
 
 ## Decisions made while planning
@@ -41,3 +41,10 @@ Done when: **a wiped phone restores fully** from the server (see `docs/architect
 - Settings (environment): `BACKUP_HOUR` (0 to 23 in the server's time zone, default 3, or `off`), `BACKUP_KEEP`, `BACKUP_DIR` (default `/data/backups`, point it at another disk or a NAS mount for real protection: a backup on the same disk does not survive the disk).
 - `fitness backup` makes one now (works while the server runs: `docker exec <container> /fitness backup`). `fitness restore FILE` replaces the database; **stop the server first**. The replaced database and its `-wal`/`-shm` files are kept beside it as `fitness.db.before-restore-<time>`.
 - A backup holds every member's data and the password hashes, so treat the folder like the database itself.
+
+## Web dashboard (apps/web)
+
+- React + Vite, built to static files. `pnpm --filter @fitness/web embed` builds it and copies it into `server/internal/web/dist`, which the Go binary embeds (the copy is not committed; a server built without it shows a page saying so, and the API still works). Served at the root of its own address, because invite links are `/invite/<token>`.
+- It signs in with the same account and API as the phone (as a device named "Web dashboard", revocable on the Account page), pulls the person's own rows (`observe=true`, so it does not count as a phone syncing) and works everything out in the browser from `packages/stats`. `src/model.ts` maps rows to a model (dropping deleted rows and orphans) and `src/derive.ts` holds the numbers; both are unit tested, including a later workout not affecting an earlier day's records.
+- Pages: History (month calendar, a day's workouts with sets, volume and records, meals, weigh-in), Streaks (current and best weekly streak, workouts per week, personal records), Account (your devices), People (admin only: members and when each last synced, invites, remove a member). The admin cannot see anyone else's data: the API only returns a person their own rows.
+- The sign-in token is kept in the browser's local storage. Pages are served with a strict Content-Security-Policy (no outside scripts, no framing) and `Referrer-Policy: no-referrer` so an invite token in the address is never sent on to another site.

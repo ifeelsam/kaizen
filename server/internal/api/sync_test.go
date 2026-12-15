@@ -272,6 +272,25 @@ func TestSyncingMarksTheDeviceAndShowsInTheMemberList(t *testing.T) {
 	}
 }
 
+func TestLookingAtTheDataFromTheDashboardIsNotASync(t *testing.T) {
+	e := newEnv(t)
+	admin := e.setup()
+	alex := e.member(admin, "alex")
+	e.clk.advance(time.Hour)
+	var out PullResult
+	path := fmt.Sprintf("/api/sync/pull?schema_version=%d&observe=true", SchemaVersion)
+	if st := e.call("GET", path, alex, nil, &out); st != 200 {
+		t.Fatalf("pull: %d", st)
+	}
+	var users []User
+	e.call("GET", "/api/users", admin, nil, &users)
+	for _, u := range users {
+		if u.Name == "alex" && *u.LastSyncAt != 0 {
+			t.Fatalf("an observing read counted as a sync: %d", *u.LastSyncAt)
+		}
+	}
+}
+
 func TestRemovingAMemberErasesTheirData(t *testing.T) {
 	e := newEnv(t)
 	admin := e.setup()

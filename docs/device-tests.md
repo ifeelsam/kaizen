@@ -237,3 +237,12 @@ I ran: a backup taken from the running server, restored into an empty folder, a 
 - [ ] Leave the server running over a night: `/data/backups` has a new file in the morning and never more than `BACKUP_KEEP`
 - [ ] Set `BACKUP_DIR` to a folder on another disk and confirm the files appear there
 
+## Phase 2, step 7: web dashboard
+
+I ran it in a real browser (headless Chrome driven by a script) against the real server and your emulator's data: sign-in, History (the Upper session, 110 kg, the weigh-in), Streaks, Account and People; making an invite link, a second browser joining with it, the link refusing a second use, the admin removing that member, and the removed person's browser falling back to the sign-in page. Not checked: a phone-sized browser, Safari and Firefox, and a server with weeks of real data.
+
+- [ ] Open the server address in your own browser: first visit on a new server offers to create the admin; later visits show Sign in
+- [ ] History shows your last workouts with the right weights, and the weights use pounds if you chose lb in the app
+- [ ] Streaks agree with the Progress tab in the app (current and best weeks)
+- [ ] An invite link opened on a phone's browser shows the join page; the same link pasted into the app's "Join with invite" also works
+

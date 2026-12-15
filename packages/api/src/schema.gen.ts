@@ -798,6 +798,8 @@ export interface operations {
                 /** @description The `next_seq` of the last page you applied. 0 for everything. */
                 since?: number;
                 limit?: number;
+                /** @description Set by read-only viewers such as the web dashboard, so looking at the data does not count as a phone syncing. */
+                observe?: boolean;
                 /** @description The app's local schema version */
                 schema_version: number;
             };

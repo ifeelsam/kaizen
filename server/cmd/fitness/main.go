@@ -20,6 +20,7 @@ import (
 	"github.com/ifeelsam/fitness/server/internal/backup"
 	"github.com/ifeelsam/fitness/server/internal/config"
 	"github.com/ifeelsam/fitness/server/internal/db"
+	"github.com/ifeelsam/fitness/server/internal/web"
 	"github.com/ifeelsam/fitness/server/migrations"
 )
 
@@ -87,7 +88,7 @@ func serve(cfg config.Config) {
 
 	srv := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           (&api.Server{Version: version, PublicURL: cfg.PublicURL, DB: database}).Handler(),
+		Handler:           web.Mount((&api.Server{Version: version, PublicURL: cfg.PublicURL, DB: database}).Handler()),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	go func() {

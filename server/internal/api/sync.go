@@ -154,8 +154,10 @@ func (s *Server) SyncPull(ctx context.Context, req SyncPullRequestObject) (SyncP
 		next = r.Seq
 	}
 	now := s.now()
-	if err := s.q.MarkDeviceSynced(ctx, store.MarkDeviceSyncedParams{LastSyncAt: now.UnixMilli(), ID: p.DeviceID}); err != nil {
-		return nil, err
+	if req.Params.Observe == nil || !*req.Params.Observe { // a dashboard only looking is not a phone syncing
+		if err := s.q.MarkDeviceSynced(ctx, store.MarkDeviceSyncedParams{LastSyncAt: now.UnixMilli(), ID: p.DeviceID}); err != nil {
+			return nil, err
+		}
 	}
 	return SyncPull200JSONResponse{Records: out, NextSeq: next, HasMore: hasMore, ServerTime: now.UnixMilli()}, nil
 }

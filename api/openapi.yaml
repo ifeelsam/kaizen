@@ -253,6 +253,12 @@ paths:
             minimum: 1
             maximum: 500
             default: 500
+        - name: observe
+          in: query
+          description: Set by read-only viewers such as the web dashboard, so looking at the data does not count as a phone syncing.
+          schema:
+            type: boolean
+            default: false
         - name: schema_version
           in: query
           required: true
