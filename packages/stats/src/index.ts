@@ -9,3 +9,4 @@ export * from './streak';
 export * from './targets';
 export * from './trend';
 export * from './exercise-history';
+export * from './activities';
