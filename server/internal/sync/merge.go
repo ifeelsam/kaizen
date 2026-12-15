@@ -21,7 +21,7 @@ type Row struct {
 //     device that has not heard about the delete yet.
 //   - Otherwise the newest updated_at wins. On an exact tie the stored row stays, so sending the same batch
 //     twice changes nothing.
-//   - A delete keeps the later of the two timestamps, so the tombstone never looks older than a change it replaced.
+//   - A delete keeps its own timestamp, so the outcome does not depend on the order things arrive in.
 func Merge(have *Row, in Row) (keep Row, changed bool) {
 	if have == nil {
 		return in, true
@@ -30,7 +30,6 @@ func Merge(have *Row, in Row) (keep Row, changed bool) {
 	case have.Deleted && !in.Deleted:
 		return *have, false
 	case !have.Deleted && in.Deleted:
-		in.UpdatedAt = max(in.UpdatedAt, have.UpdatedAt)
 		return in, true
 	case in.UpdatedAt > have.UpdatedAt:
 		return in, true

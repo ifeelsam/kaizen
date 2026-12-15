@@ -1,0 +1,251 @@
+{
+  "_about": "Shared by the Go server (server/internal/sync) and the app (apps/mobile/src/sync). `have` is the stored row (null = none), `in` is the arriving row. `keep` is what must be kept and `changed` whether that differs from `have`. Edit here, not in either test.",
+  "cases": [
+    {
+      "name": "a new row is stored",
+      "have": null,
+      "in": {
+        "updated_at": 1800000000000,
+        "deleted": false,
+        "data": {
+          "reps": 8
+        }
+      },
+      "changed": true,
+      "keep": {
+        "updated_at": 1800000000000,
+        "deleted": false,
+        "data": {
+          "reps": 8
+        }
+      }
+    },
+    {
+      "name": "the same row sent twice changes nothing",
+      "have": {
+        "updated_at": 1800000000000,
+        "deleted": false,
+        "data": {
+          "reps": 8
+        }
+      },
+      "in": {
+        "updated_at": 1800000000000,
+        "deleted": false,
+        "data": {
+          "reps": 8
+        }
+      },
+      "changed": false,
+      "keep": {
+        "updated_at": 1800000000000,
+        "deleted": false,
+        "data": {
+          "reps": 8
+        }
+      }
+    },
+    {
+      "name": "a set edited a week later wins",
+      "have": {
+        "updated_at": 1800000000000,
+        "deleted": false,
+        "data": {
+          "reps": 8
+        }
+      },
+      "in": {
+        "updated_at": 1800604800000,
+        "deleted": false,
+        "data": {
+          "reps": 9
+        }
+      },
+      "changed": true,
+      "keep": {
+        "updated_at": 1800604800000,
+        "deleted": false,
+        "data": {
+          "reps": 9
+        }
+      }
+    },
+    {
+      "name": "an older edit arriving late is ignored",
+      "have": {
+        "updated_at": 1800604800000,
+        "deleted": false,
+        "data": {
+          "reps": 9
+        }
+      },
+      "in": {
+        "updated_at": 1800000000000,
+        "deleted": false,
+        "data": {
+          "reps": 8
+        }
+      },
+      "changed": false,
+      "keep": {
+        "updated_at": 1800604800000,
+        "deleted": false,
+        "data": {
+          "reps": 9
+        }
+      }
+    },
+    {
+      "name": "same timestamp, different data: the stored one stays",
+      "have": {
+        "updated_at": 1800000000000,
+        "deleted": false,
+        "data": {
+          "reps": 8
+        }
+      },
+      "in": {
+        "updated_at": 1800000000000,
+        "deleted": false,
+        "data": {
+          "reps": 99
+        }
+      },
+      "changed": false,
+      "keep": {
+        "updated_at": 1800000000000,
+        "deleted": false,
+        "data": {
+          "reps": 8
+        }
+      }
+    },
+    {
+      "name": "a delete beats an older edit",
+      "have": {
+        "updated_at": 1800000000000,
+        "deleted": false,
+        "data": {
+          "reps": 8
+        }
+      },
+      "in": {
+        "updated_at": 1800000000001,
+        "deleted": true,
+        "data": {
+          "reps": 8
+        }
+      },
+      "changed": true,
+      "keep": {
+        "updated_at": 1800000000001,
+        "deleted": true,
+        "data": {
+          "reps": 8
+        }
+      }
+    },
+    {
+      "name": "a delete beats a NEWER edit that was already stored",
+      "have": {
+        "updated_at": 1800604800000,
+        "deleted": false,
+        "data": {
+          "reps": 9
+        }
+      },
+      "in": {
+        "updated_at": 1800000000000,
+        "deleted": true,
+        "data": {
+          "reps": 8
+        }
+      },
+      "changed": true,
+      "keep": {
+        "updated_at": 1800000000000,
+        "deleted": true,
+        "data": {
+          "reps": 8
+        }
+      }
+    },
+    {
+      "name": "an edit never revives a deleted row, even a newer one",
+      "have": {
+        "updated_at": 1800000000000,
+        "deleted": true,
+        "data": {
+          "reps": 8
+        }
+      },
+      "in": {
+        "updated_at": 1800604800000,
+        "deleted": false,
+        "data": {
+          "reps": 9
+        }
+      },
+      "changed": false,
+      "keep": {
+        "updated_at": 1800000000000,
+        "deleted": true,
+        "data": {
+          "reps": 8
+        }
+      }
+    },
+    {
+      "name": "a deleted row stays deleted when the delete arrives again",
+      "have": {
+        "updated_at": 1800000000000,
+        "deleted": true,
+        "data": {
+          "reps": 8
+        }
+      },
+      "in": {
+        "updated_at": 1800000000000,
+        "deleted": true,
+        "data": {
+          "reps": 8
+        }
+      },
+      "changed": false,
+      "keep": {
+        "updated_at": 1800000000000,
+        "deleted": true,
+        "data": {
+          "reps": 8
+        }
+      }
+    },
+    {
+      "name": "a later delete replaces an earlier one",
+      "have": {
+        "updated_at": 1800000000000,
+        "deleted": true,
+        "data": {
+          "reps": 8
+        }
+      },
+      "in": {
+        "updated_at": 1800000000005,
+        "deleted": true,
+        "data": {
+          "reps": 8,
+          "note": "x"
+        }
+      },
+      "changed": true,
+      "keep": {
+        "updated_at": 1800000000005,
+        "deleted": true,
+        "data": {
+          "reps": 8,
+          "note": "x"
+        }
+      }
+    }
+  ]
+}

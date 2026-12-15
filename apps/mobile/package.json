@@ -4,6 +4,7 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/plus-jakarta-sans": "^0.4.2",
+    "@fitness/api": "workspace:*",
     "@fitness/data": "workspace:*",
     "@fitness/stats": "workspace:*",
     "expo": "~58.1.3",
