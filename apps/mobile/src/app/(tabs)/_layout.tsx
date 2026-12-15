@@ -1,24 +1,48 @@
 import { Tabs } from 'expo-router';
+import { Text } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { color, font } from '../../theme';
 
-// ponytail: text-only tab bar, icons come with the real screens.
+// The three icons from the design's bottom nav (design/screens/BTrain.dc.html), drawn in the tab's colour.
+const ICONS = {
+  index: (c: string) => (
+    <>
+      <Circle cx={12} cy={12} r={9} stroke={c} />
+      <Circle cx={12} cy={12} r={5} stroke={c} />
+    </>
+  ),
+  train: (c: string) => <Path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12" stroke={c} />,
+  progress: (c: string) => <Path d="M3 17l6-6 4 4 8-8M15 7h6v6" stroke={c} />,
+} as const;
+
+const icon = (name: keyof typeof ICONS) =>
+  function TabIcon({ color: c }: { color: string }) {
+    return (
+      <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+        {ICONS[name](c)}
+      </Svg>
+    );
+  };
+
+const label = (text: string) =>
+  function TabLabel({ focused, color: c }: { focused: boolean; color: string }) {
+    return <Text style={{ color: c, fontFamily: focused ? font.bold : font.semibold, fontSize: 11 }}>{text}</Text>;
+  };
+
 export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: color.bg },
-        tabBarStyle: { backgroundColor: color.nav, borderTopWidth: 0 },
+        tabBarStyle: { backgroundColor: color.nav, borderTopWidth: 1, borderTopColor: color.surface1 },
         tabBarActiveTintColor: color.text,
         tabBarInactiveTintColor: color.muted,
-        tabBarLabelStyle: { fontFamily: font.semibold, fontSize: 12 },
-        tabBarIcon: () => null,
-        tabBarIconStyle: { display: 'none' },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Today' }} />
-      <Tabs.Screen name="train" options={{ title: 'Train' }} />
-      <Tabs.Screen name="progress" options={{ title: 'Progress' }} />
+      <Tabs.Screen name="index" options={{ title: 'Today', tabBarIcon: icon('index'), tabBarLabel: label('Today') }} />
+      <Tabs.Screen name="train" options={{ title: 'Train', tabBarIcon: icon('train'), tabBarLabel: label('Train') }} />
+      <Tabs.Screen name="progress" options={{ title: 'Progress', tabBarIcon: icon('progress'), tabBarLabel: label('Progress') }} />
     </Tabs>
   );
 }
