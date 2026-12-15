@@ -172,9 +172,7 @@ Known gaps, by design for this step:
 - iPhone and Apple Health: phase 4.
 
 ### What I tried on the emulator (step 10), and what it showed
-This machine has a `Pixel_9a` virtual device (Android 37, 16 KB memory pages, Health Connect included). I booted it, built the dev app for it (`expo run:android` works: Gradle succeeds in about a minute, the APK has the Kotlin module in it and passes a 16 KB alignment check) and installed it. **The app would not start on that emulator** ("Activity class app.kaizen.fitness.MainActivity does not exist", though the class is in the APK). I ruled out my Health Connect manifest additions by removing all of them and rebuilding: same failure. I did not uninstall the app from the emulator (that would erase its data), and I stopped the emulator I had started. Your own Metro process was left alone.
-- So **no screen from any step has been seen running by me**, still, and I cannot tell whether this is the emulator image or something in the app itself. If the dev build does not open on your phone either, that is the first thing to tell me.
-- Something worth trying on your side if the emulator behaves the same for you: wipe the emulator's data (`adb uninstall app.kaizen.fitness`, then `pnpm android` again) in case its package state is stale.
+The first install on the `Pixel_9a` emulator (Android 37, 16 KB pages, Health Connect included) failed with "Activity class ... does not exist". That was stale package state, not the app: after Sam uninstalled and I reinstalled (`./gradlew :app:installDebug`, arm64 only) it starts and runs. See "Emulator run" at the end for what I saw working.
 
 ## Step 11: Settings (last step of phase 1)
 
@@ -196,3 +194,18 @@ Left out of Settings on purpose:
 - **Distance and body-measurement units**: there is nothing in the app that shows either yet.
 - **"Delete all my data"**: a destructive wipe has to decide what happens to deletions once there is a server (tombstones versus erase), so it waits for phase 2.
 - **Changing your program** from Settings (it shows the name only).
+
+## Editing finished workouts, and fixes found on the emulator
+
+- [ ] **Edit a finished workout:** Done screen "Edit workout", and the Train tab's finished-day card "Edit workout", reopen it. Tap a set chip: the button reads "Update set N" and corrects that set without starting rest. "+ Add set" adds one; "Remove set N" asks first. Tap a progress segment to jump to another exercise (also a finished one). Finish again: the duration stays the original, volume and sets update
+- [ ] After re-finishing, the session in Health Connect is rewritten with the new version (not duplicated)
+- [ ] Not supported yet: a second, different workout on the same day. "Discard workout" is hidden for a reopened workout
+- [ ] **Health Connect permission request** no longer hangs on "Asking...": grant all on the system screen, return to the app, rows show "Allowed". (On the emulator the system result was lost although the permissions were granted; the app now also checks when it comes back to the foreground.) Check on a real phone too
+- [ ] **First load after onboarding:** Today, Train and Progress fill in without switching tabs first
+
+## Emulator run (Pixel_9a, Android 37), what I saw working
+
+Fresh install, driven through adb: welcome, Health Connect step with the real system permission screens, About (weight prefilled from Health Connect), Goal, Targets, Training, Program, Reminders, Today (rings, timeline), Train (week strip, hero, fix chips, disabled "Planned for <day>" on future days), Progress, History, Settings, food search and log (meal reached Health Connect within seconds), weigh-in, live workout (set chips, rest ring, finish alert), Done screen (time, sets, volume, "Not done today"), reopen and edit (volume 70 to 110, time unchanged at 0:42), lb units (73 kg shows 160.9 lb, switched back to kg), Export (share sheet opens with the JSON; file has 14 tables, no catalog).
+
+Not checked, needs real use: drag-to-swap gesture on the week strip, Health Connect reads of data from other apps (the emulator had none), steps, the rest timer with the screen off or the app in the background, minimize and resume of a workout, reminders (notifications), Remove set and Add set (covered by unit tests only), and anything on iOS.
+- The faded gear button floating on the right edge is the Expo dev menu button, not part of the app. Turn it off in the dev menu ("Tools button") to see the real top-right corner.
