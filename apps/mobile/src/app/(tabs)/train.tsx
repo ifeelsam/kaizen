@@ -16,6 +16,7 @@ import { WeekStrip, type Cell } from '../../train/WeekStrip';
 import { Button } from '../../ui/Button';
 import { Rise } from '../../ui/Rise';
 import { T } from '../../ui/Text';
+import { StatusBarShield } from '../../ui/StatusBarShield';
 import { Toast } from '../../ui/Toast';
 
 interface ToastState {
@@ -138,7 +139,9 @@ export default function Train() {
   const moveMissed = missed ? moveToToday(week, selIdx, today) : null;
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: color.bg }} contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 32, gap: 16 }}>
+    <View style={{ flex: 1, backgroundColor: color.bg }}>
+      <StatusBarShield />
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 32, gap: 16 }}>
       <Rise style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <T v="title">Train</T>
         <Pressable accessibilityRole="button" accessibilityLabel="Workout history" onPress={() => router.push('/history')} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: color.surface1, alignItems: 'center', justifyContent: 'center' }}>
@@ -209,6 +212,7 @@ export default function Train() {
       ) : null}
 
       {toast ? <Toast message={toast.message} onUndo={() => void undo()} onHide={hideToast} /> : null}
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }

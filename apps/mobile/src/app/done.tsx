@@ -8,6 +8,7 @@ import { color, font } from '../theme';
 import { Button } from '../ui/Button';
 import { Rise } from '../ui/Rise';
 import { T } from '../ui/Text';
+import { StatusBarShield } from '../ui/StatusBarShield';
 import { clock, skipped, totals, volumeChange } from '../workout/cursor';
 import type { NewRecord } from '@fitness/stats';
 import { loadSession, loadSessionRecords, previousVolume, type SessionData } from '../workout/db';
@@ -44,6 +45,7 @@ export default function Done() {
 
   return (
     <View style={{ flex: 1, backgroundColor: color.bg }}>
+      <StatusBarShield />
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 16, paddingHorizontal: 20, paddingBottom: 130, gap: 16 }}>
         <T v="muted" style={{ fontFamily: font.semibold }}>{when.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} · {when.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</T>
 

@@ -6,10 +6,11 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppState } from '../state';
 import { color, font } from '../theme';
-import { cap, dayLabel } from '../train/format';
+import { cap, dayLabel, dowName } from '../train/format';
 import { Button } from '../ui/Button';
 import { Rise } from '../ui/Rise';
 import { T } from '../ui/Text';
+import { StatusBarShield } from '../ui/StatusBarShield';
 import { loadDayPreview, startWorkout, type PreviewExercise } from '../workout/db';
 import { useUnits } from '../units/useUnits';
 import { lastLabel } from '../workout/format';
@@ -22,6 +23,7 @@ export default function Preview() {
   const [day, setDay] = useState<{ name: string; exercises: PreviewExercise[] } | null>(null);
   const [starting, setStarting] = useState(false);
   const isShort = short === '1';
+  const isToday = date === localDate(new Date());
 
   useEffect(() => {
     void loadDayPreview(app.db, dayId, isShort).then(setDay);
@@ -40,6 +42,7 @@ export default function Preview() {
 
   return (
     <View style={{ flex: 1, backgroundColor: color.bg }}>
+      <StatusBarShield />
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 150, gap: 18 }}>
         <Rise>
           <Pressable accessibilityRole="button" accessibilityLabel="Back to Train" onPress={() => router.back()} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: color.surface1, alignItems: 'center', justifyContent: 'center' }}>
@@ -104,7 +107,7 @@ export default function Preview() {
 
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 20, paddingTop: 14, paddingBottom: insets.bottom + 12, backgroundColor: color.nav, borderTopWidth: 1, borderTopColor: color.surface1 }}>
         {/* TODO(later): a 5 minute warm-up button next to Start. */}
-        <Button label={starting ? 'Starting…' : 'Start workout'} onPress={() => void start()} disabled={starting} />
+        <Button label={starting ? 'Starting…' : isToday ? 'Start workout' : `Planned for ${dowName(date)}`} onPress={() => void start()} disabled={starting || !isToday} />
       </View>
     </View>
   );

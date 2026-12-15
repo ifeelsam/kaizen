@@ -11,6 +11,7 @@ import { DOW, dowName } from '../train/format';
 import { Button } from '../ui/Button';
 import { Rise } from '../ui/Rise';
 import { T } from '../ui/Text';
+import { StatusBarShield } from '../ui/StatusBarShield';
 
 export default function History() {
   const { app } = useAppState();
@@ -55,6 +56,7 @@ export default function History() {
 
   return (
     <View style={{ flex: 1, backgroundColor: color.bg }}>
+      <StatusBarShield />
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 40, gap: 16 }}>
         <Rise style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Back to Train" onPress={() => router.back()} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: color.surface1, alignItems: 'center', justifyContent: 'center' }}>

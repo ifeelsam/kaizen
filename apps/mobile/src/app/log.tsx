@@ -13,6 +13,7 @@ import { Button } from '../ui/Button';
 import { Chip } from '../ui/Chip';
 import { Rise } from '../ui/Rise';
 import { T } from '../ui/Text';
+import { StatusBarShield } from '../ui/StatusBarShield';
 
 interface Line {
   key: number;
@@ -133,6 +134,7 @@ export default function Log() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: color.bg }}>
+      <StatusBarShield />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 260, gap: 14 }}>
         <Rise>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>

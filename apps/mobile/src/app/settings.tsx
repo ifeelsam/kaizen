@@ -21,6 +21,7 @@ import { NumberField } from '../ui/NumberField';
 import { Rise } from '../ui/Rise';
 import { Segmented } from '../ui/Segmented';
 import { T } from '../ui/Text';
+import { StatusBarShield } from '../ui/StatusBarShield';
 import { clock } from '../workout/cursor';
 
 export default function SettingsScreen() {
@@ -59,6 +60,7 @@ export default function SettingsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: color.bg }}>
+      <StatusBarShield />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: insets.bottom + 32, gap: 22 }}>
         <Rise style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: color.surface1, alignItems: 'center', justifyContent: 'center' }}>

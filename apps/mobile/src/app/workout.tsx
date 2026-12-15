@@ -9,6 +9,7 @@ import { color, font } from '../theme';
 import { Button } from '../ui/Button';
 import { Rise } from '../ui/Rise';
 import { T } from '../ui/Text';
+import { StatusBarShield } from '../ui/StatusBarShield';
 import { clock, currentPosition, nextPosition, restLeftMs, totals } from '../workout/cursor';
 import { discardWorkout, finishWorkout, getRest, loadSession, logSet, setRest, type Rest, type SessionData } from '../workout/db';
 import { useUnits } from '../units/useUnits';
@@ -154,6 +155,7 @@ export default function Workout() {
 
   return (
     <View style={{ flex: 1, backgroundColor: color.bg }}>
+      <StatusBarShield />
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 230 }}>
         <Rise>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>

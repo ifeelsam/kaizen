@@ -12,6 +12,7 @@ import { Button } from '../../ui/Button';
 import { Rings } from '../../ui/Rings';
 import { Rise } from '../../ui/Rise';
 import { T } from '../../ui/Text';
+import { StatusBarShield } from '../../ui/StatusBarShield';
 import { useUnits } from '../../units/useUnits';
 import { GearIcon } from '../../ui/GearIcon';
 
@@ -67,7 +68,9 @@ export default function Progress() {
   });
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: color.bg }} contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 32, gap: 18 }}>
+    <View style={{ flex: 1, backgroundColor: color.bg }}>
+      <StatusBarShield />
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 32, gap: 18 }}>
       <Rise>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <View style={{ flex: 1 }}>
@@ -151,7 +154,8 @@ export default function Progress() {
           <Tile label="Workout streak" value={String(streak.current)} of={streak.current === 1 ? ' week' : ' weeks'} sub={`best ${streak.best}`} />
         </View>
       </Rise>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 

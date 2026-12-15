@@ -15,6 +15,7 @@ import { loadWeek } from '../../train/queries';
 import { Rings } from '../../ui/Rings';
 import { Rise } from '../../ui/Rise';
 import { T } from '../../ui/Text';
+import { StatusBarShield } from '../../ui/StatusBarShield';
 
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 const steps = (n: number) => (n % 1000 === 0 ? `${n / 1000}k` : fmt(n));
@@ -62,6 +63,7 @@ export default function Today() {
 
   return (
     <View style={{ flex: 1, backgroundColor: color.bg }}>
+      <StatusBarShield />
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 150 }}>
         <Rise>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
