@@ -1,8 +1,9 @@
-import { addDays, addMonths, localDate, type Nutrition, type OverrideRow, type PlanDay } from '@fitness/stats';
+import { addDays, addMonths, localDate, mergeDuplicateActivities, type Nutrition, type OverrideRow, type PlanDay } from '@fitness/stats';
 import type { Db } from '../db/types';
 import { dayTotals, loadTargets } from '../food/db';
 import type { Slot } from '../food/portions';
 import { exerciseLabel } from '../health/exercise';
+import { loadSessionRecords } from '../workout/db';
 import type { DayActivity, DayMeal, DaySession, DayWeighIn } from './timeline';
 
 /** Local midnight at the start of a 'YYYY-MM-DD' day, in ms. */
@@ -43,11 +44,17 @@ export async function loadDay(db: Db, date: string): Promise<DayData> {
 
   const sessions = (
     await db.all<{ id: string; name: string; started_at: number; ended_at: number | null }>("SELECT id, name, started_at, ended_at FROM sessions WHERE deleted = 0 AND status = 'done' AND date = ? ORDER BY started_at", [date])
-  ).map((s) => ({ id: s.id, at: s.started_at, name: s.name, minutes: s.ended_at ? Math.round((s.ended_at - s.started_at) / 60_000) : 0 }));
+  ).map((s) => ({ id: s.id, at: s.started_at, endedAt: s.ended_at, name: s.name, minutes: s.ended_at ? Math.round((s.ended_at - s.started_at) / 60_000) : 0, sets: 0, records: 0 }));
+  for (const s of sessions) {
+    const [n] = await db.all<{ n: number }>('SELECT COUNT(*) AS n FROM sets WHERE session_id = ? AND deleted = 0 AND done_at IS NOT NULL', [s.id]);
+    s.sets = n?.n ?? 0;
+    s.records = (await loadSessionRecords(db, s.id)).length;
+  }
 
-  const activities = (
-    await db.all<{ id: string; started_at: number; ended_at: number; kind: string; title: string | null }>('SELECT id, started_at, ended_at, kind, title FROM activities WHERE deleted = 0 AND started_at >= ? AND started_at < ? ORDER BY started_at', [startOfDay(date), startOfDay(addDays(date, 1))])
-  ).map((a) => ({ id: a.id, at: a.started_at, title: exerciseLabel(a.kind, a.title), minutes: Math.max(1, Math.round((a.ended_at - a.started_at) / 60_000)) }));
+  // The same walk can arrive twice from Health Connect: merge the ones that overlap by more than 80%.
+  const activities = mergeDuplicateActivities(
+    (await db.all<{ id: string; started_at: number; ended_at: number; kind: string; title: string | null }>('SELECT id, started_at, ended_at, kind, title FROM activities WHERE deleted = 0 AND started_at >= ? AND started_at < ? ORDER BY started_at', [startOfDay(date), startOfDay(addDays(date, 1))])).map((a) => ({ id: a.id, kind: a.kind, title: a.title, startedAt: a.started_at, endedAt: a.ended_at })),
+  ).map((a) => ({ id: a.id, at: a.startedAt, title: exerciseLabel(a.kind, a.title), minutes: Math.max(1, Math.round((a.endedAt - a.startedAt) / 60_000)) }));
 
   const [steps] = await db.all<{ steps: number }>('SELECT steps FROM daily_steps WHERE deleted = 0 AND date = ?', [date]);
   return { meals, weighIns, sessions, activities, totals: await dayTotals(db, date), steps: steps?.steps ?? null };

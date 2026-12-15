@@ -68,18 +68,27 @@ export async function activeSession(db: Db): Promise<{ id: string; date: string;
   return s ? { id: s.id, date: s.date, name: s.name, programDayId: s.program_day_id } : null;
 }
 
+/** Thrown when a workout is already running and a different one is being started. Say what to do with it, then start again with `replace`. */
+export class WorkoutRunningError extends Error {
+  constructor(readonly running: { id: string; name: string }) {
+    super(`${running.name} is already running`);
+  }
+}
+
 /**
- * Starts today's session: one planned set per target set, prefilled from last time. If a workout is already running
- * for that date it is resumed instead; one left running from an earlier day is closed first.
+ * Starts a session: one planned set per target set, prefilled from last time. Only one runs at a time. Starting the same
+ * day again just resumes it; starting any other asks first (WorkoutRunningError), and `replace` says to finish or discard the old one.
  */
-export async function startWorkout(db: Db, store: Store, { dayId, date, short, now }: { dayId: string; date: string; short: boolean; now: number }): Promise<string> {
+export async function startWorkout(db: Db, store: Store, { dayId, date, short, now, replace }: { dayId: string; date: string; short: boolean; now: number; replace?: 'finish' | 'discard' }): Promise<string> {
   const [day] = await db.all<{ id: string; name: string }>('SELECT id, name FROM program_days WHERE id = ? AND deleted = 0', [dayId]);
   if (!day) throw new Error(`program day ${dayId} not found`);
 
   const running = await activeSession(db);
   if (running) {
-    if (running.date === date) return running.id;
-    await finishWorkout(db, store, running.id, now);
+    if (running.date === date && running.programDayId === dayId) return running.id;
+    if (!replace) throw new WorkoutRunningError({ id: running.id, name: running.name });
+    if (replace === 'finish') await finishWorkout(db, store, running.id, now);
+    else await discardWorkout(db, store, running.id);
   }
 
   const rows = await db.all<{ exercise_id: string; target_sets: number; rep_min: number; rep_max: number; step_kg: number }>(

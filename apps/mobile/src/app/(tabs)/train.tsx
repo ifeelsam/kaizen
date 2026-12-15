@@ -11,7 +11,8 @@ import { color, font } from '../../theme';
 import { cap, DOW, dayLabel, shortName, swapMessage } from '../../train/format';
 import { commitSlots } from '../../train/queries';
 import { useWeek } from '../../train/useWeek';
-import { reopenWorkout, startWorkout } from '../../workout/db';
+import { reopenWorkout } from '../../workout/db';
+import { startWorkoutAsking } from '../../workout/startFlow';
 import { WeekStrip, type Cell } from '../../train/WeekStrip';
 import { Button } from '../../ui/Button';
 import { Rise } from '../../ui/Rise';
@@ -108,8 +109,8 @@ export default function Train() {
     if (busy || !sel.dayId) return;
     setBusy(true);
     try {
-      const sessionId = await startWorkout(app.db, app.store, { dayId: sel.dayId, date: sel.date, short: sel.short, now: Date.now() });
-      router.push({ pathname: '/workout', params: { sessionId } });
+      const sessionId = await startWorkoutAsking(app.db, app.store, { dayId: sel.dayId, date: sel.date, short: sel.short });
+      if (sessionId) router.push({ pathname: '/workout', params: { sessionId } });
     } finally {
       setBusy(false);
     }

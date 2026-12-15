@@ -56,6 +56,30 @@ describe('loadDay', () => {
     expect((await loadDay(db, '2026-12-14')).activities.map((a) => [a.title, a.minutes])).toEqual([['Walk', 35], ['Park run', 40]]);
   });
 
+  it('shows each finished workout with its sets done and the records it set', async () => {
+    const ex = exercises[0]!.id;
+    const old = await store.insert('sessions', { date: '2026-12-10', name: 'Before', started_at: at(10, 18), ended_at: at(10, 19), status: 'done' });
+    await store.insert('sets', { session_id: old, exercise_id: ex, position: 0, set_index: 0, weight_kg: 60, reps: 8, done_at: at(10, 18, 10) });
+    const s = await store.insert('sessions', { date: '2026-12-14', name: 'Legs', started_at: at(14, 14, 43), ended_at: at(14, 15, 35), status: 'done' });
+    await store.insert('sets', { session_id: s, exercise_id: ex, position: 0, set_index: 0, weight_kg: 80, reps: 8, done_at: at(14, 14, 50) });
+    await store.insert('sets', { session_id: s, exercise_id: ex, position: 0, set_index: 1, weight_kg: 60, reps: 8, done_at: at(14, 15) });
+    await store.insert('sets', { session_id: s, exercise_id: ex, position: 0, set_index: 2, weight_kg: 60, reps: 8 }); // planned, not done
+    const gone = await store.insert('sets', { session_id: s, exercise_id: ex, position: 0, set_index: 3, weight_kg: 60, reps: 8, done_at: at(14, 15, 1) });
+    await store.remove('sets', gone);
+    const [day] = (await loadDay(db, '2026-12-14')).sessions;
+    expect(day).toMatchObject({ name: 'Legs', minutes: 52, endedAt: at(14, 15, 35), sets: 2 });
+    expect(day!.records).toBeGreaterThan(0);
+  });
+
+  it('shows one walk when it came twice from Health Connect, and keeps different workouts apart', async () => {
+    await store.insert('activities', { started_at: at(14, 8, 55), ended_at: at(14, 9, 3), kind: '79', title: null });
+    await store.insert('activities', { started_at: at(14, 8, 55), ended_at: at(14, 9, 3), kind: '79', title: null });
+    await store.insert('activities', { started_at: at(14, 10, 10), ended_at: at(14, 10, 19), kind: '79', title: null });
+    await store.insert('activities', { started_at: at(14, 10, 10), ended_at: at(14, 10, 19), kind: '79', title: null });
+    await store.insert('activities', { started_at: at(14, 10, 10), ended_at: at(14, 10, 19), kind: '56', title: null }); // another kind at the same time
+    expect((await loadDay(db, '2026-12-14')).activities.map((a) => [a.title, a.minutes])).toEqual([['Walk', 8], ['Walk', 9], ['Run', 9]]);
+  });
+
   it('is empty, with null steps, for a day with nothing', async () => {
     expect(await loadDay(db, '2026-12-14')).toEqual({ meals: [], weighIns: [], sessions: [], activities: [], totals: { kcal: 0, protein: 0, carbs: 0, fat: 0 }, steps: null });
   });

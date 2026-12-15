@@ -6,7 +6,7 @@ import { createStore, type Store } from '../db/store';
 import { memoryDb } from '../db/testDb';
 import type { Db } from '../db/types';
 import { saveOnboarding, type Answers } from '../onboarding/save';
-import { activeSession, addSet, discardWorkout, removeSet, reopenWorkout, finishWorkout, getRest, loadDayPreview, loadLastSets, loadSession, loadSessionRecords, logSet, previousVolume, setRest, startWorkout } from './db';
+import { WorkoutRunningError, activeSession, addSet, discardWorkout, removeSet, reopenWorkout, finishWorkout, getRest, loadDayPreview, loadLastSets, loadSession, loadSessionRecords, logSet, previousVolume, setRest, startWorkout } from './db';
 
 const DAY = 86_400_000;
 const T0 = Date.UTC(2026, 11, 14, 9, 0, 0); // Mon 14 Dec 2026, 09:00
@@ -83,12 +83,34 @@ describe('startWorkout', () => {
     expect((await all('SELECT 1 FROM sets')).length).toBe(13);
   });
 
-  it('closes a workout left running from an earlier day before starting a new one', async () => {
+  it('only one workout runs at a time: starting another one asks, and changes nothing until told', async () => {
     const old = await startWorkout(db, store, { dayId: dayA, date: MON, short: false, now: T0 });
-    const fresh = await startWorkout(db, store, { dayId: dayA, date: WED, short: false, now: T0 + 2 * DAY });
+    const attempt = startWorkout(db, store, { dayId: dayA, date: WED, short: false, now: T0 + 2 * DAY });
+    await expect(attempt).rejects.toBeInstanceOf(WorkoutRunningError);
+    await expect(attempt).rejects.toMatchObject({ running: { id: old, name: expect.any(String) } });
+    expect((await loadSession(db, old)).status).toBe('active');
+    expect((await all('SELECT 1 FROM sessions')).length).toBe(1);
+  });
+
+  it('a different day on the same date is another workout, so it asks too', async () => {
+    await startWorkout(db, store, { dayId: dayA, date: MON, short: false, now: T0 });
+    const dayB = (await all<{ id: string }>("SELECT id FROM program_days WHERE name = 'Full body B'"))[0]!.id;
+    await expect(startWorkout(db, store, { dayId: dayB, date: MON, short: false, now: T0 + 5000 })).rejects.toBeInstanceOf(WorkoutRunningError);
+  });
+
+  it('can finish the running workout, keeping it, and start the new one', async () => {
+    const old = await startWorkout(db, store, { dayId: dayA, date: MON, short: false, now: T0 });
+    const fresh = await startWorkout(db, store, { dayId: dayA, date: WED, short: false, now: T0 + 2 * DAY, replace: 'finish' });
     expect(fresh).not.toBe(old);
     expect((await loadSession(db, old)).status).toBe('done');
     expect((await activeSession(db))!.id).toBe(fresh);
+  });
+
+  it('can discard the running workout and start the new one, leaving nothing of the old', async () => {
+    const old = await startWorkout(db, store, { dayId: dayA, date: MON, short: false, now: T0 });
+    const fresh = await startWorkout(db, store, { dayId: dayA, date: WED, short: false, now: T0 + 2 * DAY, replace: 'discard' });
+    expect((await all('SELECT id FROM sessions WHERE deleted = 0')).map((r: any) => r.id)).toEqual([fresh]);
+    expect(old).not.toBe(fresh);
   });
 
   it('refuses a program day that does not exist', async () => {

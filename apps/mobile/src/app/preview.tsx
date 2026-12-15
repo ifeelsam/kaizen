@@ -12,7 +12,8 @@ import { ExercisePicture } from '../ui/ExercisePicture';
 import { Rise } from '../ui/Rise';
 import { T } from '../ui/Text';
 import { StatusBarShield } from '../ui/StatusBarShield';
-import { loadDayPreview, startWorkout, type PreviewExercise } from '../workout/db';
+import { loadDayPreview, type PreviewExercise } from '../workout/db';
+import { startWorkoutAsking } from '../workout/startFlow';
 import { useUnits } from '../units/useUnits';
 import { lastLabel } from '../workout/format';
 
@@ -37,8 +38,12 @@ export default function Preview() {
 
   const start = async () => {
     setStarting(true);
-    const sessionId = await startWorkout(app.db, app.store, { dayId, date, short: isShort, now: Date.now() });
-    router.replace({ pathname: '/workout', params: { sessionId } });
+    try {
+      const sessionId = await startWorkoutAsking(app.db, app.store, { dayId, date, short: isShort });
+      if (sessionId) router.replace({ pathname: '/workout', params: { sessionId } });
+    } finally {
+      setStarting(false);
+    }
   };
 
   return (

@@ -26,8 +26,8 @@ describe('buildTimeline', () => {
   });
 
   it('shows a finished workout where it happened', () => {
-    const t = buildTimeline({ now: at(20), meals: [], weighIns: [], sessions: [{ id: 's', at: at(18, 30), name: 'Pull', minutes: 47 }], planned: null });
-    expect(t[0]).toMatchObject({ kind: 'workout-done', title: 'Pull done', value: '47 min', id: 's' });
+    const t = buildTimeline({ now: at(20), meals: [], weighIns: [], sessions: [{ id: 's', at: at(18, 30), endedAt: at(19, 17), name: 'Pull', minutes: 47, sets: 17, records: 1 }], planned: null });
+    expect(t[0]).toMatchObject({ kind: 'workout-done', name: 'Pull', minutes: 47, sets: 17, records: 1, id: 's', at: at(18, 30), endedAt: at(19, 17) });
   });
 
   it('shows a walk or run from another app in time order', () => {
@@ -69,5 +69,31 @@ describe('buildTimeline', () => {
   it('keeps a meal logged for a time after now below the marker', () => {
     const t = buildTimeline({ now: at(9), meals: [meal(9, ['Chai'], 50, null, 30)], weighIns: [], sessions: [], planned: null });
     expect(kinds(t).slice(0, 2)).toEqual(['now', 'meal']);
+  });
+
+  describe('a workout in progress', () => {
+    const active = { id: 'live', at: at(14, 43), name: 'Legs' };
+
+    it('sits where it started, between what came before and the now marker, in place of the plan', () => {
+      const t = buildTimeline({ now: at(14, 50), meals: [meal(8, ['Chai'], 100)], weighIns: [{ id: 'w', at: at(13, 35), kg: 80 }], sessions: [], active, planned: { dayId: 'd', name: 'Legs', sub: 'x' } });
+      expect(kinds(t).slice(0, 4)).toEqual(['meal', 'weigh-in', 'workout-active', 'now']);
+      expect(t[2]).toMatchObject({ id: 'live', name: 'Legs', at: at(14, 43) });
+      expect(kinds(t)).not.toContain('workout-planned');
+    });
+
+    it('is found among later-logged items by its start time, not its position in the input', () => {
+      const t = buildTimeline({ now: at(15), meals: [meal(14, ['Snack'], 100, null, 55)], weighIns: [], sessions: [], active, planned: null });
+      expect(kinds(t).slice(0, 3)).toEqual(['workout-active', 'meal', 'now']);
+    });
+
+    it('with no workout running the plan is shown as before', () => {
+      const t = buildTimeline({ now: at(7), meals: [], weighIns: [], sessions: [], active: null, planned: { dayId: 'd', name: 'Push', sub: 'x' } });
+      expect(kinds(t)).toEqual(['now', 'workout-planned', 'meal-prompt']);
+    });
+
+    it('a finished workout and one running together are both shown (a second session the same day)', () => {
+      const t = buildTimeline({ now: at(20), meals: [], weighIns: [], sessions: [{ id: 's', at: at(8), endedAt: at(9), name: 'Run', minutes: 60, sets: 0, records: 0 }], active, planned: null });
+      expect(kinds(t).slice(0, 3)).toEqual(['workout-done', 'workout-active', 'now']);
+    });
   });
 });
