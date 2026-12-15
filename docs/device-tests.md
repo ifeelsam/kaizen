@@ -209,3 +209,22 @@ Fresh install, driven through adb: welcome, Health Connect step with the real sy
 
 Not checked, needs real use: drag-to-swap gesture on the week strip, Health Connect reads of data from other apps (the emulator had none), steps, the rest timer with the screen off or the app in the background, minimize and resume of a workout, reminders (notifications), Remove set and Add set (covered by unit tests only), and anything on iOS.
 - The faded gear button floating on the right edge is the Expo dev menu button, not part of the app. Turn it off in the dev menu ("Tools button") to see the real top-right corner.
+
+## Phase 2, step 4: connecting a server (app)
+
+**What I ran:** the real app on the emulator against the real Go server on this computer (`10.0.2.2` is the emulator's name for it). I created the admin from Settings, the phone's existing data (profile, program, the session with 16 sets, the weigh-in) reached the server, a weigh-in saved afterwards arrived about 6 seconds later without pressing anything, and Sign out revoked the device on the server. I then signed the emulator out again and stopped the server, so it is back to "This phone". Separately, `src/sync/e2e.test.ts` runs the app's engine against the real server binary, including a wiped phone restoring everything.
+
+**Not done by me, because it would erase the emulator's data:** a real wipe and restore on the emulator. The same steps are covered by the end-to-end test, but a real reinstall also exercises the onboarding path.
+
+- [ ] Rebuild the dev build (`cd apps/mobile && pnpm android`): this step added `expo-secure-store` and allowed plain http for home-network servers
+- [ ] **Restore on a wiped phone:** run the server (see below), connect from Settings and let it sync. Uninstall the app (or clear its data), install it again, and on the first screen choose "My server", sign in with the same name and password. You should land on Today with your workouts, meals, weigh-ins, targets and program, and no onboarding questions
+- [ ] **Two phones:** sign both in to one account; log a meal on one, it appears on the other after its next sync (open the app, or wait up to 15 minutes); delete a set on one, it disappears on the other
+- [ ] Sign in with a wrong password: the screen says "Wrong name or password."; ten wrong tries lock that name for 15 minutes
+- [ ] **Join with an invite:** on the server make an invite (`POST /api/invites` as the admin; the dashboard does this in a later step), paste the link or just the code on a second account's phone
+- [ ] Airplane mode: save a meal, nothing breaks; turn it off, it syncs within a minute of the next open or save
+- [ ] The token is not in the JSON export (Settings, Export)
+- [ ] Server address checks: `https://` anywhere works; `http://` to a public name is refused with a message; `http://192.168.x.x:8080` and a Tailscale address work
+- [ ] Revoke the phone on the server (`DELETE /api/devices/<id>`) while the app is open: Settings shows "The server signed this phone out", "Sign in again" works and nothing on the phone is lost
+
+To run the server for these tests, from `server/`: `DATA_DIR=/tmp/fit-data ADDR=:8080 go run ./cmd/fitness`. The Docker image comes in step 8 (the Docker daemon was not running here, so the Dockerfile has never been built).
+

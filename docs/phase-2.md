@@ -5,7 +5,7 @@ Done when: **a wiped phone restores fully** from the server (see `docs/architect
 1. **Skeleton.** Go module, config from environment variables, SQLite with embedded SQL migrations, the OpenAPI file with the generators wired up, a health endpoint, the Dockerfile. *(done)*
 2. **Accounts.** First-run admin setup, login, one long-lived token per phone (stored hashed), device list and revoke, single-use invites that expire after 7 days. *(done)*
 3. **Sync.** Push (upsert by id, newest `updated_at` wins, a delete beats an edit, stamp `seq`) and pull (rows above a cursor, pages of 500). Schema-version check. Tests first. *(done)*
-4. **App sync engine.** In `apps/mobile`: connect to a server (Settings and the onboarding "where your data lives" choice), drain the outbox, apply pulled rows, on open / 2 s after a save / network back / every 15 min. Tests first.
+4. **App sync engine.** In `apps/mobile`: connect to a server (Settings and the onboarding "where your data lives" choice), drain the outbox, apply pulled rows, on open / 2 s after a save / every 15 min. Tests first. *(done; "network came back" is a 60 s retry after a failure, and the 15 min background run needs a native background task, see below)*
 5. **Catalogs.** Serve exercises, program templates and foods (embedded from `data/`), with food search on the server.
 6. **Backups and restore.** Nightly SQLite backup under `/data/backups`; a new phone signs in and pulls everything.
 7. **Web dashboard.** `apps/web`, built to static files and embedded in the binary: first-run setup, history, streaks and records (reusing `packages/stats`), users and invites for the admin.
@@ -24,3 +24,13 @@ Done when: **a wiped phone restores fully** from the server (see `docs/architect
 - `seq` counts up per user, so each person has their own cursor. A row that loses is not given a new `seq`; the push reply says `applied: false` with the winner's `seq`, and the winner reaches the phone on its next pull.
 - A record dated more than a day ahead of the server clock is refused (422 `clock_ahead`), so one wrong phone clock cannot make a row unbeatable.
 - Schema versions: the server accepts app schema 7 (`MinSchemaVersion`) up to `SchemaVersion`. Older gets 426 `app_too_old`, newer 426 `server_too_old`. Raise `SchemaVersion` in `internal/api/server.go` together with an app migration that adds a synced table.
+
+## Sync rules as built (app side)
+
+- `apps/mobile/src/sync/`: `merge.ts` (same rule as the server, both tested against `api/merge-cases.json`), `apply.ts` (rows from the server, no outbox entry), `engine.ts` (push the outbox, then pull pages), `http.ts` and `account.ts` (the generated client), `runtime.ts` (when it runs), `ServerForm.tsx` (connect screen).
+- Pulled rows are applied with foreign keys off (a set can arrive before its session) and a page and the cursor move together in one transaction.
+- **One live row per slot.** Two phones can each create a row for the same day (`schedule_overrides`, `daily_steps`), food (`food_favourites`) or the profile. Newest wins (ties: larger id), and the loser becomes a tombstone that is sent to the server, so every phone ends with the same row.
+- **Connecting** (`connectAccount`) forgets the pull position and queues every local row, so data made before connecting goes up and the server's data comes down. **Signing out** only stops syncing; nothing is deleted from the phone.
+- The token lives in secure storage (Android Keystore), not in SQLite or the JSON export. Plain `http://` is only accepted for localhost, private ranges, Tailscale (100.64/10, `.ts.net`) and bare LAN names; anything else must be `https://`.
+- **Seams left for later:** a background sync with the app closed (needs `expo-background-task`, a native module; the engine entry point is `runServerSync`), and syncing when the network returns (`expo-network` listener; today a failed sync retries after 60 s while the app is open).
+- **Known gap:** after restoring a phone, the Health Connect side starts empty (`health_links` is phone-only). Meals, weigh-ins and workouts we wrote are safe (Health Connect de-duplicates by our UUID), but activities and weigh-ins that were *read from* other apps may be read in a second time with new ids. A fix would store the Health Connect record id on those rows; decide before phase 4.
