@@ -3,6 +3,7 @@
 //	fitness                 run the server
 //	fitness backup          write a backup now and exit
 //	fitness restore FILE    replace the database with a backup (stop the server first)
+//	fitness healthcheck     exit 0 if a server on this machine answers (for Docker's HEALTHCHECK)
 package main
 
 import (
@@ -38,12 +39,17 @@ func main() {
 	switch {
 	case len(os.Args) == 3 && os.Args[1] == "restore":
 		restore(cfg, os.Args[2])
+	case len(os.Args) == 2 && os.Args[1] == "healthcheck":
+		if err := healthcheck(cfg.Addr); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
 	case len(os.Args) == 2 && os.Args[1] == "backup":
 		backupNow(cfg)
 	case len(os.Args) == 1:
 		serve(cfg)
 	default:
-		fmt.Fprintln(os.Stderr, "usage: fitness [backup | restore FILE]")
+		fmt.Fprintln(os.Stderr, "usage: fitness [backup | restore FILE | healthcheck]")
 		os.Exit(2)
 	}
 }

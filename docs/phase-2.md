@@ -9,7 +9,7 @@ Done when: **a wiped phone restores fully** from the server (see `docs/architect
 5. **Catalogs.** Serve exercises, program templates and foods (embedded from `data/`), with food search on the server. *(done; the app still uses its own bundled copy, the server endpoints are there for phase 3's server-side food search and for updating templates without an app release)*
 6. **Backups and restore.** Nightly SQLite backup under `/data/backups`; a new phone signs in and pulls everything. *(done)*
 7. **Web dashboard.** `apps/web`, built to static files and embedded in the binary: first-run setup, history, streaks and records (reusing `packages/stats`), users and invites for the admin. *(done)*
-8. **Image and compose.** Multi-arch Docker image, the compose example, and the end-to-end test: wipe the phone, sign in, everything is back.
+8. **Image and compose.** Multi-arch Docker image, the compose example, and the end-to-end test: wipe the phone, sign in, everything is back. *(done)*
 
 ## Decisions made while planning
 
@@ -48,3 +48,13 @@ Done when: **a wiped phone restores fully** from the server (see `docs/architect
 - It signs in with the same account and API as the phone (as a device named "Web dashboard", revocable on the Account page), pulls the person's own rows (`observe=true`, so it does not count as a phone syncing) and works everything out in the browser from `packages/stats`. `src/model.ts` maps rows to a model (dropping deleted rows and orphans) and `src/derive.ts` holds the numbers; both are unit tested, including a later workout not affecting an earlier day's records.
 - Pages: History (month calendar, a day's workouts with sets, volume and records, meals, weigh-in), Streaks (current and best weekly streak, workouts per week, personal records), Account (your devices), People (admin only: members and when each last synced, invites, remove a member). The admin cannot see anyone else's data: the API only returns a person their own rows.
 - The sign-in token is kept in the browser's local storage. Pages are served with a strict Content-Security-Policy (no outside scripts, no framing) and `Referrer-Policy: no-referrer` so an invite token in the address is never sent on to another site.
+
+## Running it
+
+```
+docker compose up -d --build      # from the repo root; builds the dashboard and the server into one image
+```
+
+Open `http://<host>:8080`, create the admin, then connect the phone to the same address (Settings, Connect a server). `PUBLIC_URL` in `docker-compose.yml` is what invite links are built from. One volume, one port; the server speaks plain HTTP, so put it behind your reverse proxy for https or reach it over Tailscale (the app refuses plain http except on a home-network or Tailscale address).
+
+The pnpm version is pinned in the root `package.json` (`packageManager`): without it a container's corepack fetches the newest pnpm, which rejects this lockfile.

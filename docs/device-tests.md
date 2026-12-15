@@ -228,7 +228,7 @@ Not checked, needs real use: drag-to-swap gesture on the week strip, Health Conn
 - [ ] Server address checks: `https://` anywhere works; `http://` to a public name is refused with a message; `http://192.168.x.x:8080` and a Tailscale address work
 - [ ] Revoke the phone on the server (`DELETE /api/devices/<id>`) while the app is open: Settings shows "The server signed this phone out", "Sign in again" works and nothing on the phone is lost
 
-To run the server for these tests, from `server/`: `DATA_DIR=/tmp/fit-data ADDR=:8080 go run ./cmd/fitness`. The Docker image comes in step 8 (the Docker daemon was not running here, so the Dockerfile has never been built).
+To run the server for these tests, from `server/`: `DATA_DIR=/tmp/fit-data ADDR=:8080 go run ./cmd/fitness`. The Docker image is covered under step 8 below.
 
 ## Phase 2, step 6: backups
 
@@ -245,4 +245,15 @@ I ran it in a real browser (headless Chrome driven by a script) against the real
 - [ ] History shows your last workouts with the right weights, and the weights use pounds if you chose lb in the app
 - [ ] Streaks agree with the Progress tab in the app (current and best weeks)
 - [ ] An invite link opened on a phone's browser shows the join page; the same link pasted into the app's "Join with invite" also works
+
+## Phase 2, step 8: Docker image and compose
+
+**I ran** (Docker Desktop on this Mac, arm64): `docker compose up -d --build` from the repo root builds the dashboard and the server into one image (25.5 MB, runs as user 65532), the container reports healthy, serves the dashboard and the API, creates the admin, and after the container is removed and re-created the account and password are still there (the named volume). `docker exec <container> /fitness backup` writes into `/data/backups`. The same Dockerfile also builds for `linux/amd64`. I removed the test container, volume and images afterwards, and quit Docker Desktop, which I had started.
+
+**Not run:** the amd64 image (only built, not started), a real reverse proxy with https, Tailscale, and publishing the image (the name in the compose file is a placeholder until the repo exists).
+
+- [ ] On the machine that will host it: `docker compose up -d --build`, open `http://<its address>:8080`, create the admin, connect your phone to that address
+- [ ] Put it behind your reverse proxy with https and set `PUBLIC_URL` to the public address, then make an invite link: it should start with that address
+- [ ] Restart the machine: the container comes back by itself (`restart: unless-stopped`) with your data
+- [ ] If you use a bind mount (`./data:/data`) instead of the named volume, `chown 65532:65532 data` first, or the server cannot write its database
 
