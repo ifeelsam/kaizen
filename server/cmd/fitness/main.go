@@ -1,9 +1,14 @@
 // Command fitness is the self-hosted server: one binary, one port, one data directory.
+//
+//	fitness                 run the server
+//	fitness backup          write a backup now and exit
+//	fitness restore FILE    replace the database with a backup (stop the server first)
 package main
 
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -12,6 +17,7 @@ import (
 	"time"
 
 	"github.com/ifeelsam/fitness/server/internal/api"
+	"github.com/ifeelsam/fitness/server/internal/backup"
 	"github.com/ifeelsam/fitness/server/internal/config"
 	"github.com/ifeelsam/fitness/server/internal/db"
 	"github.com/ifeelsam/fitness/server/migrations"
@@ -21,15 +27,63 @@ import (
 var version = "dev"
 
 func main() {
-	cfg := config.FromEnv()
+	cfg, err := config.FromEnv()
+	if err != nil {
+		log.Fatalf("settings: %v", err)
+	}
 	if err := os.MkdirAll(cfg.DataDir, 0o755); err != nil {
 		log.Fatalf("data dir: %v", err)
 	}
+	switch {
+	case len(os.Args) == 3 && os.Args[1] == "restore":
+		restore(cfg, os.Args[2])
+	case len(os.Args) == 2 && os.Args[1] == "backup":
+		backupNow(cfg)
+	case len(os.Args) == 1:
+		serve(cfg)
+	default:
+		fmt.Fprintln(os.Stderr, "usage: fitness [backup | restore FILE]")
+		os.Exit(2)
+	}
+}
+
+func restore(cfg config.Config, file string) {
+	aside, err := backup.Restore(file, cfg.DBPath, time.Now())
+	if err != nil {
+		log.Fatalf("restore: %v", err)
+	}
+	log.Printf("restored %s into %s", file, cfg.DBPath)
+	if aside != "" {
+		log.Printf("the database that was replaced is kept at %s", aside)
+	}
+}
+
+func backupNow(cfg config.Config) {
 	database, err := db.Open(cfg.DBPath, migrations.FS)
 	if err != nil {
 		log.Fatalf("database: %v", err)
 	}
 	defer database.Close()
+	file, err := backup.Run(database, cfg.BackupDir, time.Now())
+	if err != nil {
+		log.Fatalf("backup: %v", err)
+	}
+	log.Printf("backup written to %s", file)
+}
+
+func serve(cfg config.Config) {
+	database, err := db.Open(cfg.DBPath, migrations.FS)
+	if err != nil {
+		log.Fatalf("database: %v", err)
+	}
+	defer database.Close()
+
+	ctx, stopAll := context.WithCancel(context.Background())
+	defer stopAll()
+	if cfg.BackupHour >= 0 {
+		go backup.Nightly(ctx, database, cfg.BackupDir, cfg.BackupHour, cfg.BackupKeep)
+		log.Printf("nightly backup at %02d:00 into %s, keeping %d", cfg.BackupHour, cfg.BackupDir, cfg.BackupKeep)
+	}
 
 	srv := &http.Server{
 		Addr:              cfg.Addr,
@@ -46,7 +100,8 @@ func main() {
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
 	<-stop
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	stopAll()
+	shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	srv.Shutdown(ctx)
+	srv.Shutdown(shutdown)
 }

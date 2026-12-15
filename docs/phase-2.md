@@ -7,7 +7,7 @@ Done when: **a wiped phone restores fully** from the server (see `docs/architect
 3. **Sync.** Push (upsert by id, newest `updated_at` wins, a delete beats an edit, stamp `seq`) and pull (rows above a cursor, pages of 500). Schema-version check. Tests first. *(done)*
 4. **App sync engine.** In `apps/mobile`: connect to a server (Settings and the onboarding "where your data lives" choice), drain the outbox, apply pulled rows, on open / 2 s after a save / every 15 min. Tests first. *(done; "network came back" is a 60 s retry after a failure, and the 15 min background run needs a native background task, see below)*
 5. **Catalogs.** Serve exercises, program templates and foods (embedded from `data/`), with food search on the server. *(done; the app still uses its own bundled copy, the server endpoints are there for phase 3's server-side food search and for updating templates without an app release)*
-6. **Backups and restore.** Nightly SQLite backup under `/data/backups`; a new phone signs in and pulls everything.
+6. **Backups and restore.** Nightly SQLite backup under `/data/backups`; a new phone signs in and pulls everything. *(done)*
 7. **Web dashboard.** `apps/web`, built to static files and embedded in the binary: first-run setup, history, streaks and records (reusing `packages/stats`), users and invites for the admin.
 8. **Image and compose.** Multi-arch Docker image, the compose example, and the end-to-end test: wipe the phone, sign in, everything is back.
 
@@ -34,3 +34,10 @@ Done when: **a wiped phone restores fully** from the server (see `docs/architect
 - The token lives in secure storage (Android Keystore), not in SQLite or the JSON export. Plain `http://` is only accepted for localhost, private ranges, Tailscale (100.64/10, `.ts.net`) and bare LAN names; anything else must be `https://`.
 - **Seams left for later:** a background sync with the app closed (needs `expo-background-task`, a native module; the engine entry point is `runServerSync`), and syncing when the network returns (`expo-network` listener; today a failed sync retries after 60 s while the app is open).
 - **Known gap:** after restoring a phone, the Health Connect side starts empty (`health_links` is phone-only). Meals, weigh-ins and workouts we wrote are safe (Health Connect de-duplicates by our UUID), but activities and weigh-ins that were *read from* other apps may be read in a second time with new ids. A fix would store the Health Connect record id on those rows; decide before phase 4.
+
+## Backups
+
+- A snapshot is taken with `VACUUM INTO` (consistent while the server is running), written under a temporary name, checked (`integrity_check` and the migrations table) and only then renamed to `fitness-YYYYMMDD-HHMMSS.db` (UTC). The newest `BACKUP_KEEP` (default 14) are kept; only files with that name pattern are ever deleted.
+- Settings (environment): `BACKUP_HOUR` (0 to 23 in the server's time zone, default 3, or `off`), `BACKUP_KEEP`, `BACKUP_DIR` (default `/data/backups`, point it at another disk or a NAS mount for real protection: a backup on the same disk does not survive the disk).
+- `fitness backup` makes one now (works while the server runs: `docker exec <container> /fitness backup`). `fitness restore FILE` replaces the database; **stop the server first**. The replaced database and its `-wal`/`-shm` files are kept beside it as `fitness.db.before-restore-<time>`.
+- A backup holds every member's data and the password hashes, so treat the folder like the database itself.

@@ -230,3 +230,10 @@ Not checked, needs real use: drag-to-swap gesture on the week strip, Health Conn
 
 To run the server for these tests, from `server/`: `DATA_DIR=/tmp/fit-data ADDR=:8080 go run ./cmd/fitness`. The Docker image comes in step 8 (the Docker daemon was not running here, so the Dockerfile has never been built).
 
+## Phase 2, step 6: backups
+
+I ran: a backup taken from the running server, restored into an empty folder, a second server started from it and signed in with the same password, 55 of 55 rows present; a junk file refused. Not run: the nightly timer itself (it needs a night; the schedule arithmetic is unit tested) and the Docker `exec` form.
+
+- [ ] Leave the server running over a night: `/data/backups` has a new file in the morning and never more than `BACKUP_KEEP`
+- [ ] Set `BACKUP_DIR` to a folder on another disk and confirm the files appear there
+
