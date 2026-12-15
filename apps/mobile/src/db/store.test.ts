@@ -168,3 +168,29 @@ describe('batch', () => {
     expect((await outbox()).length).toBe(1);
   });
 });
+
+describe('onWrite', () => {
+  it('fires once after each top-level write and once after a whole batch, not on failures or reads', async () => {
+    let fired = 0;
+    const s = createStore(db, { now: () => now, onWrite: () => void fired++ });
+    const id = await s.insert('weigh_ins', { measured_at: now, weight_kg: 80 });
+    expect(fired).toBe(1);
+    await s.update('weigh_ins', id, { weight_kg: 81 });
+    expect(fired).toBe(2);
+    await s.remove('weigh_ins', id);
+    expect(fired).toBe(3);
+    await s.batch(async (tx) => {
+      await tx.insert('weigh_ins', { measured_at: now, weight_kg: 1 });
+      await tx.insert('weigh_ins', { measured_at: now, weight_kg: 2 });
+    });
+    expect(fired).toBe(4);
+    await expect(s.insert('weigh_ins', { bogus: 1 })).rejects.toThrow();
+    await expect(s.batch(async (tx) => { await tx.insert('weigh_ins', { measured_at: now, weight_kg: 3 }); throw new Error('boom'); })).rejects.toThrow('boom');
+    expect(fired).toBe(4);
+  });
+
+  it('a hook that throws does not fail the write', async () => {
+    const s = createStore(db, { now: () => now, onWrite: () => { throw new Error('hook'); } });
+    await expect(s.insert('weigh_ins', { measured_at: now, weight_kg: 80 })).resolves.toMatch(/^[0-9a-f-]{36}$/);
+  });
+});

@@ -1,6 +1,7 @@
 import { addDays, localDate, loggingConsistency, paceStatus, ringFraction, trendRatePerWeek, trendWeight, weekStartOf, workoutStreak, workoutsInRecentWeeks } from '@fitness/stats';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSyncStatus } from '../../sync/useSync';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, G, Line, Polyline, Text as SvgText } from 'react-native-svg';
@@ -34,7 +35,8 @@ export default function Progress() {
     setData(await loadProgress(app.db, t));
     setWeek(await loadWeekRings(app.db, weekStartOf(t)));
   }, [app]);
-  useEffect(() => void load(), [load]); // also on mount: the focus effect alone does not fire for the first screen after onboarding
+  const { dataVersion } = useSyncStatus(); // a sync that brought in rows reloads the screen
+  useEffect(() => void load(), [load, dataVersion]); // also on mount: the focus effect alone does not fire for the first screen after onboarding
   useFocusEffect(useCallback(() => void load(), [load]));
 
   const view = useMemo(() => {

@@ -2,6 +2,9 @@ import { assignWeekdays, firstSessionWeekday, templates, type Equipment } from '
 import { addDays, localDate, paceOptions, weekdayOf, type ActivityLevel, type Goal, type Sex } from '@fitness/stats';
 import { useEffect, useMemo, useState } from 'react';
 import { getHealthBridge, scheduleHealthSync } from '../health/runtime';
+import { ServerForm } from '../sync/ServerForm';
+import { useSyncStatus } from '../sync/useSync';
+import { loadSettings } from '../settings/db';
 import { HEALTH_OPTIONS } from '../health/options';
 import { appReturns } from '../health/appReturns';
 import { askPermissions } from '../health/permissions';
@@ -17,7 +20,7 @@ import { T } from '../ui/Text';
 import { useAppState } from '../state';
 import { color, font } from '../theme';
 import { derive, type Draft } from './derive';
-import { saveOnboarding, type Answers, type Experience } from './save';
+import { isOnboarded, saveOnboarding, type Answers, type Experience } from './save';
 
 // Health Connect comes second, not eighth as in the plan's list: it has to be asked before 'about' for weight to prefill.
 // TODO(later): prefill height too (needs a height read permission), and set the activity level from average steps.
@@ -58,7 +61,9 @@ const fmtDate = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString
 const fmtKcal = (n: number) => n.toLocaleString('en-US');
 
 export function Flow() {
-  const { app, finishOnboarding } = useAppState();
+  const { app, finishOnboarding, setUnits } = useAppState();
+  const sync = useSyncStatus();
+  const [useServer, setUseServer] = useState(false);
   const insets = useSafeAreaInsets();
   const [i, setI] = useState(0);
   const [d, setD] = useState<Full>(initial);
@@ -80,7 +85,7 @@ export function Flow() {
     d.goal === 'maintain' ||
     (paceOptions(d.goal ?? 'lose', d.weightKg).includes(d.paceKgPerWeek) && ((d.goal === 'lose' && d.goalWeightKg < d.weightKg) || (d.goal === 'gain' && d.goalWeightKg > d.weightKg)));
   const canContinue: Record<StepId, boolean> = {
-    where: true,
+    where: !useServer || sync.state !== 'off',
     health: true,
     about: d.sex !== null,
     goal: d.goal !== null && goalOk,
@@ -132,7 +137,22 @@ export function Flow() {
 
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24, gap: 16 }}>
         <Rise key={step}>
-          {step === 'where' && <Where />}
+          {step === 'where' && (
+            <Where
+              useServer={useServer}
+              setUseServer={setUseServer}
+              connected={sync.state !== 'off'}
+              server={sync.server}
+              userName={sync.userName}
+              onConnected={async () => {
+                // A phone that was wiped or replaced: the server already holds the profile, so there is nothing to ask again.
+                if (await isOnboarded(app.db)) {
+                  setUnits((await loadSettings(app.db))?.units ?? 'metric');
+                  finishOnboarding();
+                }
+              }}
+            />
+          )}
           {step === 'health' && <Health onWeight={(kg) => patch({ weightKg: kg })} />}
           {step === 'about' && <About d={d} patch={patch} />}
           {step === 'goal' && <GoalStep d={d} patch={patch} today={today} />}
@@ -167,18 +187,25 @@ const Group = ({ label, children }: { label: string; children: React.ReactNode }
   </View>
 );
 
-function Where() {
+function Where({ useServer, setUseServer, connected, server, userName, onConnected }: { useServer: boolean; setUseServer: (v: boolean) => void; connected: boolean; server: string | null; userName: string | null; onConnected: () => void }) {
   return (
     <View style={{ gap: 12 }}>
       <Heading title="Welcome to Kaizen" sub="Small steps, every week. First, where should your data live?" />
-      <Card selected>
+      <Card selected={!useServer} onPress={() => setUseServer(false)} disabled={connected}>
         <T v="strong">This phone</T>
-        <T v="body" style={{ marginTop: 4 }}>Everything is stored on this device and works with no signal.</T>
+        <T v="body" style={{ marginTop: 4 }}>Everything is stored on this device and works with no signal. You can connect a server later without losing anything.</T>
       </Card>
-      <Card disabled>
-        <T v="strong">Connect a server</T>
-        <T v="body" style={{ marginTop: 4 }}>Sync across phones and keep a backup. Coming later; you can add it any time without losing anything.</T>
+      <Card selected={useServer} onPress={() => setUseServer(true)}>
+        <T v="strong">My server</T>
+        <T v="body" style={{ marginTop: 4 }}>Sync across phones and keep a backup. Already have an account? Connect and your data comes back.</T>
       </Card>
+      {useServer && connected ? (
+        <Card selected>
+          <T v="strong">Connected</T>
+          <T v="body" style={{ marginTop: 4 }}>{userName} on {server}</T>
+        </Card>
+      ) : null}
+      {useServer && !connected ? <ServerForm onConnected={onConnected} /> : null}
     </View>
   );
 }

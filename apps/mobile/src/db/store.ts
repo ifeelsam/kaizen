@@ -19,8 +19,9 @@ export interface Store extends Tx {
 }
 
 // Every write goes through here so it is also recorded in the outbox, in the same transaction.
-// ponytail: applying rows pulled from the server (no outbox entry) lands with phase 2 sync.
-export function createStore(db: Db, opts: { now?: () => number; newId?: (ms: number) => string } = {}): Store {
+// Rows pulled from the server are applied in src/sync/apply.ts, which skips the outbox on purpose.
+// `onWrite` runs after every completed write (not on failure), so the app can schedule a sync.
+export function createStore(db: Db, opts: { now?: () => number; newId?: (ms: number) => string; onWrite?: () => void } = {}): Store {
   const now = opts.now ?? Date.now;
   const newId = opts.newId ?? createUuidv7();
   const columns = new Map<string, Set<string>>();
@@ -89,8 +90,32 @@ export function createStore(db: Db, opts: { now?: () => number; newId?: (ms: num
   });
 
   const inTx = ops((fn) => fn());
+  const top = ops((fn) => db.transaction(fn));
+  const wrote = () => {
+    try {
+      opts.onWrite?.();
+    } catch {
+      // a failing listener must never fail a save
+    }
+  };
   return {
-    ...ops((fn) => db.transaction(fn)),
-    batch: (fn) => db.transaction(() => fn(inTx)),
+    insert: async (table, values) => {
+      const id = await top.insert(table, values);
+      wrote();
+      return id;
+    },
+    update: async (table, id, patch) => {
+      await top.update(table, id, patch);
+      wrote();
+    },
+    remove: async (table, id) => {
+      await top.remove(table, id);
+      wrote();
+    },
+    batch: async (fn) => {
+      const out = await db.transaction(() => fn(inTx));
+      wrote();
+      return out;
+    },
   };
 }

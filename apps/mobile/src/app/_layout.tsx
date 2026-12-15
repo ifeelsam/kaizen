@@ -10,6 +10,7 @@ import { getApp, type App } from '../db/open';
 import { runHealthSync } from '../health/runtime';
 import { isOnboarded } from '../onboarding/save';
 import { loadSettings } from '../settings/db';
+import { startServerSync } from '../sync/runtime';
 import type { Units } from '../units/convert';
 import { AppContext } from '../state';
 import { color } from '../theme';
@@ -28,6 +29,11 @@ export default function RootLayout() {
     void runHealthSync(ready.app);
     const sub = AppState.addEventListener('change', (s) => s === 'active' && void runHealthSync(ready.app));
     return () => sub.remove();
+  }, [ready?.app]); // eslint-disable-line react-hooks/exhaustive-deps -- once per opened database
+  // The server: sync when the app opens, comes back to the front, and every 15 minutes (does nothing until one is connected).
+  useEffect(() => {
+    if (!ready) return;
+    return startServerSync(ready.app);
   }, [ready?.app]); // eslint-disable-line react-hooks/exhaustive-deps -- once per opened database
   const show = loaded && ready !== null;
   useEffect(() => {

@@ -2,6 +2,7 @@ import { sessionMinutes } from '@fitness/data';
 import { localDate, resolveWeek, ringFraction, topMuscleShares, weekStartOf, weightedSets } from '@fitness/stats';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
+import { useSyncStatus } from '../../sync/useSync';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { loadTargets } from '../../food/db';
@@ -45,7 +46,8 @@ export default function Today() {
     setPlanned({ dayId: d.id, name: muscles.length ? `${d.name} · ${muscles.join(' and ')}` : d.name, sub: `${d.exercises.length} exercises · ${sessionMinutes(d.exercises)} min${slot.short ? ' (short)' : ''}`, short: slot.short, date });
   }, [app]);
   // Load when the tab opens (the first screen after onboarding is never "focused" afresh) and each time it gains focus.
-  useEffect(() => void load(), [load]);
+  const { dataVersion } = useSyncStatus(); // a sync that brought in rows reloads the screen
+  useEffect(() => void load(), [load, dataVersion]);
   useFocusEffect(useCallback(() => void load(), [load]));
 
   if (!day) return <View style={{ flex: 1, backgroundColor: color.bg }} />;

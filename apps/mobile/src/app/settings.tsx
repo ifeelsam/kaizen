@@ -4,13 +4,17 @@ import { File, Paths } from 'expo-file-system';
 import { router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, Switch, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HEALTH_OPTIONS } from '../health/options';
 import { appReturns } from '../health/appReturns';
 import { askPermissions } from '../health/permissions';
 import { getHealthBridge, lastHealthSyncReport, runHealthSync } from '../health/runtime';
 import type { Permission } from '../health/types';
+import { agoText, hostOf } from '../sync/format';
+import { disconnectFromServer, runServerSync } from '../sync/runtime';
+import { ServerForm } from '../sync/ServerForm';
+import { useSyncStatus } from '../sync/useSync';
 import { loadSettings, saveSettings, type Settings, type SettingsPatch } from '../settings/db';
 import { exportAll } from '../settings/export';
 import { suggestTargets } from '../settings/suggest';
@@ -72,10 +76,7 @@ export default function SettingsScreen() {
         </Rise>
 
         <Rise delay={50}>
-          <View style={{ borderRadius: 24, backgroundColor: color.surface1, paddingVertical: 14, paddingHorizontal: 16 }}>
-            <T v="strong" style={{ fontSize: 17, fontFamily: font.extrabold }}>This phone</T>
-            <T v="muted">Your data is stored on this device. Connecting a server comes later.</T>
-          </View>
+          <ServerSection />
           {error ? <T v="muted" style={{ color: color.danger, marginTop: 10 }}>{error}</T> : null}
         </Rise>
 
@@ -157,6 +158,60 @@ const Section = ({ title, delay, children }: { title: string; delay: number; chi
     <View style={{ borderRadius: 22, backgroundColor: color.surface1, padding: 16 }}>{children}</View>
   </Rise>
 );
+
+function ServerSection() {
+  const { app } = useAppState();
+  const sync = useSyncStatus();
+  const [form, setForm] = useState<{ url: string } | null>(null);
+  const card = { borderRadius: 24, backgroundColor: color.surface1, paddingVertical: 14, paddingHorizontal: 16, gap: 10 } as const;
+
+  if (sync.state === 'off' || form) {
+    return (
+      <View style={card}>
+        <View>
+          <T v="strong" style={{ fontSize: 17, fontFamily: font.extrabold }}>This phone</T>
+          <T v="muted">Your data is stored on this device. Connect a server to sync across phones and keep a backup.</T>
+        </View>
+        {form ? <ServerForm initialUrl={form.url} onConnected={() => setForm(null)} /> : <Button label="Connect a server" kind="secondary" onPress={() => setForm({ url: '' })} />}
+      </View>
+    );
+  }
+
+  const signedOut = sync.error?.code === 'unauthorized';
+  const signOut = () =>
+    Alert.alert('Sign out of this server?', 'Everything stays on this phone. It just stops syncing until you connect again.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Sign out', style: 'destructive', onPress: () => void disconnectFromServer(app) },
+    ]);
+  const signInAgain = async () => {
+    const url = sync.server ?? '';
+    await disconnectFromServer(app);
+    setForm({ url });
+  };
+
+  return (
+    <View style={card}>
+      <View>
+        <T v="strong" style={{ fontSize: 17, fontFamily: font.extrabold }}>{hostOf(sync.server ?? '')}</T>
+        <T v="muted">Signed in as {sync.userName}</T>
+        <T v="muted">{sync.state === 'syncing' ? 'Syncing…' : `Last synced ${agoText(sync.lastAt, Date.now())}`}</T>
+      </View>
+      {sync.error ? (
+        <T v="muted" style={{ color: color.danger }}>
+          {signedOut ? 'The server signed this phone out. Sign in again; nothing on the phone is lost.' : sync.error.message}
+        </T>
+      ) : null}
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        {signedOut ? (
+          <Button label="Sign in again" onPress={() => void signInAgain()} style={{ flex: 1 }} />
+        ) : (
+          <Button label="Sync now" kind="secondary" disabled={sync.state === 'syncing'} onPress={() => void runServerSync(app)} style={{ flex: 1 }} />
+        )}
+        <Button label="Sign out" kind="secondary" onPress={signOut} style={{ flex: 1 }} />
+      </View>
+    </View>
+  );
+}
 
 const Stepper = ({ label, sign, onPress }: { label: string; sign: string; onPress: () => void }) => (
   <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>

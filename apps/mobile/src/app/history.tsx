@@ -1,6 +1,7 @@
 import { addDays, addMonths, localDate, monthCells, monthStartOf, resolveWeek, weekStartOf, type Slot } from '@fitness/stats';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
+import { useSyncStatus } from '../sync/useSync';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppState } from '../state';
@@ -22,9 +23,10 @@ export default function History() {
   const [sel, setSel] = useState(today);
   const [h, setH] = useState<HistoryMonth | null>(null);
 
+  const { dataVersion } = useSyncStatus();
   useEffect(() => {
     void loadHistoryMonth(app.db, month).then(setH);
-  }, [app, month]);
+  }, [app, month, dataVersion]);
 
   // What the plan holds for each day of this month (after swaps and rest days).
   const plan = useMemo(() => {
