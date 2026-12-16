@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The dumbbell from the tab bar, as a one-colour notification icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <path
+      android:strokeColor="#FFFFFF"
+      android:strokeWidth="2.2"
+      android:strokeLineCap="round"
+      android:pathData="M6,7v10M18,7v10M3,10v4M21,10v4M6,12h12" />
+</vector>

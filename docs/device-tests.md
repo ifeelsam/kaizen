@@ -284,10 +284,23 @@ The app draws edge to edge, where Android no longer resizes the window for the o
 **Not checked on a device:**
 - The "Finish or discard?" question for a workout open more than 3 hours with nothing logged (the rule is unit tested; the dialog itself was not triggered).
 - The "Another workout is still running" dialog when starting a second workout.
-- **Not built:** the Android ongoing notification that shows the same bar when the app is closed (needs a notification library and a foreground service). The rest timer itself survives closing the app, because it is stored as an end time.
 
 - [ ] Start a workout, leave the app for a few minutes, come back: the clock is right, and if a rest was running it shows the right time left (or none)
 - [ ] Start a workout from Train while another is running: you are asked to finish or discard it
 - [ ] Leave a workout open with nothing logged for 3+ hours, open the app: "Finish or discard?" appears once
 - [ ] The pulsing dot and the bar look right on your phone (the bar sits above the tab bar, the lime + does not overlap the pill on a narrow screen)
 - [ ] On a day Health Connect gives the same walk twice, Today shows it once
+
+## Workout notification (0.2.4)
+
+**Checked on the emulator (a fresh install on a scratch Android 37 emulator):** starting a workout and leaving the app posts an ongoing, silent notification (dumbbell icon, title "Barbell Squat", text "Full body A · set 1 of 3", the system's own counting-up clock); coming back to the app removes it.
+
+**Not checked:** the expanded look of the notification on a real phone's shade, the countdown during a rest, what happens when you finish the workout while the app is in the background (there is no way to from the app), and the permission prompt on first workout (granted by command on the emulator).
+
+**Known limits:** the clock is drawn by Android, so it keeps ticking with the app asleep, but the text (exercise, set) only updates when the app is running. If a rest ends while the app is asleep the notification keeps showing "Resting" at 0:00 until you open the app. Android 14+ lets you swipe an ongoing notification away; it comes back the next time you leave the app.
+
+- [ ] Start a workout, press Home: the notification appears with the right exercise and a ticking clock
+- [ ] Log a set, so a rest starts, press Home: "Resting" with a countdown and the next set
+- [ ] Tap the notification: the app opens to where you were
+- [ ] Come back to the app: the notification is gone. Finish the workout: it does not come back when you leave
+- [ ] First workout on Android 13+: a permission question appears once. Say no: the workout still works

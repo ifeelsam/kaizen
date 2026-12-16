@@ -5,6 +5,7 @@ import { Text, type ColorValue } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { color, font } from '../../theme';
 import { ActiveWorkoutBar } from '../../ui/ActiveWorkoutBar';
+import { useOngoingNotification } from '../../workout/ongoing';
 import { useActiveWorkout } from '../../workout/useActive';
 
 // The three icons from the design's bottom nav (design/screens/BTrain.dc.html), drawn in the tab's colour.
@@ -40,6 +41,7 @@ const label = (text: string, runningTint = false) =>
   };
 
 export default function TabsLayout() {
+  useOngoingNotification();
   return (
     <Tabs
       tabBar={(props) => (

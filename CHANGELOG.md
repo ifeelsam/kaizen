@@ -2,6 +2,11 @@
 
 All notable changes to Kaizen. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). The app is Android only for now; each release has an APK attached on the [Releases page](../../releases).
 
+## [0.2.4] - 2026-12-16
+
+### Added
+- **A "workout running" notification** (Android). When you leave the app during a workout, a quiet notification shows the exercise and set with a clock that keeps ticking, and during a rest it switches to "Resting" with the time left counting down and what comes next. It goes away when you come back to the app or finish the workout. Android 13 and newer asks once for permission to show it; the workout works the same if you say no.
+
 ## [0.2.3] - 2026-12-16
 
 ### Changed
