@@ -30,6 +30,7 @@ import { Segmented } from '../ui/Segmented';
 import { T } from '../ui/Text';
 import { StatusBarShield } from '../ui/StatusBarShield';
 import { clock } from '../workout/cursor';
+import { Glyph } from '../ui/Glyphs';
 
 export default function SettingsScreen() {
   const { app, units, setUnits } = useAppState();
@@ -71,7 +72,7 @@ export default function SettingsScreen() {
       <FormScroll contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: insets.bottom + 32, gap: 22 }}>
         <Rise style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: color.surface1, alignItems: 'center', justifyContent: 'center' }}>
-            <T v="strong" style={{ fontSize: 22, lineHeight: 26 }}>‹</T>
+            <Glyph name="back" size={22} />
           </Pressable>
           <T v="title">Settings</T>
         </Rise>

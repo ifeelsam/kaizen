@@ -15,6 +15,7 @@ import { Chip } from '../ui/Chip';
 import { Rise } from '../ui/Rise';
 import { T } from '../ui/Text';
 import { StatusBarShield } from '../ui/StatusBarShield';
+import { Glyph } from '../ui/Glyphs';
 
 interface Line {
   key: number;
@@ -144,7 +145,7 @@ export default function Log() {
               <T v="muted" style={{ fontSize: 14 }}>{time}</T>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => router.back()} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: color.surface1, alignItems: 'center', justifyContent: 'center' }}>
-              <T v="strong" style={{ fontSize: 18 }}>✕</T>
+              <Glyph name="close" size={18} />
             </Pressable>
           </View>
           <View style={{ marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -167,7 +168,7 @@ export default function Log() {
             />
             {query ? (
               <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery('')} hitSlop={8}>
-                <T v="strong" style={{ color: color.muted }}>✕</T>
+                <Glyph name="close" size={16} stroke={color.muted} />
               </Pressable>
             ) : null}
           </View>
@@ -187,13 +188,13 @@ export default function Log() {
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', borderRadius: 22, backgroundColor: color.surface2 }}>
                 <Pressable accessibilityRole="button" accessibilityLabel={l.qty - step <= 0 ? `Remove ${l.food.name}` : `Less ${l.food.name}`} onPress={() => setQty(l.key, Number((l.qty - step).toFixed(2)))} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                  <T v="strong" style={{ fontSize: 20 }}>−</T>
+                  <Glyph name="minus" size={18} />
                 </Pressable>
                 <Pressable accessibilityRole="button" accessibilityLabel={`Change unit, now ${l.unit}`} onPress={() => cycleUnit(l)} style={{ minWidth: 62, alignItems: 'center' }}>
                   <T v="strong" style={{ fontSize: 13 }}>{portionLabel(l.qty, l.unit)}</T>
                 </Pressable>
                 <Pressable accessibilityRole="button" accessibilityLabel={`More ${l.food.name}`} onPress={() => setQty(l.key, Number((l.qty + step).toFixed(2)))} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                  <T v="strong" style={{ fontSize: 20 }}>+</T>
+                  <Glyph name="plus" size={18} />
                 </Pressable>
               </View>
             </View>

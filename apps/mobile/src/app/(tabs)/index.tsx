@@ -25,6 +25,7 @@ import { clock } from '../../workout/cursor';
 import { discardWorkout, finishWorkout } from '../../workout/db';
 import { elapsedAt, isStale, restLeftAt } from '../../workout/snapshot';
 import { refreshActiveWorkout, useActiveWorkout } from '../../workout/useActive';
+import { Glyph } from '../../ui/Glyphs';
 
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 const steps = (n: number) => (n % 1000 === 0 ? `${n / 1000}k` : fmt(n));
@@ -135,7 +136,7 @@ export default function Today() {
       {snap ? null : <Rise delay={600} style={{ position: 'absolute', left: 16, right: 16, bottom: 16 }}>
         <View style={{ flexDirection: 'row', gap: 8, padding: 6, borderRadius: 28, backgroundColor: color.surface1, borderWidth: 1, borderColor: color.surface2 }}>
           <Pressable accessibilityRole="button" onPress={() => router.push('/log')} style={({ pressed }) => ({ flex: 2, height: 46, borderRadius: 23, backgroundColor: color.lime, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-            <T v="strong" style={{ color: '#000000', fontFamily: font.extrabold, fontSize: 15 }}>＋ Log food</T>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ marginTop: 2 }}><Glyph name="plus" size={16} stroke="#000000" width={2.8} /></View><T v="strong" style={{ color: '#000000', fontFamily: font.extrabold, fontSize: 15 }}>Log food</T></View>
           </Pressable>
           <Pressable accessibilityRole="button" onPress={() => router.push('/weigh-in')} style={({ pressed }) => ({ flex: 1.2, height: 46, borderRadius: 23, backgroundColor: color.surface2, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.97 : 1 }] })}>
             <T v="strong" style={{ fontSize: 15 }}>Weigh in</T>
@@ -233,7 +234,7 @@ function Row({ item, now, planned, live, liveAt }: { item: TimelineItem; now: nu
         {dot(color.bg, '#48484A')}
         <T v="body" style={{ flex: 1, fontSize: 15, color: color.muted }}>{SLOT_LABEL[item.slot]}</T>
         <Pressable accessibilityRole="button" accessibilityLabel={`Log ${item.slot}`} onPress={() => router.push({ pathname: '/log', params: { slot: item.slot } })} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: color.surface2, justifyContent: 'center' }}>
-          <T v="strong" style={{ fontSize: 13 }}>＋ Log</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><View style={{ marginTop: 2 }}><Glyph name="plus" size={14} /></View><T v="strong" style={{ fontSize: 13 }}>Log</T></View>
         </Pressable>
       </View>
     );

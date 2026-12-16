@@ -17,6 +17,7 @@ import { StatusBarShield } from '../ui/StatusBarShield';
 import { clock, currentPosition, currentSetIndex, nextPosition, restLeftMs, totals } from '../workout/cursor';
 import { addSet, discardWorkout, finishWorkout, getRest, loadSession, logSet, removeSet, setRest, type Rest, type SessionData } from '../workout/db';
 import { useUnits } from '../units/useUnits';
+import { Glyph } from '../ui/Glyphs';
 
 const CIRCUMFERENCE = 2 * Math.PI * 34;
 
@@ -211,7 +212,7 @@ export default function Workout() {
       <View style={{ marginTop: 2, flexDirection: 'row', justifyContent: 'space-between', alignSelf: 'stretch' }}>
         {[['−', down, 'Less'], ['+', up, 'More']].map(([sign, fn, word]) => (
           <Pressable key={sign as string} accessibilityRole="button" accessibilityLabel={`${word} ${label.toLowerCase()}`} onPress={fn as () => void} style={({ pressed }) => ({ width: 52, height: 44, borderRadius: 22, backgroundColor: color.surface2, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.94 : 1 }] })}>
-            <T v="strong" style={{ fontSize: 22, lineHeight: 26 }}>{sign as string}</T>
+            <Glyph name={sign === '−' ? 'minus' : 'plus'} size={20} />
           </Pressable>
         ))}
       </View>
@@ -226,7 +227,7 @@ export default function Workout() {
         <Rise>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Pressable accessibilityRole="button" accessibilityLabel="Minimize workout" onPress={() => router.back()} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: color.surface1, alignItems: 'center', justifyContent: 'center' }}>
-              <T v="strong" style={{ fontSize: 20, lineHeight: 24 }}>⌄</T>
+              <Glyph name="down" size={22} />
             </Pressable>
             <View style={{ alignItems: 'center' }}>
               <T v="strong" style={{ fontFamily: font.extrabold }}>{session.name}</T>

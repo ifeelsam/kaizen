@@ -9,6 +9,7 @@ import { Button } from '../ui/Button';
 import { NumberField } from '../ui/NumberField';
 import { fmtWeight, toKg, weightLabel } from '../units/convert';
 import { T } from '../ui/Text';
+import { Glyph } from '../ui/Glyphs';
 
 /** One number: today's weight, in your unit (stored as kg). Starts from your last weigh-in. */
 export default function WeighIn() {
@@ -40,7 +41,7 @@ export default function WeighIn() {
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <T v="title" style={{ fontSize: 28 }}>Weigh-in</T>
         <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => router.back()} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: color.surface1, alignItems: 'center', justifyContent: 'center' }}>
-          <T v="strong" style={{ fontSize: 18 }}>✕</T>
+          <Glyph name="close" size={18} />
         </Pressable>
       </View>
       <T v="body">Weigh at about the same time each day if you can. One heavy day barely moves your trend.</T>

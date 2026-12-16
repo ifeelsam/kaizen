@@ -9,6 +9,7 @@ import { color, font } from '../theme';
 import { parseNumber } from '../ui/number';
 import { Button } from '../ui/Button';
 import { T } from '../ui/Text';
+import { Glyph } from '../ui/Glyphs';
 
 /** Make your own food: numbers per 100 g, and optionally one portion such as "1 katori = 170 g". */
 export default function CustomFood() {
@@ -46,7 +47,7 @@ export default function CustomFood() {
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <T v="title" style={{ fontSize: 28 }}>Your own food</T>
           <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => router.back()} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: color.surface1, alignItems: 'center', justifyContent: 'center' }}>
-            <T v="strong" style={{ fontSize: 18 }}>✕</T>
+            <Glyph name="close" size={18} />
           </Pressable>
         </View>
         <T v="body">Numbers for 100 g, from the pack or your own working. Add a portion so you can log it as "1 katori".</T>

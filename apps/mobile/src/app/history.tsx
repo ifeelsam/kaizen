@@ -13,6 +13,7 @@ import { Button } from '../ui/Button';
 import { Rise } from '../ui/Rise';
 import { T } from '../ui/Text';
 import { StatusBarShield } from '../ui/StatusBarShield';
+import { Glyph } from '../ui/Glyphs';
 
 export default function History() {
   const { app } = useAppState();
@@ -62,7 +63,7 @@ export default function History() {
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 40, gap: 16 }}>
         <Rise style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Back to Train" onPress={() => router.back()} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: color.surface1, alignItems: 'center', justifyContent: 'center' }}>
-            <T v="strong" style={{ fontSize: 22, lineHeight: 26 }}>‹</T>
+            <Glyph name="back" size={22} />
           </Pressable>
           <T v="title">History</T>
         </Rise>
@@ -71,11 +72,11 @@ export default function History() {
           <View style={{ borderRadius: 26, backgroundColor: color.surface1, paddingTop: 10, paddingHorizontal: 12, paddingBottom: 16 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <Pressable accessibilityRole="button" accessibilityLabel="Previous month" onPress={() => setMonth(addMonths(month, -1))} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                <T v="strong" style={{ fontSize: 22 }}>‹</T>
+                <Glyph name="back" size={22} />
               </Pressable>
               <T v="strong" style={{ fontFamily: font.extrabold, fontSize: 17 }}>{monthName}</T>
               <Pressable accessibilityRole="button" accessibilityLabel="Next month" onPress={() => setMonth(addMonths(month, 1))} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                <T v="strong" style={{ fontSize: 22 }}>›</T>
+                <Glyph name="next" size={22} />
               </Pressable>
             </View>
             <View style={{ flexDirection: 'row', marginTop: 4 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">

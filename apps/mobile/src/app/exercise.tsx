@@ -12,6 +12,7 @@ import { Rise } from '../ui/Rise';
 import { StatusBarShield } from '../ui/StatusBarShield';
 import { T } from '../ui/Text';
 import { useUnits } from '../units/useUnits';
+import { Glyph } from '../ui/Glyphs';
 
 const shortDate = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
 const monthDay = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
@@ -42,7 +43,7 @@ export default function Exercise() {
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: insets.bottom + 40, gap: 16 }}>
         <Rise style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: color.surface1, alignItems: 'center', justifyContent: 'center' }}>
-            <T v="strong" style={{ fontSize: 22, lineHeight: 26 }}>‹</T>
+            <Glyph name="back" size={22} />
           </Pressable>
           <T v="title" style={{ flex: 1, fontSize: 24, lineHeight: 28 }} numberOfLines={2}>{guide?.name ?? 'Exercise'}</T>
         </Rise>

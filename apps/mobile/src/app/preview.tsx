@@ -16,6 +16,7 @@ import { loadDayPreview, type PreviewExercise } from '../workout/db';
 import { startWorkoutAsking } from '../workout/startFlow';
 import { useUnits } from '../units/useUnits';
 import { lastLabel } from '../workout/format';
+import { Glyph } from '../ui/Glyphs';
 
 export default function Preview() {
   const { dayId, date, short } = useLocalSearchParams<{ dayId: string; date: string; short?: string }>();
@@ -52,7 +53,7 @@ export default function Preview() {
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 150, gap: 18 }}>
         <Rise>
           <Pressable accessibilityRole="button" accessibilityLabel="Back to Train" onPress={() => router.back()} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: color.surface1, alignItems: 'center', justifyContent: 'center' }}>
-            <T v="strong" style={{ fontSize: 22, lineHeight: 26 }}>‹</T>
+            <Glyph name="back" size={22} />
           </Pressable>
         </Rise>
         <Rise delay={60}>

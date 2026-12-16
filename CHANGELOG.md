@@ -2,6 +2,11 @@
 
 All notable changes to Kaizen. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). The app is Android only for now; each release has an APK attached on the [Releases page](../../releases).
 
+## [0.2.5] - 2026-12-16
+
+### Fixed
+- The back arrows, the + and − buttons (workout, food log, number fields), the month arrows on History and the minimize arrow on the workout, and the ✕ close buttons (Log food, Weigh in, Make your own food) and the clear-search ✕ are now drawn instead of typed, so they sit exactly in the middle of their buttons. Before, they hung a little low.
+
 ## [0.2.4] - 2026-12-16
 
 ### Added
