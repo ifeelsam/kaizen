@@ -10,3 +10,4 @@ export * from './targets';
 export * from './trend';
 export * from './exercise-history';
 export * from './activities';
+export * from './adaptive';
