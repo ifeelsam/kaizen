@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/ifeelsam/fitness/server/internal/barcode"
 	"github.com/ifeelsam/fitness/server/internal/catalog"
 	"github.com/ifeelsam/fitness/server/internal/store"
 )
@@ -19,9 +20,12 @@ type Server struct {
 	PublicURL string
 	DB        *sql.DB
 	Now       func() time.Time // tests set this; nil means the real clock
+	// BarcodeURL is where product barcodes are looked up. Empty means Open Food Facts; tests point it at a fake.
+	BarcodeURL string
 
 	q        *store.Queries
 	cat      *catalog.Catalog
+	barcodes *barcode.Lookup
 	logins   *throttle
 	handler  http.Handler
 	initErr  error
@@ -49,6 +53,7 @@ func (s *Server) Handler() http.Handler {
 	s.initDone = true
 	s.q = store.New(s.DB)
 	s.cat = catalog.Load()
+	s.barcodes = &barcode.Lookup{DB: s.DB, BaseURL: s.BarcodeURL, Now: s.now}
 	s.logins = newThrottle(10, 15*time.Minute)
 	rules, err := accessRules()
 	if err != nil {

@@ -356,6 +356,32 @@ paths:
                   additionalProperties: true
         default:
           $ref: '#/components/responses/ErrorResponse'
+  /api/catalog/barcodes/{code}:
+    get:
+      operationId: getCatalogBarcode
+      summary: A packaged food by its barcode
+      description: >
+        Looked up in Open Food Facts by the server and remembered, so the phone never calls a third party and a product
+        is asked about once. 404 `not_found` when the product is not there or lists no calories, 502 `upstream` when
+        Open Food Facts cannot be reached and nothing is saved.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: code
+          in: path
+          required: true
+          description: 8 to 14 digits (EAN-8, UPC-A, EAN-13, ITF-14).
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The product, per 100 g
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BarcodeProduct'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
 components:
   securitySchemes:
     bearerAuth:
@@ -390,6 +416,35 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
   schemas:
+    BarcodeProduct:
+      type: object
+      required: [code, name, kcal100, protein100, carbs100, fat100]
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        brand:
+          type: string
+        kcal100:
+          type: number
+          format: double
+        protein100:
+          type: number
+          format: double
+        carbs100:
+          type: number
+          format: double
+        fat100:
+          type: number
+          format: double
+        servingGrams:
+          type: number
+          format: double
+          description: Weight of one serving, when the package says.
+        servingLabel:
+          type: string
+          description: The package's own words for a serving, such as "1 biscuit (15 g)".
     CatalogInfo:
       type: object
       required: [catalog, exercises, foods, templates]

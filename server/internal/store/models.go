@@ -8,6 +8,13 @@ import (
 	"database/sql"
 )
 
+type Barcode struct {
+	Code      string
+	Status    string
+	Data      string
+	FetchedAt int64
+}
+
 type Device struct {
 	ID         string
 	UserID     string

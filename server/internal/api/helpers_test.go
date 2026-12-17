@@ -35,7 +35,8 @@ type env struct {
 	s   *Server
 }
 
-func newEnv(t *testing.T) *env {
+// newEnv starts a server on an in-memory database. `configure` sets fields on the Server before it starts.
+func newEnv(t *testing.T, configure ...func(*Server)) *env {
 	t.Helper()
 	d, err := db.Open(":memory:", migrations.FS)
 	if err != nil {
@@ -43,6 +44,9 @@ func newEnv(t *testing.T) *env {
 	}
 	clk := &clock{t: time.Date(2026, 12, 15, 9, 0, 0, 0, time.UTC)}
 	s := &Server{Version: "test", PublicURL: "https://fit.example.com/", DB: d, Now: clk.now}
+	for _, c := range configure {
+		c(s)
+	}
 	srv := httptest.NewServer(s.Handler())
 	t.Cleanup(func() { srv.Close(); d.Close() })
 	return &env{t: t, srv: srv, clk: clk, s: s}

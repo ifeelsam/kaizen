@@ -1,7 +1,10 @@
 package api
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 )
 
@@ -59,5 +62,51 @@ func TestCatalogFoodSearch(t *testing.T) {
 	}
 	if st := e.call("GET", "/api/catalog/foods", tok, nil, nil); st != 400 {
 		t.Fatalf("missing q: %d", st)
+	}
+}
+
+func TestCatalogBarcode(t *testing.T) {
+	var asked []string
+	off := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = append(asked, r.URL.Path)
+		switch {
+		case strings.Contains(r.URL.Path, "5000168001001"):
+			w.Write([]byte(`{"status":1,"product":{"product_name":"Digestive biscuits","brands":"McVitie's","nutriments":{"energy-kcal_100g":471.4,"proteins_100g":6.8,"carbohydrates_100g":62,"fat_100g":20},"serving_quantity":15,"serving_size":"1 biscuit (15 g)"}}`))
+		case strings.Contains(r.URL.Path, "12345670"):
+			w.WriteHeader(404)
+			w.Write([]byte(`{"status":0}`))
+		default:
+			w.WriteHeader(503)
+		}
+	}))
+	defer off.Close()
+
+	e := newEnv(t, func(s *Server) { s.BarcodeURL = off.URL })
+	tok := e.setup()
+	if st := e.call("GET", "/api/catalog/barcodes/5000168001001", "", nil, nil); st != 401 {
+		t.Fatalf("signed out: %d", st)
+	}
+	var p BarcodeProduct
+	if st := e.call("GET", "/api/catalog/barcodes/5000168001001", tok, nil, &p); st != 200 {
+		t.Fatalf("found: %d", st)
+	}
+	if p.Name != "Digestive biscuits" || p.Kcal100 != 471.4 || p.Protein100 != 6.8 || p.ServingGrams == nil || *p.ServingGrams != 15 || p.Brand == nil || *p.Brand != "McVitie's" {
+		t.Fatalf("product: %+v", p)
+	}
+	e.call("GET", "/api/catalog/barcodes/5000168001001", tok, nil, &p)
+	if len(asked) != 1 {
+		t.Fatalf("the second lookup should come from the saved answer: %v", asked)
+	}
+	if st, code := e.code("GET", "/api/catalog/barcodes/12345670", tok, nil); st != 404 || code != "not_found" {
+		t.Fatalf("missing: %d %s", st, code)
+	}
+	if st, code := e.code("GET", "/api/catalog/barcodes/87654321", tok, nil); st != 502 || code != "upstream" {
+		t.Fatalf("upstream down: %d %s", st, code)
+	}
+	if st, code := e.code("GET", "/api/catalog/barcodes/notabarcode", tok, nil); st != 400 || code != "bad_request" {
+		t.Fatalf("bad code: %d %s", st, code)
+	}
+	if len(asked) != 3 {
+		t.Fatalf("a bad code must not reach Open Food Facts: %v", asked)
 	}
 }
