@@ -2,6 +2,11 @@
 
 All notable changes to Kaizen. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). The app is Android only for now; each release has an APK attached on the [Releases page](../../releases).
 
+## [0.6.0] - 2026-12-17
+
+### Added
+- **Swap an exercise mid-workout.** The machine is taken? On the live workout, tap **Swap** next to the set count (it shows until you log a set of that exercise) and pick a stand-in from a short list: the same main muscle, the same kind of movement, and preferably a different kind of equipment (a dumbbell version of a machine lift). The new exercise takes over every set of that slot with your last weight for it. It only changes today's workout; your program is untouched.
+
 ## [0.5.0] - 2026-12-17
 
 ### Added

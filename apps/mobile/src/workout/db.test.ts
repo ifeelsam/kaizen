@@ -6,7 +6,7 @@ import { createStore, type Store } from '../db/store';
 import { memoryDb } from '../db/testDb';
 import type { Db } from '../db/types';
 import { saveOnboarding, type Answers } from '../onboarding/save';
-import { WorkoutRunningError, activeSession, addSet, discardWorkout, removeSet, reopenWorkout, finishWorkout, getRest, loadDayPreview, loadLastSets, loadSession, loadSessionRecords, logSet, previousVolume, setRest, startWorkout } from './db';
+import { WorkoutRunningError, swapExercise, activeSession, addSet, discardWorkout, removeSet, reopenWorkout, finishWorkout, getRest, loadDayPreview, loadLastSets, loadSession, loadSessionRecords, logSet, previousVolume, setRest, startWorkout } from './db';
 
 const DAY = 86_400_000;
 const T0 = Date.UTC(2026, 11, 14, 9, 0, 0); // Mon 14 Dec 2026, 09:00
@@ -384,5 +384,69 @@ describe('editing a finished workout', () => {
     expect(s.exercises[0]!.sets.map((x) => x.id)).not.toContain(set.id);
     expect((await all<{ deleted: number }>('SELECT deleted FROM sets WHERE id = ?', [set.id]))[0]!.deleted).toBe(1);
     expect(await loadLastSets(db, ['Barbell_Squat'])).toEqual({});
+  });
+});
+
+describe('swapExercise', () => {
+  const OTHER = 'Dumbbell_Bench_Press';
+
+  async function started() {
+    const id = await startWorkout(db, store, { dayId: dayA, date: MON, short: false, now: T0 });
+    const s = await loadSession(db, id);
+    return { id, first: s.exercises[0]!, second: s.exercises[1]! };
+  }
+
+  it('uses the other exercise for every set of that slot, in this workout only', async () => {
+    const { id, first } = await started();
+    await swapExercise(db, store, id, first.position, OTHER);
+    const after = await loadSession(db, id);
+    const slot = after.exercises.find((e) => e.position === first.position)!;
+    expect(slot.exerciseId).toBe(OTHER);
+    expect(slot.sets).toHaveLength(first.sets.length);
+    // the program itself is unchanged
+    expect((await all('SELECT exercise_id FROM program_day_exercises WHERE program_day_id = ? AND exercise_id = ?', [dayA, OTHER])).length).toBe(0);
+  });
+
+  it('takes the weight from your last time with the new exercise, or starts from nothing', async () => {
+    const { id, first } = await started();
+    await history(OTHER, [[22.5, 10], [22.5, 10], [22.5, 10]]);
+    await swapExercise(db, store, id, first.position, OTHER);
+    const slot = (await loadSession(db, id)).exercises.find((e) => e.position === first.position)!;
+    expect(slot.sets.every((s) => s.weightKg === 22.5 + first.stepKg || s.weightKg === 22.5)).toBe(true);
+    expect(slot.sets[0]!.weightKg).toBeGreaterThan(0);
+  });
+
+  it('is queued for sync like any change: every set of the slot is stamped and in the outbox', async () => {
+    const { id, first } = await started();
+    const later = createStore(db, { now: () => T0 + 60_000 });
+    await swapExercise(db, later, id, first.position, OTHER);
+    for (const s of first.sets) {
+      const [row] = await all<{ updated_at: number; exercise_id: string }>('SELECT updated_at, exercise_id FROM sets WHERE id = ?', [s.id]);
+      expect(row).toMatchObject({ updated_at: T0 + 60_000, exercise_id: OTHER });
+      const [q] = await all<{ queued_at: number }>("SELECT queued_at FROM outbox WHERE table_name = 'sets' AND row_id = ?", [s.id]);
+      expect(q!.queued_at).toBe(T0 + 60_000);
+    }
+  });
+
+  it('refuses once a set of that exercise is logged', async () => {
+    const { id, first } = await started();
+    await logSet(store, first.sets[0]!.id, { weightKg: 50, reps: 8 }, T0 + 1000);
+    await expect(swapExercise(db, store, id, first.position, OTHER)).rejects.toThrow(/already logged/);
+    expect((await loadSession(db, id)).exercises[0]!.exerciseId).toBe(first.exerciseId);
+  });
+
+  it('refuses an exercise that is already in the workout, one that does not exist, and a slot that does not exist', async () => {
+    const { id, first, second } = await started();
+    await expect(swapExercise(db, store, id, first.position, second.exerciseId)).rejects.toThrow(/already in this workout/);
+    await expect(swapExercise(db, store, id, first.position, 'nope')).rejects.toThrow(/not found/);
+    await expect(swapExercise(db, store, id, 99, OTHER)).rejects.toThrow(/no exercise at position/);
+  });
+
+  it('swapping to the same exercise changes nothing, and a finished workout cannot be changed', async () => {
+    const { id, first } = await started();
+    await swapExercise(db, store, id, first.position, first.exerciseId);
+    expect((await loadSession(db, id)).exercises[0]!.exerciseId).toBe(first.exerciseId);
+    await finishWorkout(db, store, id, T0 + 5000);
+    await expect(swapExercise(db, store, id, first.position, OTHER)).rejects.toThrow(/finished/);
   });
 });

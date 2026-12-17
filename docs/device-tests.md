@@ -339,3 +339,11 @@ The app draws edge to edge, where Android no longer resizes the window for the o
 - [ ] "2 tbsp ghee", "1 glass milk", "200 g chicken": the right units; a unit the food does not have shows "(check the amount)"
 - [ ] A word it cannot find shows "No match for ..." in pink and does not block adding the rest
 - [ ] A single food typed alone ("roti") still shows the normal search results with no meal card
+
+## Swap an exercise (0.6.0)
+
+- [ ] Start a workout, tap Swap on the first exercise: a sheet lists stand-ins for the same muscle with their equipment; the first ones are a different kind of equipment
+- [ ] Pick one: the exercise name, picture and sets change; weights start from your last time with it (or 0 the first time); the program on Train is unchanged afterwards
+- [ ] Log a set of an exercise: its Swap button is gone
+- [ ] Swap, finish the workout, open it in History: it shows the exercise you actually did
+- [ ] Sync to your server and restore on another phone (or after a wipe): the swapped exercise is the one that comes back

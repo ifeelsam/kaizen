@@ -287,3 +287,27 @@ export async function addSet(db: Db, store: Store, sessionId: string, position: 
 
 /** Removes a set (a tombstone, never a hard delete). */
 export const removeSet = (store: Store, setId: string) => store.remove('sets', setId);
+
+/**
+ * Uses a different exercise for one slot of today's workout ("the machine is taken"). Only for this workout: the program
+ * is not touched. The sets keep their number and the slot's rep range, and take their weight from your last time with the
+ * new exercise. Not allowed once a set of the slot is done (it would be two exercises in one slot), or if the new exercise is
+ * already somewhere in the workout.
+ */
+export async function swapExercise(db: Db, store: Store, sessionId: string, position: number, newExerciseId: string): Promise<void> {
+  const session = await loadSession(db, sessionId);
+  if (session.status !== 'active') throw new Error('this workout is finished');
+  const slot = session.exercises.find((e) => e.position === position);
+  if (!slot) throw new Error(`no exercise at position ${position}`);
+  if (slot.sets.some((s) => s.done)) throw new Error('you have already logged a set of this exercise, so it cannot be swapped');
+  if (slot.exerciseId === newExerciseId) return;
+  if (session.exercises.some((e) => e.exerciseId === newExerciseId)) throw new Error('that exercise is already in this workout');
+  const [known] = await db.all<{ id: string }>('SELECT id FROM exercises WHERE id = ?', [newExerciseId]);
+  if (!known) throw new Error(`exercise ${newExerciseId} not found`);
+
+  const last = await loadLastSets(db, [newExerciseId]);
+  const next = suggestNext(last[newExerciseId] ?? null, slot, slot.stepKg);
+  await store.batch(async (tx) => {
+    for (const s of slot.sets) await tx.update('sets', s.id, { exercise_id: newExerciseId, weight_kg: next.weightKg, reps: next.reps });
+  });
+}

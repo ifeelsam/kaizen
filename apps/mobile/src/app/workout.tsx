@@ -15,7 +15,9 @@ import { Rise } from '../ui/Rise';
 import { T } from '../ui/Text';
 import { StatusBarShield } from '../ui/StatusBarShield';
 import { clock, currentPosition, currentSetIndex, nextPosition, restLeftMs, totals } from '../workout/cursor';
-import { addSet, discardWorkout, finishWorkout, getRest, loadSession, logSet, removeSet, setRest, type Rest, type SessionData } from '../workout/db';
+import { addSet, discardWorkout, finishWorkout, getRest, loadSession, logSet, removeSet, setRest, swapExercise, type Rest, type SessionData } from '../workout/db';
+import { swapCandidates, type SwapExercise } from '../exercise/swap';
+import { SwapSheet } from '../ui/SwapSheet';
 import { useUnits } from '../units/useUnits';
 import { Glyph } from '../ui/Glyphs';
 
@@ -35,6 +37,7 @@ export default function Workout() {
   const [restLen, setRestLen] = useState(90_000); // the current rest; the default lives in Settings
   const [now, setNow] = useState(Date.now());
   const [busy, setBusy] = useState(false);
+  const [swapFor, setSwapFor] = useState<SwapExercise[] | null>(null);
 
   // Slide the workout down to get back to the app. It keeps running: the clock, the rest timer and every logged set are in the database.
   const nav = useNavigation();
@@ -175,6 +178,22 @@ export default function Workout() {
     ]);
   };
 
+  const openSwap = async () => {
+    if (!session || !ex) return;
+    if (ex.sets.some((x) => x.done)) return Alert.alert('Already started', 'You have logged a set of this exercise, so it cannot be swapped. Finish it, or add the other exercise another time.');
+    setSwapFor(await swapCandidates(app.db, ex.exerciseId, session.exercises.map((e) => e.exerciseId)));
+  };
+  const doSwap = async (newId: string) => {
+    if (!ex) return;
+    setSwapFor(null);
+    try {
+      await swapExercise(app.db, app.store, sessionId, ex.position, newId);
+      setSelectedSet(null);
+      await reload();
+    } catch (e) {
+      Alert.alert('Could not swap', e instanceof Error ? e.message : 'Try again.');
+    }
+  };
   const pickExercise = (position: number) => {
     setChosen(position);
     setSelectedSet(null);
@@ -249,7 +268,14 @@ export default function Workout() {
         {ex && set ? (
           <Rise delay={80} key={ex.position}>
             <T v="title" style={{ marginTop: 16, fontSize: 28 }}>{ex.name}</T>
-            <T v="body" style={{ marginTop: 4, color: color.muted }}>Set {setIdx + 1} of {ex.sets.length} · {ex.repMin}–{ex.repMax} reps{set.done ? ' · logged' : ''}</T>
+            <View style={{ marginTop: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <T v="body" style={{ color: color.muted, flexShrink: 1 }}>Set {setIdx + 1} of {ex.sets.length} · {ex.repMin}–{ex.repMax} reps{set.done ? ' · logged' : ''}</T>
+              {!ex.sets.some((x) => x.done) ? (
+                <Pressable accessibilityRole="button" accessibilityLabel={`Swap ${ex.name} for another exercise`} onPress={() => void openSwap()} hitSlop={8} style={{ height: 30, paddingHorizontal: 12, borderRadius: 15, backgroundColor: color.surface2, justifyContent: 'center' }}>
+                  <T v="strong" style={{ fontSize: 13 }}>Swap</T>
+                </Pressable>
+              ) : null}
+            </View>
             <Pressable accessibilityRole="button" accessibilityLabel={`${ex.name}: how to do it`} onPress={() => router.push({ pathname: '/exercise', params: { id: ex.exerciseId } })} style={{ marginTop: 12, height: 172, borderRadius: 24, overflow: 'hidden', backgroundColor: color.surface1, borderWidth: 1, borderColor: color.surface2 }}>
               <ExercisePicture exerciseId={ex.exerciseId} iconSize={44} style={{ width: '100%', height: '100%', backgroundColor: color.surface1 }} />
               <View style={{ position: 'absolute', top: 12, right: 12, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.6)', borderWidth: 1.5, borderColor: color.lime, alignItems: 'center', justifyContent: 'center' }}>
@@ -339,6 +365,7 @@ export default function Workout() {
           </View>
         </View>
       </View>
+      <SwapSheet current={ex?.name ?? ''} candidates={swapFor} onPick={(id) => void doSwap(id)} onClose={() => setSwapFor(null)} />
     </Animated.View>
     </GestureDetector>
   );
