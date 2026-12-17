@@ -6,7 +6,7 @@ import { createStore, type Store } from '../db/store';
 import { memoryDb } from '../db/testDb';
 import type { Db } from '../db/types';
 import { saveOnboarding, type Answers } from '../onboarding/save';
-import { loadSettings, saveSettings } from './db';
+import { dismissedSuggestion, dismissSuggestion, loadSettings, saveSettings } from './db';
 
 const NOW = new Date(2026, 11, 14, 9).getTime();
 const answers: Answers = {
@@ -86,5 +86,20 @@ describe('saveSettings', () => {
 
   it('refuses an unknown profile', async () => {
     await expect(saveSettings(store, 'nope', { kcal: 2000 })).rejects.toThrow(/not found/);
+  });
+});
+
+describe('dismissing a target suggestion', () => {
+  it('remembers which suggestion you said "not now" to', async () => {
+    expect(await dismissedSuggestion(db)).toBeNull();
+    await dismissSuggestion(db, 2000);
+    expect(await dismissedSuggestion(db)).toBe(2000);
+    await dismissSuggestion(db, 2150); // a later, different one replaces it
+    expect(await dismissedSuggestion(db)).toBe(2150);
+  });
+
+  it('is not synced: it stays on this phone', async () => {
+    await dismissSuggestion(db, 2000);
+    expect(await all('SELECT 1 FROM outbox')).toEqual([]);
   });
 });

@@ -1,4 +1,4 @@
-import { addDays, localDate, loggingConsistency, paceStatus, ringFraction, trendRatePerWeek, trendWeight, weekStartOf, workoutStreak, workoutsInRecentWeeks } from '@fitness/stats';
+import { addDays, adaptiveMaintenance, localDate, loggingConsistency, paceStatus, suggestTarget, ringFraction, trendRatePerWeek, trendWeight, weekStartOf, workoutStreak, workoutsInRecentWeeks } from '@fitness/stats';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSyncStatus } from '../../sync/useSync';
@@ -15,6 +15,7 @@ import { Rise } from '../../ui/Rise';
 import { T } from '../../ui/Text';
 import { StatusBarShield } from '../../ui/StatusBarShield';
 import { useUnits } from '../../units/useUnits';
+import { dismissedSuggestion, dismissSuggestion, saveSettings } from '../../settings/db';
 import { GearIcon } from '../../ui/GearIcon';
 
 const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -28,12 +29,14 @@ export default function Progress() {
   const [data, setData] = useState<ProgressData | null>(null);
   const [week, setWeek] = useState<{ date: string; kcal: number; protein: number; steps: number }[]>([]);
   const [width, setWidth] = useState(314);
+  const [dismissed, setDismissed] = useState<number | null>(null);
   const today = localDate(new Date());
 
   const load = useCallback(async () => {
     const t = localDate(new Date());
     setData(await loadProgress(app.db, t));
     setWeek(await loadWeekRings(app.db, weekStartOf(t)));
+    setDismissed(await dismissedSuggestion(app.db));
   }, [app]);
   const { dataVersion } = useSyncStatus(); // a sync that brought in rows reloads the screen
   useEffect(() => void load(), [load, dataVersion]); // also on mount: the focus effect alone does not fire for the first screen after onboarding
@@ -54,12 +57,26 @@ export default function Progress() {
       streak: stats ? workoutStreak(stats) : { current: 0, best: 0 },
       recent: stats ? workoutsInRecentWeeks(stats, 3) : { planned: 0, done: 0 },
       food: loggingConsistency(data.mealDates, today),
+      // What you really burn, from what you ate and how the trend moved; null until there are about three weeks of both.
+      maintenance: adaptiveMaintenance(series, data.foodDays),
     };
   }, [data, today]);
 
   if (!data || !view) return <View style={{ flex: 1, backgroundColor: color.bg }} />;
-  const { series, first, last, rate, pace, span, streak, recent, food } = view;
+  const { series, first, last, rate, pace, span, streak, recent, food, maintenance } = view;
   const p = data.profile;
+  const suggestion = p ? suggestTarget({ maintenance, goal: p.goal, paceKgPerWeek: p.paceKgPerWeek, sex: p.sex ?? 'male', currentKcal: p.kcal }) : null;
+  const kcalText = (n: number) => n.toLocaleString('en-US');
+  const acceptSuggestion = async () => {
+    if (!p || !suggestion) return;
+    await saveSettings(app.store, p.id, { kcal: suggestion.kcal });
+    await load();
+  };
+  const declineSuggestion = async () => {
+    if (!suggestion) return;
+    await dismissSuggestion(app.db, suggestion.kcal);
+    setDismissed(suggestion.kcal);
+  };
 
   const subtitle = rate === null ? 'Weigh in over a week or two to see your trend' : Math.abs(rate) < 0.05 ? `Holding steady since ${short(first!.date)}` : `${rate < 0 ? 'Losing' : 'Gaining'} ${u.fixed(Math.abs(rate), 2)} ${u.label} a week since ${short(first!.date)}`;
   const paceText = pace ? (Math.abs(pace.behindKg) < 0.05 ? 'On target pace.' : pace.behindKg > 0 ? `${u.fixed(pace.behindKg, 1)} ${u.label} behind target pace.` : `${u.fixed(Math.abs(pace.behindKg), 1)} ${u.label} ahead of target pace.`) + (span < 14 ? ' Too early to read much into it.' : '') : '';
@@ -128,6 +145,34 @@ export default function Progress() {
           )}
         </View>
       </Rise>
+
+      {last ? (
+        <Rise delay={240}>
+          <View style={{ borderRadius: 26, backgroundColor: color.surface1, paddingVertical: 16, paddingHorizontal: 18, gap: 4 }}>
+            <T v="label" style={{ fontFamily: 'PlusJakartaSans_700Bold', letterSpacing: 1, color: color.lime }}>WHAT YOU REALLY BURN</T>
+            {maintenance ? (
+              <>
+                <T v="title" style={{ fontSize: 30, lineHeight: 36 }}>{kcalText(maintenance.kcal)}<T v="muted" style={{ fontSize: 15 }}> kcal a day</T></T>
+                <T v="muted">Worked out from {maintenance.loggedDays} days of food and how your trend weight moved.</T>
+                {suggestion && suggestion.kcal !== dismissed ? (
+                  <View style={{ marginTop: 10, gap: 10 }}>
+                    <T v="body" style={{ fontSize: 14 }}>
+                      {p?.kcal ? `To keep your pace, your target would be ${kcalText(suggestion.kcal)} kcal. It is ${kcalText(p.kcal)} now.` : `To keep your pace, a target of ${kcalText(suggestion.kcal)} kcal would fit.`}
+                      {suggestion.clamped ? ' That is the lowest we suggest.' : ''}
+                    </T>
+                    <View style={{ flexDirection: 'row', gap: 10 }}>
+                      <Button label={`Change to ${kcalText(suggestion.kcal)}`} onPress={() => void acceptSuggestion()} style={{ flex: 1, height: 46 }} />
+                      <Button label="Not now" kind="secondary" onPress={() => void declineSuggestion()} style={{ height: 46 }} />
+                    </View>
+                  </View>
+                ) : null}
+              </>
+            ) : (
+              <T v="body" style={{ fontSize: 14 }}>After about three weeks of weighing in and logging food, this shows what you really burn and can suggest a better calorie target.</T>
+            )}
+          </View>
+        </Rise>
+      ) : null}
 
       <Rise delay={400}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>

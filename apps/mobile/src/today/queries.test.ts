@@ -132,6 +132,25 @@ describe('loadProgress', () => {
     expect(p.doneDates).toEqual(['2026-12-09']);
     expect(p.mealDates).toEqual(['2026-12-13']); // only the last 7 days
   });
+
+  it('gives the profile its id and sex, for the adaptive target card', async () => {
+    await saveOnboarding(store, answers, '2026-12-07', at(7, 9));
+    const p = await loadProgress(db, '2026-12-14');
+    expect(p.profile).toMatchObject({ sex: 'male' });
+    expect(p.profile!.id).toEqual(expect.any(String));
+  });
+
+  it('adds up calories per day for the last 35 days, leaving out deleted meals and items', async () => {
+    await saveOnboarding(store, answers, '2026-12-07', at(7, 9));
+    await logMeal(store, { date: '2026-12-13', eatenAt: at(13, 8), slot: 'breakfast', items: [item('A', 400), item('B', 300)] });
+    await logMeal(store, { date: '2026-12-13', eatenAt: at(13, 19), slot: 'dinner', items: [item('C', 900)] });
+    await logMeal(store, { date: '2026-12-12', eatenAt: at(12, 8), slot: 'breakfast', items: [item('D', 500)] });
+    const gone = await logMeal(store, { date: '2026-12-11', eatenAt: at(11, 8), slot: 'breakfast', items: [item('E', 700)] });
+    await store.remove('meals', gone);
+    await logMeal(store, { date: '2026-10-01', eatenAt: new Date(2026, 9, 1, 8).getTime(), slot: 'breakfast', items: [item('Old', 999)] }); // older than 35 days
+    const p = await loadProgress(db, '2026-12-14');
+    expect(p.foodDays).toEqual([{ date: '2026-12-12', kcal: 500 }, { date: '2026-12-13', kcal: 1600 }]);
+  });
 });
 
 describe('loadHistoryMonth', () => {

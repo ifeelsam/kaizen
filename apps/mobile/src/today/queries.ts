@@ -78,12 +78,14 @@ export async function loadWeekRings(db: Db, weekStart: string): Promise<{ date: 
 
 export interface ProgressData {
   weighings: { date: string; weightKg: number }[];
-  profile: { goal: 'lose' | 'maintain' | 'gain'; paceKgPerWeek: number; goalKg: number | null; kcal: number | null; protein: number | null; stepsTarget: number } | null;
+  profile: { id: string; sex: 'male' | 'female' | null; goal: 'lose' | 'maintain' | 'gain'; paceKgPerWeek: number; goalKg: number | null; kcal: number | null; protein: number | null; stepsTarget: number } | null;
   program: { startedOn: string; days: PlanDay[] } | null;
   overrides: OverrideRow[];
   doneDates: string[];
   /** Dates with at least one meal in the last 7 days. */
   mealDates: string[];
+  /** Calories eaten each day for the last 35 days (days with food only), for the adaptive target. */
+  foodDays: { date: string; kcal: number }[];
 }
 
 async function loadOverridesAll(db: Db): Promise<OverrideRow[]> {
@@ -94,16 +96,22 @@ async function loadOverridesAll(db: Db): Promise<OverrideRow[]> {
 export async function loadProgress(db: Db, today: string): Promise<ProgressData> {
   const weighings = (await db.all<{ measured_at: number; weight_kg: number }>('SELECT measured_at, weight_kg FROM weigh_ins WHERE deleted = 0 ORDER BY measured_at')).map((w) => ({ date: localDate(new Date(w.measured_at)), weightKg: w.weight_kg }));
 
-  const [p] = await db.all<{ goal: string | null; pace_kg_per_week: number | null; goal_weight_kg: number | null }>('SELECT goal, pace_kg_per_week, goal_weight_kg FROM profile WHERE deleted = 0 AND onboarded_at IS NOT NULL LIMIT 1');
+  const [p] = await db.all<{ id: string; sex: string | null; goal: string | null; pace_kg_per_week: number | null; goal_weight_kg: number | null }>('SELECT id, sex, goal, pace_kg_per_week, goal_weight_kg FROM profile WHERE deleted = 0 AND onboarded_at IS NOT NULL LIMIT 1');
   const targets = await loadTargets(db);
-  const profile = p ? { goal: (p.goal ?? 'maintain') as 'lose' | 'maintain' | 'gain', paceKgPerWeek: p.pace_kg_per_week ?? 0, goalKg: p.goal_weight_kg, kcal: targets.kcal, protein: targets.protein, stepsTarget: targets.steps } : null;
+  const profile = p ? { id: p.id, sex: (p.sex === 'male' || p.sex === 'female' ? p.sex : null) as 'male' | 'female' | null, goal: (p.goal ?? 'maintain') as 'lose' | 'maintain' | 'gain', paceKgPerWeek: p.pace_kg_per_week ?? 0, goalKg: p.goal_weight_kg, kcal: targets.kcal, protein: targets.protein, stepsTarget: targets.steps } : null;
 
   const [prog] = await db.all<{ id: string; started_on: string }>('SELECT id, started_on FROM programs WHERE deleted = 0 AND active = 1 ORDER BY updated_at DESC, id DESC LIMIT 1');
   const days = prog ? await db.all<PlanDay>('SELECT id, weekday FROM program_days WHERE program_id = ? AND deleted = 0 ORDER BY position', [prog.id]) : [];
   const doneDates = (await db.all<{ date: string }>("SELECT date FROM sessions WHERE deleted = 0 AND status = 'done' ORDER BY date")).map((r) => r.date);
   const mealDates = (await db.all<{ date: string }>('SELECT DISTINCT m.date FROM meals m JOIN meal_items i ON i.meal_id = m.id AND i.deleted = 0 WHERE m.deleted = 0 AND m.date BETWEEN ? AND ? ORDER BY m.date', [addDays(today, -6), today])).map((r) => r.date);
 
-  return { weighings, profile, program: prog ? { startedOn: prog.started_on, days } : null, overrides: await loadOverridesAll(db), doneDates, mealDates };
+  const foodDays = await db.all<{ date: string; kcal: number }>(
+    `SELECT m.date, SUM(i.kcal) AS kcal FROM meals m JOIN meal_items i ON i.meal_id = m.id AND i.deleted = 0
+      WHERE m.deleted = 0 AND m.date BETWEEN ? AND ? GROUP BY m.date ORDER BY m.date`,
+    [addDays(today, -34), today],
+  );
+
+  return { weighings, profile, program: prog ? { startedOn: prog.started_on, days } : null, overrides: await loadOverridesAll(db), doneDates, mealDates, foodDays };
 }
 
 export interface HistoryMonth {

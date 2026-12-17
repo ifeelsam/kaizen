@@ -3,7 +3,7 @@
 Done when: **a meal is logged in under 10 seconds** (see `docs/architecture.md`, "Build plan"). Follow `CLAUDE.md`. One runnable step at a time, tests first for anything in `packages/stats`.
 
 1. **Adaptive targets (maths).** `packages/stats/src/adaptive.ts`: real maintenance calories from the trend weight and the food logs (turns on after about 3 weeks of weight readings and 2 weeks of logged food), and a suggested calorie target from it. *(done)*
-2. **Adaptive targets (screens).** Progress shows "your real maintenance is about N kcal" once it is available; Settings or Progress offers "Change your target to N?" which the person accepts or ignores. Never changes a target silently. *(next)*
+2. **Adaptive targets (screens).** Progress shows "your real maintenance is about N kcal" once it is available; Settings or Progress offers "Change your target to N?" which the person accepts or ignores. Never changes a target silently. *(done)*
 3. **Portion units.** katori, roti, bowl and similar already exist per food in `data/foods.txt`. Check the units against the full Indian catalog (step 4) and add the missing ones. *(partly done in phase 1)*
 4. **Indian food catalog.** Load the Indian Nutrient Databank into `data/`, behind the same `Food` shape, with portions. **Needs the dataset file from Sam**: it has to be a file you put in the repo (or give me a path to), because I do not fetch it myself. Decide the licence note for `data/README.md` at the same time.
 5. **Barcode scanning.** Camera scan in the Log screen, lookup through Open Food Facts called by the server (cached), so the phone never depends on a third party. Needs a server for lookup; offline it says so and offers search. Native camera module: a development-build change.

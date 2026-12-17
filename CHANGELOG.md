@@ -2,6 +2,11 @@
 
 All notable changes to Kaizen. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). The app is Android only for now; each release has an APK attached on the [Releases page](../../releases).
 
+## [0.3.0] - 2026-12-17
+
+### Added
+- **What you really burn** on Progress. After about three weeks of weighing in and two weeks of logged food, Progress works out your real daily calories from what you ate and how your trend weight moved (losing weight on 2,000 kcal a day means you burn more than 2,000). It never changes anything by itself: when your target is 100 kcal or more away from what would keep your pace, it offers "Change to N", or "Not now" (which stays dismissed until the suggestion changes). A day with hardly any food logged is treated as not logged, not as a fast.
+
 ## [0.2.5] - 2026-12-16
 
 ### Fixed

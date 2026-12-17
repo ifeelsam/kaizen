@@ -304,3 +304,13 @@ The app draws edge to edge, where Android no longer resizes the window for the o
 - [ ] Tap the notification: the app opens to where you were
 - [ ] Come back to the app: the notification is gone. Finish the workout: it does not come back when you leave
 - [ ] First workout on Android 13+: a permission question appears once. Say no: the workout still works
+
+## What you really burn (0.3.0)
+
+**Checked on the emulator:** with a single weigh-in and no food logged, Progress shows the "What you really burn" card in its waiting state ("After about three weeks of weighing in and logging food..."). The sums and the rules are unit tested (stats: `adaptive.test.ts`; app: food per day, the profile's id and sex, and remembering "Not now").
+
+**Not checked on a screen:** the card once there is enough data (it needs about three weeks of weigh-ins and two weeks of logged food), the "Change to N" button, and "Not now".
+
+- [ ] After 3 weeks of weighing in and logging most days: Progress shows a number that is believable for you (compare with what a calculator says)
+- [ ] When your target is 100+ kcal away from the suggestion: the "Change to N" and "Not now" buttons show; "Change to N" updates the target on Today and in Settings; "Not now" hides it until the suggestion changes
+- [ ] Days you barely logged (under 800 kcal) do not drag the number down

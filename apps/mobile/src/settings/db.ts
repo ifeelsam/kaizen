@@ -117,3 +117,13 @@ export async function saveSettings(store: Store, profileId: string, patch: Setti
   if (Object.keys(row).length === 0) return;
   await store.update('profile', profileId, row);
 }
+
+/** The calorie suggestion the person last said "not now" to, so the same one is not offered again. Stays on this phone. */
+export async function dismissedSuggestion(db: Db): Promise<number | null> {
+  const [r] = await db.all<{ value: string }>("SELECT value FROM local_state WHERE key = 'dismissed_kcal_suggestion'");
+  return r ? Number(r.value) : null;
+}
+
+export async function dismissSuggestion(db: Db, kcal: number): Promise<void> {
+  await db.run("INSERT INTO local_state (key, value) VALUES ('dismissed_kcal_suggestion', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", [String(kcal)]);
+}
