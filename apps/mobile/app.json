@@ -49,7 +49,14 @@
         }
       ],
       "expo-sharing",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Kaizen uses the camera only to read food barcodes. Nothing is recorded.",
+          "recordAudioAndroid": false
+        }
+      ]
     ]
   }
 }

@@ -170,7 +170,11 @@ export default function Log() {
               <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery('')} hitSlop={8}>
                 <Glyph name="close" size={16} stroke={color.muted} />
               </Pressable>
-            ) : null}
+            ) : (
+              <Pressable accessibilityRole="button" accessibilityLabel="Scan a barcode" onPress={() => router.push('/scan')} hitSlop={8}>
+                <Glyph name="scan" size={22} stroke={color.muted} width={2} />
+              </Pressable>
+            )}
           </View>
         </Rise>
 

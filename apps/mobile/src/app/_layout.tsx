@@ -55,6 +55,7 @@ export default function RootLayout() {
             <Stack.Screen name="exercise" />
             <Stack.Screen name="log" />
             <Stack.Screen name="custom-food" />
+            <Stack.Screen name="scan" />
             <Stack.Screen name="weigh-in" />
             <Stack.Screen name="history" />
             <Stack.Screen name="settings" />

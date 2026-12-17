@@ -321,10 +321,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/catalog/barcodes/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A packaged food by its barcode
+         * @description Looked up in Open Food Facts by the server and remembered, so the phone never calls a third party and a product is asked about once. 404 `not_found` when the product is not there or lists no calories, 502 `upstream` when Open Food Facts cannot be reached and nothing is saved.
+         */
+        get: operations["getCatalogBarcode"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        BarcodeProduct: {
+            code: string;
+            name: string;
+            brand?: string;
+            /** Format: double */
+            kcal100: number;
+            /** Format: double */
+            protein100: number;
+            /** Format: double */
+            carbs100: number;
+            /** Format: double */
+            fat100: number;
+            /**
+             * Format: double
+             * @description Weight of one serving, when the package says.
+             */
+            servingGrams?: number;
+            /** @description The package's own words for a serving, such as "1 biscuit (15 g)". */
+            servingLabel?: string;
+        };
         CatalogInfo: {
             /** @description Version of the reference data */
             catalog: string;
@@ -909,6 +949,30 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     }[];
+                };
+            };
+            default: components["responses"]["ErrorResponse"];
+        };
+    };
+    getCatalogBarcode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 8 to 14 digits (EAN-8, UPC-A, EAN-13, ITF-14). */
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The product, per 100 g */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BarcodeProduct"];
                 };
             };
             default: components["responses"]["ErrorResponse"];
