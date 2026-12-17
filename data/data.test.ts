@@ -75,15 +75,18 @@ describe('program templates', () => {
   });
 });
 
+// The hand-written starter list (foods.txt). The Indian tables are checked in catalog.test.ts.
+const starter = foods.filter((f) => f.id.startsWith('food-'));
+
 describe('starter foods', () => {
   it('has a few hundred foods with unique ids and names', () => {
-    expect(foods.length).toBeGreaterThanOrEqual(200);
-    expect(new Set(foods.map((f) => f.id)).size).toBe(foods.length);
-    expect(new Set(foods.map((f) => f.name.toLowerCase())).size).toBe(foods.length);
+    expect(starter.length).toBeGreaterThanOrEqual(200);
+    expect(new Set(starter.map((f) => f.id)).size).toBe(starter.length);
+    expect(new Set(starter.map((f) => f.name.toLowerCase())).size).toBe(starter.length);
   });
 
   it('has numbers that add up: kcal is within 20% (or 25 kcal) of 4P + 4C + 9F', () => {
-    for (const f of foods) {
+    for (const f of starter) {
       for (const n of [f.kcal100, f.protein100, f.carbs100, f.fat100]) expect(n, f.name).toBeGreaterThanOrEqual(0);
       const atwater = 4 * f.protein100 + 4 * f.carbs100 + 9 * f.fat100;
       expect(Math.abs(f.kcal100 - atwater), `${f.name}: ${f.kcal100} vs ${atwater}`).toBeLessThanOrEqual(Math.max(25, 0.2 * f.kcal100));
@@ -92,7 +95,7 @@ describe('starter foods', () => {
   });
 
   it('has portions with positive grams and no repeated unit', () => {
-    for (const f of foods) {
+    for (const f of starter) {
       expect(f.portions.length, `${f.name} needs a portion`).toBeGreaterThan(0);
       expect(f.portions.every((p) => p.grams > 0 && p.unit), f.name).toBe(true);
       expect(new Set(f.portions.map((p) => p.unit)).size, f.name).toBe(f.portions.length);

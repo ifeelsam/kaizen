@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ifctFoods, indbFoods, mergeCatalog } from './sources/convert.mjs';
 import { moves, templates } from './templates.src.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -31,7 +32,7 @@ const exercises = raw
 
 // Foods: foods.txt, one row per food: name | category | kcal | protein | carbs | fat | portions. Values per 100 g.
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const foods = readFileSync(join(here, 'foods.txt'), 'utf8')
+const handWritten = readFileSync(join(here, 'foods.txt'), 'utf8')
   .split('\n')
   .filter((l) => l.trim() && !l.startsWith('#'))
   .map((line) => {
@@ -54,8 +55,14 @@ const foods = readFileSync(join(here, 'foods.txt'), 'utf8')
     };
   });
 
+// Then the two Indian tables (data/sources/, see data/README.md): IFCT 2017 for raw ingredients, INDB for cooked dishes.
+// The hand-written foods come first and win when a name is already taken.
+const ifct = ifctFoods(readFileSync(join(here, 'sources/ifct2017.csv'), 'utf8'));
+const indb = indbFoods(JSON.parse(readFileSync(join(here, 'sources/indb.json'), 'utf8')));
+const foods = mergeCatalog(handWritten, ifct, indb);
+
 out('exercises.json', exercises);
 out('foods.json', foods);
 out('templates.json', { moves, templates });
 out('version.json', { catalog: createHash('sha1').update(JSON.stringify([exercises, foods])).digest('hex').slice(0, 12) });
-console.log(`${exercises.length} exercises, ${foods.length} foods, ${templates.length} templates`);
+console.log(`${exercises.length} exercises, ${foods.length} foods (${handWritten.length} by hand, ${ifct.length} IFCT, ${indb.length} INDB, before merging), ${templates.length} templates`);

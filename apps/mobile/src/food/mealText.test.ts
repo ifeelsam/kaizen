@@ -117,6 +117,13 @@ describe('resolveMealText', () => {
     expect(g).toMatchObject({ unit: 'g', qty: 50, grams: 50 });
   });
 
+  it('with the big Indian tables, a plain name means the food itself, not a dish named after it', async () => {
+    const [chicken] = await resolveMealText(db, '200 g chicken');
+    expect(chicken!.food!.name.toLowerCase().startsWith('chicken,')).toBe(true);
+    const items = await resolveMealText(db, '2 idli, sambar, 1 banana');
+    expect(items.map((i) => i.food?.name)).toEqual(['Idli', 'Sambar', 'Banana']);
+  });
+
   it('returns nothing for empty text', async () => {
     expect(await resolveMealText(db, '   ')).toEqual([]);
   });

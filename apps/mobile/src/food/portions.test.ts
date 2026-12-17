@@ -67,6 +67,20 @@ describe('rankFoods', () => {
   it('puts exact and prefix matches first, then word starts, then contains', () => {
     expect(rankFoods('rice', list).map((f) => f.name)).toEqual(['Rice', 'Rice, brown, cooked', 'Rice, white, cooked', 'Curd rice']);
   });
+  it('with a big list, the everyday curated food and the "Rice, ..." style name lead over shorter dishes', () => {
+    const big = [
+      { name: 'Rice upma', id: 'indb-asc300' },
+      { name: 'Rice, raw, milled', id: 'ifct-a020' },
+      { name: 'Rice, white, cooked', id: 'food-rice-white-cooked' },
+      { name: 'Rice idli', id: 'indb-asc301' },
+      { name: 'My rice', id: 'abc', source: 'custom' as const },
+    ];
+    expect(rankFoods('rice', big).map((f) => f.name)).toEqual(['Rice, white, cooked', 'Rice, raw, milled', 'Rice idli', 'Rice upma', 'My rice']);
+  });
+  it('your own foods come before the curated ones when the match is as good', () => {
+    const own = [{ name: 'Rice, white, cooked', id: 'food-rice-white-cooked' }, { name: 'Rice, mine', id: 'u1', source: 'custom' as const }];
+    expect(rankFoods('rice', own).map((f) => f.name)).toEqual(['Rice, mine', 'Rice, white, cooked']);
+  });
   it('needs every typed word, in any order', () => {
     expect(rankFoods('cooked white', list).map((f) => f.name)).toEqual(['Rice, white, cooked']);
   });

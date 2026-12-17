@@ -45,8 +45,15 @@ export function defaultSlot(hour: number): Slot {
   return 'dinner';
 }
 
-/** Foods that contain every typed word, best first: exact, then starts with, then a word starts with, then contains. */
-export function rankFoods<F extends { name: string }>(query: string, foods: F[], limit = 30): F[] {
+/** Where a food comes from, for breaking ties: your own foods first, then the hand-written starter list, then the big tables. */
+const origin = (f: { id?: string; source?: string }) => (f.source === 'custom' ? 0 : f.id?.startsWith('food-') ? 1 : 2);
+
+/**
+ * Foods that contain every typed word, best first: exact, then starts with (a name like "Rice, white" counts as the food
+ * itself, ahead of "Rice upma", a different dish), then a word starts with, then contains. Equal matches go to your own
+ * foods, then the starter list, then shorter names.
+ */
+export function rankFoods<F extends { name: string; id?: string; source?: string }>(query: string, foods: F[], limit = 30): F[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) return [];
   const q = words.join(' ');
@@ -54,8 +61,12 @@ export function rankFoods<F extends { name: string }>(query: string, foods: F[],
   for (const f of foods) {
     const name = f.name.toLowerCase();
     if (!words.every((w) => name.includes(w))) continue;
-    const score = name === q ? 0 : name.startsWith(q) ? 1 : words.every((w) => new RegExp(`(^|[^a-z0-9])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(name)) ? 2 : 3;
+    const prefix = name.startsWith(q) ? (/^[,(]|^$/.test(name.slice(q.length)) ? 1 : 1.5) : null;
+    const score = name === q ? 0 : prefix ?? (words.every((w) => new RegExp(`(^|[^a-z0-9])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(name)) ? 2 : 3);
     scored.push([score, f]);
   }
-  return scored.sort((a, b) => a[0] - b[0] || a[1].name.length - b[1].name.length || a[1].name.localeCompare(b[1].name)).slice(0, limit).map((s) => s[1]);
+  return scored
+    .sort((a, b) => a[0] - b[0] || origin(a[1]) - origin(b[1]) || a[1].name.length - b[1].name.length || a[1].name.localeCompare(b[1].name))
+    .slice(0, limit)
+    .map((s) => s[1]);
 }

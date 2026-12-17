@@ -104,7 +104,10 @@ const VARIANT = /\b(brown|whole|jeera|lemon|curd|fried|sweet|masala|ghee|butter)
 
 async function best(db: Db, name: string): Promise<FoodRef | null> {
   const found = await searchFoods(db, name, 10);
-  const cost = (f: FoodRef) => (UNCOOKED.test(f.name) && !UNCOOKED.test(name) ? 2 : 0) + (VARIANT.test(f.name) && !VARIANT.test(name) ? 1 : 0);
+  // "Chicken, poultry, breast, raw" is the food chicken; "Chicken soup" is another dish: the food itself comes first.
+  const q = name.toLowerCase();
+  const isTheFood = (f: FoodRef) => f.name.toLowerCase() === q || (f.name.toLowerCase().startsWith(q) && /^[,(]/.test(f.name.slice(q.length)));
+  const cost = (f: FoodRef) => (isTheFood(f) ? 0 : 4) + (UNCOOKED.test(f.name) && !UNCOOKED.test(name) ? 2 : 0) + (VARIANT.test(f.name) && !VARIANT.test(name) ? 1 : 0);
   // Cheapest first; among equals the search's own ranking decides (Array.sort is stable).
   return [...found].sort((a, b) => cost(a) - cost(b))[0] ?? null;
 }

@@ -357,3 +357,14 @@ The app draws edge to edge, where Android no longer resizes the window for the o
 - [ ] Per 100 g label, with and without a serving size
 - [ ] Build a recipe: add rice and dal in grams, weigh the pot, 4 servings: "per serving" on the card matches a kitchen calculation; save and log one serving
 - [ ] A recipe on a second phone after sync, and after a restore
+
+## The full Indian catalog (0.8.0)
+
+**Checked (by test, against the real catalog):** searches for roti, dal, paneer, chicken, egg, milk, rice, idli, dosa, banana, apple, chai, poha, curd, sambar and biryani return sensible foods in under 10 ms; seeding the 1,770 foods takes a few milliseconds; "2 idli, sambar, 1 banana" finds all three.
+
+**Not checked on a phone.**
+
+- [ ] First open after updating: the app reloads the food list without a visible delay
+- [ ] Search the foods you actually eat: the right one is in the first few results; note the ones that are not
+- [ ] A cooked dish (khichdi, rajma chawal, a sweet): the serving it offers ("1 bowl", "1 piece") looks about right for what you eat
+- [ ] Raw ingredients (rice raw, dal raw) say "raw" in the name, and weigh 100 g by default

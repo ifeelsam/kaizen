@@ -2,6 +2,15 @@
 
 All notable changes to Kaizen. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). The app is Android only for now; each release has an APK attached on the [Releases page](../../releases).
 
+## [0.8.0] - 2026-12-17
+
+### Added
+- **The full Indian food catalog.** About 1,500 more foods: 542 raw ingredients from the Indian Food Composition Tables 2017 (rice, dals, millets, vegetables, fruit, meat, fish, spices...) and 1,014 cooked dishes from the Indian Nutrient Databank (khichdi, rajma, idli, dosa, biryani, sweets...), each dish with a serving such as "1 bowl" or "1 piece". They are in the same search as before and work offline. Your own foods come first, then the hand-written everyday list, then the big tables; "Rice, white, cooked" still beats "Rice upma" for "rice".
+- Typed meals know about them too: "2 idli, sambar, 1 banana" finds all three.
+
+### Changed
+- Searching for a plain name such as "chicken" prefers the food itself ("Chicken, breast, raw") over a dish named after it ("Chicken soup").
+
 ## [0.7.0] - 2026-12-17
 
 ### Added
