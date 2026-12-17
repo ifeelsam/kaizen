@@ -416,6 +416,13 @@ describe('swapExercise', () => {
     expect(slot.sets[0]!.weightKg).toBeGreaterThan(0);
   });
 
+  it('starts the sets at the new exercise\'s own rep range, so the screen and the sets agree', async () => {
+    const { id, first } = await started();
+    await swapExercise(db, store, id, first.position, OTHER);
+    const slot = (await loadSession(db, id)).exercises.find((e) => e.position === first.position)!;
+    expect(slot.sets.every((s) => s.reps === slot.repMin)).toBe(true);
+  });
+
   it('is queued for sync like any change: every set of the slot is stamped and in the outbox', async () => {
     const { id, first } = await started();
     const later = createStore(db, { now: () => T0 + 60_000 });

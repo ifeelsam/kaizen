@@ -305,8 +305,13 @@ export async function swapExercise(db: Db, store: Store, sessionId: string, posi
   const [known] = await db.all<{ id: string }>('SELECT id FROM exercises WHERE id = ?', [newExerciseId]);
   if (!known) throw new Error(`exercise ${newExerciseId} not found`);
 
+  // The rep range of the new exercise is whatever the screen will show for it: its program target if the plan has it, else the default.
+  const [target] = session.programDayId
+    ? await db.all<{ rep_min: number; rep_max: number; step_kg: number }>('SELECT rep_min, rep_max, step_kg FROM program_day_exercises WHERE program_day_id = ? AND exercise_id = ? AND deleted = 0', [session.programDayId, newExerciseId])
+    : [];
+  const range = target ? { repMin: target.rep_min, repMax: target.rep_max, stepKg: target.step_kg } : DEFAULT_RANGE;
   const last = await loadLastSets(db, [newExerciseId]);
-  const next = suggestNext(last[newExerciseId] ?? null, slot, slot.stepKg);
+  const next = suggestNext(last[newExerciseId] ?? null, range, range.stepKg);
   await store.batch(async (tx) => {
     for (const s of slot.sets) await tx.update('sets', s.id, { exercise_id: newExerciseId, weight_kg: next.weightKg, reps: next.reps });
   });
