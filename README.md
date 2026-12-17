@@ -28,7 +28,7 @@ It is one calm app for training and food. You plan your week, log a workout or a
 
 ## Where we are
 
-Kaizen is on **Android**, in active development, and used every day by its author. It is not yet ready to hand to a stranger: the iPhone app does not exist yet, and some parts are still being tested on real phones.
+Kaizen is on **Android** and in active development. It is not yet ready to hand to a stranger: the iPhone app does not exist yet, and some parts are still being tested on real phones.
 
 Releases (with the Android app to download) are on the [Releases page](../../releases), and every change is written up in the [changelog](CHANGELOG.md).
 
@@ -51,7 +51,7 @@ We want the roadmap to be public and shaped by the people who use the app. This 
 - Body measurements and progress photos.
 - Reminders.
 - An iPhone app with Apple Health.
-- Export and import for your data.
+- Bringing your data in from other apps (exporting your own data already works).
 - A public image and a guide, so a friend can set it up from this page.
 
 **Later, and ideas we like**
