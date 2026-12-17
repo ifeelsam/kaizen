@@ -2,6 +2,11 @@
 
 All notable changes to Kaizen. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). The app is Android only for now; each release has an APK attached on the [Releases page](../../releases).
 
+## [0.4.1] - 2026-12-17
+
+### Fixed
+- **The app icon was cut off on phones.** The spiral was drawn too large for Android's icon shapes, so round and rounded icons clipped its edges. The icon (and the splash screen, the themed icon and the favicon) now use the finished spiral from the "Kaizen: icon" design, sized to sit inside Android's safe area, so it shows whole on a circle, a squircle or a rounded square.
+
 ## [0.4.0] - 2026-12-17
 
 ### Added
