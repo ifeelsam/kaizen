@@ -2,6 +2,11 @@
 
 All notable changes to Kaizen. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). The app is Android only for now; each release has an APK attached on the [Releases page](../../releases).
 
+## [0.4.0] - 2026-12-17
+
+### Added
+- **Scan a barcode** on the Log screen (the barcode icon in the search bar). Point the camera at packaged food and its calories and macros are filled in, ready to add. Or type the number under the camera if the barcode is worn. The lookup goes through your own server, which asks the Open Food Facts database and remembers the answer, so your phone never contacts a food database itself and a product is only looked up once. Scanning needs a connected server; without one the screen says so and sends you back to search. Scanned foods are saved as your own foods, so they work offline afterwards. If a product is not in the database, or lists no calories, you are offered "Make your own food". **Update your server too** (`docker compose up -d --build`) so it knows about barcodes.
+
 ## [0.3.0] - 2026-12-17
 
 ### Added

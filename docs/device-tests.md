@@ -314,3 +314,17 @@ The app draws edge to edge, where Android no longer resizes the window for the o
 - [ ] After 3 weeks of weighing in and logging most days: Progress shows a number that is believable for you (compare with what a calculator says)
 - [ ] When your target is 100+ kcal away from the suggestion: the "Change to N" and "Not now" buttons show; "Change to N" updates the target on Today and in Settings; "Not now" hides it until the suggestion changes
 - [ ] Days you barely logged (under 800 kcal) do not drag the number down
+
+## Barcode scanning (0.4.0)
+
+**Checked (a scratch Android 37 emulator against a throwaway server):** the server looked up Nutella's real barcode (3017620422003) in Open Food Facts and returned 539 kcal, 6.3 g protein, 57.5 g carbs, 30.9 g fat per 100 g; a second ask was answered from the saved copy in milliseconds; a made-up code returned "not found", a non-barcode a 400. In the app, with that server connected, typing the number on the scan screen and tapping Look up put "Nutella (Ferrero)" on the Log screen, 539 cal, ready to add. Without a server the scan screen says "Scanning needs your server". The camera preview opens and its permission prompt works.
+
+**Not checked:** reading a real printed barcode with a real phone camera (the emulator's camera shows a test pattern, so the typed number was used), the "not in the database" and "database unreachable" screens in the app (the server answers are tested), the permission-denied screen, and the camera in poor light.
+
+- [ ] **Update your server first** (`docker compose up -d --build`); an older server answers "not found" for every barcode
+- [ ] On your phone, Log food, tap the barcode icon, allow the camera, scan a few packets (a biscuit packet, a drink, something Indian): the name and calories look right against the label
+- [ ] Scan a packet with a serving size on the label: "serving" is offered as a unit next to grams
+- [ ] Scan the same packet twice: one food in "Make your own food" / recent, not two
+- [ ] Scan something not in the database (a loose fruit sticker): "Not in the food database", with Scan another and Make your own food
+- [ ] Turn off the phone's internet and scan: a clear message, not a hang
+- [ ] Deny the camera: "Allow the camera" with a way back to search; with "don't ask again", "Open phone settings"

@@ -1,16 +1,17 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { Linking, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { saveScannedProduct } from '../food/barcode';
 import { useAppState } from '../state';
 import { lookupBarcode } from '../sync/barcode';
 import { currentConnection } from '../sync/runtime';
 import { SyncError } from '../sync/types';
-import { color } from '../theme';
+import { color, font } from '../theme';
 import { Button } from '../ui/Button';
 import { Glyph } from '../ui/Glyphs';
+import { KeyboardFrame } from '../ui/Keyboard';
 import { T } from '../ui/Text';
 
 type Phase = { kind: 'checking' } | { kind: 'no-server' } | { kind: 'scanning' } | { kind: 'looking'; code: string } | { kind: 'missing'; code: string } | { kind: 'error'; message: string };
@@ -24,6 +25,7 @@ export default function Scan() {
   const insets = useSafeAreaInsets();
   const [permission, requestPermission] = useCameraPermissions();
   const [phase, setPhase] = useState<Phase>({ kind: 'checking' });
+  const [typed, setTyped] = useState('');
   const handling = useRef(false); // the camera reports the same code many times a second
 
   useEffect(() => {
@@ -108,14 +110,26 @@ export default function Scan() {
           <View style={{ width: '78%', aspectRatio: 1.6, borderRadius: 24, borderWidth: 3, borderColor: phase.kind === 'looking' ? color.pink : color.lime }} />
           <T v="strong" style={{ marginTop: 18, textShadowColor: '#000', textShadowRadius: 6 }}>{phase.kind === 'looking' ? 'Looking it up…' : 'Point at a barcode'}</T>
         </View>
+        <View style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 16, flexDirection: 'row', gap: 10, alignItems: 'center', padding: 8, borderRadius: 30, backgroundColor: 'rgba(20,20,22,0.92)' }}>
+          <TextInput
+            accessibilityLabel="Barcode number"
+            value={typed}
+            onChangeText={(v) => setTyped(v.replace(/\D/g, '').slice(0, 14))}
+            placeholder="Or type the number"
+            placeholderTextColor={color.muted}
+            keyboardType="number-pad"
+            style={{ flex: 1, height: 44, paddingHorizontal: 14, color: color.text, fontFamily: font.medium, fontSize: 16 }}
+          />
+          <Button label="Look up" disabled={phase.kind !== 'scanning' || typed.length < 8} onPress={() => void onCode(typed)} style={{ height: 44, paddingHorizontal: 18 }} />
+        </View>
       </View>
     );
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: color.bg }}>
+    <KeyboardFrame>
       {body}
       <View style={{ position: 'absolute', top: insets.top + 12, left: 20 }}>{close}</View>
-    </View>
+    </KeyboardFrame>
   );
 }
