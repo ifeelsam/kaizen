@@ -16,6 +16,7 @@ import { Rise } from '../ui/Rise';
 import { T } from '../ui/Text';
 import { StatusBarShield } from '../ui/StatusBarShield';
 import { Glyph } from '../ui/Glyphs';
+import { parsePhrases, resolveMealText, type MealItem } from '../food/mealText';
 
 interface Line {
   key: number;
@@ -39,6 +40,7 @@ export default function Log() {
   const [slot, setSlot] = useState<Slot>(() => (SLOTS.includes(slotParam as Slot) ? (slotParam as Slot) : defaultSlot(now.getHours())));
   const [query, setQuery] = useState(prefill ?? '');
   const [results, setResults] = useState<FoodRef[]>([]);
+  const [meal, setMeal] = useState<MealItem[]>([]);
   const [favs, setFavs] = useState<FoodRef[]>([]);
   const [recent, setRecent] = useState<FoodRef[]>([]);
   const [lines, setLines] = useState<Line[]>([]);
@@ -64,12 +66,26 @@ export default function Log() {
   useEffect(() => {
     const mine = ++seq.current;
     void searchFoods(app.db, query).then((r) => mine === seq.current && setResults(r));
+    // A whole meal typed in one go ("2 rotis, dal makhani, half bowl rice") is offered as a batch to add; a plain name is just a search.
+    const phrases = parsePhrases(query);
+    if (phrases.length >= 2 || (phrases.length === 1 && (phrases[0]!.qty !== 1 || phrases[0]!.unit !== null))) {
+      void resolveMealText(app.db, query).then((m) => mine === seq.current && setMeal(m));
+    } else {
+      setMeal([]);
+    }
   }, [app, query]);
 
   const add = (food: FoodRef) => {
     const p = defaultPortion(food);
     setLines((l) => [...l, { key: Date.now() + Math.random(), food, unit: p.unit, unitGrams: p.grams, qty: p.qty }]);
     setQuery('');
+  };
+
+  const addMeal = () => {
+    const found = meal.filter((m): m is MealItem & { food: FoodRef } => m.food !== null);
+    setLines((l) => [...l, ...found.map((m, i) => ({ key: Date.now() + i + Math.random(), food: m.food, unit: m.unit, unitGrams: m.unitGrams, qty: m.qty }))]);
+    setQuery('');
+    setMeal([]);
   };
 
   // Coming back from "make your own food": add the new food straight away.
@@ -205,10 +221,22 @@ export default function Log() {
           );
         })}
 
+        {meal.some((m) => m.food) ? (
+          <View style={{ borderRadius: 20, backgroundColor: color.surface1, borderWidth: 1, borderColor: color.limeTrack, padding: 14, gap: 8 }}>
+            <T v="label" style={{ fontFamily: font.bold, letterSpacing: 1, color: color.lime }}>YOUR MEAL</T>
+            {meal.map((m, i) => (
+              <T key={i} v="body" style={{ fontSize: 15, color: m.food ? color.text : color.pink }}>
+                {m.food ? `${m.food.name} · ${portionLabel(m.qty, m.unit)}${m.check ? ' (check the amount)' : ''}` : `No match for "${m.phrase}"`}
+              </T>
+            ))}
+            <Button label={`Add ${meal.filter((m) => m.food).length} ${meal.filter((m) => m.food).length === 1 ? 'food' : 'foods'}`} onPress={addMeal} style={{ height: 46, marginTop: 4 }} />
+          </View>
+        ) : null}
+
         {query.trim() ? (
           <View style={{ gap: 8 }}>
             {results.map((f) => row(f, f.id))}
-            {results.length === 0 ? <T v="body">No food matches "{query.trim()}".</T> : null}
+            {results.length === 0 && !meal.some((m) => m.food) ? <T v="body">No food matches "{query.trim()}".</T> : null}
             <Button kind="secondary" label="Make your own food" onPress={() => router.push({ pathname: '/custom-food', params: { name: query.trim() } })} />
           </View>
         ) : (

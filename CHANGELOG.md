@@ -2,6 +2,11 @@
 
 All notable changes to Kaizen. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). The app is Android only for now; each release has an APK attached on the [Releases page](../../releases).
 
+## [0.5.0] - 2026-12-17
+
+### Added
+- **Type a whole meal in one go.** In the Log search box, write what you ate the way you would say it ("2 rotis, dal makhani, half bowl rice", "200 g paneer and 1 katori dal") and a "Your meal" card lists each food with its amount, with one button to add them all. It understands numbers, fractions (½, 1/2, half, one and a half), units (katori, bowl, glass, cup, plate, tbsp, tsp, g, kg) and plurals. Weights come from each food's own portions, "rice" means cooked rice, and anything it cannot find or does not have that unit for is flagged instead of guessed. It works with no signal, and it does not use AI: that is a separate step that can sit behind the same box later.
+
 ## [0.4.1] - 2026-12-17
 
 ### Fixed

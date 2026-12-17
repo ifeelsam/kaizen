@@ -328,3 +328,14 @@ The app draws edge to edge, where Android no longer resizes the window for the o
 - [ ] Scan something not in the database (a loose fruit sticker): "Not in the food database", with Scan another and Make your own food
 - [ ] Turn off the phone's internet and scan: a clear message, not a hang
 - [ ] Deny the camera: "Allow the camera" with a way back to search; with "don't ask again", "Open phone settings"
+
+## Typed meals (0.5.0)
+
+**Checked on the emulator:** typing "2 rotis, dal makhani, half bowl rice" in the Log search box shows a "Your meal" card: Roti, plain · 2 rotis; Dal makhani · 1 katori; Rice, white, cooked · ½ bowl, with "Add 3 foods". The parsing, matching and weights are unit tested against the real food list.
+
+**Not checked:** tapping "Add 3 foods" and saving the meal on a device, a unit the food lacks ("check the amount") and an unmatched word on screen.
+
+- [ ] Type a few real meals the way you talk: the card matches what you ate; "Add N foods" puts them on the list with the right amounts, then Add to the meal saves them
+- [ ] "2 tbsp ghee", "1 glass milk", "200 g chicken": the right units; a unit the food does not have shows "(check the amount)"
+- [ ] A word it cannot find shows "No match for ..." in pink and does not block adding the rest
+- [ ] A single food typed alone ("roti") still shows the normal search results with no meal card
