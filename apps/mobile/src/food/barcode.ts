@@ -1,6 +1,6 @@
 import type { Store } from '../db/store';
 import type { Db } from '../db/types';
-import { createCustomFood, type CustomFoodInput } from './db';
+import { createCustomFood, findFoodByBarcode, type CustomFoodInput } from './db';
 
 /** A packaged food as the server returns it, per 100 g. */
 export interface ScannedProduct {
@@ -44,9 +44,11 @@ export function productToFood(p: ScannedProduct): CustomFoodInput {
   };
 }
 
-/** Saves a scanned product as a custom food and returns its id. Scanning it again finds the same food. */
+/** Saves a scanned product as a custom food (remembering its barcode) and returns its id. Scanning it again finds the same food. */
 export async function saveScannedProduct(db: Db, store: Store, p: ScannedProduct): Promise<string> {
-  const f = productToFood(p);
+  const f = { ...productToFood(p), barcode: p.code };
+  const known = await findFoodByBarcode(db, p.code);
+  if (known) return known.id;
   const [same] = await db.all<{ id: string }>(
     'SELECT id FROM custom_foods WHERE deleted = 0 AND name = ? AND kcal_100g = ? AND protein_100g = ? AND carbs_100g = ? AND fat_100g = ? LIMIT 1',
     [f.name, f.kcal100, f.protein100, f.carbs100, f.fat100],

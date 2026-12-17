@@ -13,7 +13,7 @@ import (
 
 // SchemaVersion is the newest app schema this server understands (the app's SQLite migration number).
 // The server accepts a range and tells an older app to update, instead of corrupting data.
-const SchemaVersion = 7
+const SchemaVersion = 8
 
 type Server struct {
 	Version   string

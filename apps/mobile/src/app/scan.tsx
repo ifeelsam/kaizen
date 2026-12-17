@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { saveScannedProduct } from '../food/barcode';
+import { findFoodByBarcode } from '../food/db';
 import { useAppState } from '../state';
 import { lookupBarcode } from '../sync/barcode';
 import { currentConnection } from '../sync/runtime';
@@ -14,7 +15,7 @@ import { Glyph } from '../ui/Glyphs';
 import { KeyboardFrame } from '../ui/Keyboard';
 import { T } from '../ui/Text';
 
-type Phase = { kind: 'checking' } | { kind: 'no-server' } | { kind: 'scanning' } | { kind: 'looking'; code: string } | { kind: 'missing'; code: string } | { kind: 'error'; message: string };
+type Phase = { kind: 'checking' } | { kind: 'scanning' } | { kind: 'looking'; code: string } | { kind: 'missing'; code: string; offline: boolean } | { kind: 'error'; message: string; code: string };
 
 /**
  * Scan a packaged food. The camera reads the barcode, the server looks the product up (the phone never calls a third party)
@@ -29,7 +30,7 @@ export default function Scan() {
   const handling = useRef(false); // the camera reports the same code many times a second
 
   useEffect(() => {
-    void currentConnection().then((c) => setPhase(c ? { kind: 'scanning' } : { kind: 'no-server' }));
+    setPhase({ kind: 'scanning' });
   }, []);
 
   const onCode = async (code: string) => {
@@ -37,14 +38,17 @@ export default function Scan() {
     handling.current = true;
     setPhase({ kind: 'looking', code });
     try {
+      // A pack you have scanned or typed in before is on this phone: no server, no signal needed.
+      const mine = await findFoodByBarcode(app.db, code);
+      if (mine) return router.dismissTo({ pathname: '/log', params: { addFoodId: mine.id } });
       const conn = await currentConnection();
-      if (!conn) return setPhase({ kind: 'no-server' });
+      if (!conn) return setPhase({ kind: 'missing', code, offline: true });
       const r = await lookupBarcode(conn, code);
-      if (!r.found) return setPhase({ kind: 'missing', code });
+      if (!r.found) return setPhase({ kind: 'missing', code, offline: false });
       const id = await saveScannedProduct(app.db, app.store, r.product);
       router.dismissTo({ pathname: '/log', params: { addFoodId: id } });
     } catch (e) {
-      setPhase({ kind: 'error', message: e instanceof SyncError || e instanceof Error ? e.message : 'Could not look that up. Try again.' });
+      setPhase({ kind: 'error', code, message: e instanceof SyncError || e instanceof Error ? e.message : 'Could not look that up. Try again.' });
     }
   };
   const again = () => {
@@ -69,13 +73,6 @@ export default function Scan() {
   let body: React.ReactNode;
   if (phase.kind === 'checking' || !permission) {
     body = <View style={{ flex: 1 }} />;
-  } else if (phase.kind === 'no-server') {
-    body = panel('Scanning needs your server', 'Barcodes are looked up through your server, so the phone never contacts a food database itself. Connect a server in Settings, or search for the food by name.', (
-      <>
-        <Button label="Open Settings" onPress={() => router.replace('/settings')} />
-        <Button kind="secondary" label="Back to search" onPress={() => router.back()} />
-      </>
-    ));
   } else if (!permission.granted) {
     body = panel('Allow the camera', 'The camera is only used to read a barcode. Nothing is recorded or saved.', (
       <>
@@ -84,16 +81,22 @@ export default function Scan() {
       </>
     ));
   } else if (phase.kind === 'missing') {
-    body = panel('Not in the food database', `Barcode ${phase.code} is not there, or it lists no calories. You can scan another one, or make your own food.`, (
-      <>
-        <Button label="Scan another" onPress={again} />
-        <Button kind="secondary" label="Make your own food" onPress={() => router.replace('/custom-food')} />
-      </>
-    ));
+    body = panel(
+      phase.offline ? 'Not on this phone yet' : 'Not in the food database',
+      phase.offline ? `Barcode ${phase.code} is not one you have saved. Connect a server in Settings to look it up, or type its label in once and it is on this phone from then on.` : `Barcode ${phase.code} is not there, or it lists no calories. Type its label in once and it is saved for next time.`,
+      (
+        <>
+          <Button label="Enter it from the label" onPress={() => router.replace({ pathname: '/custom-food', params: { barcode: phase.code, label: '1' } })} />
+          {phase.offline ? <Button kind="secondary" label="Open Settings" onPress={() => router.replace('/settings')} /> : null}
+          <Button kind="secondary" label="Scan another" onPress={again} />
+        </>
+      ),
+    );
   } else if (phase.kind === 'error') {
     body = panel('Could not look that up', phase.message, (
       <>
         <Button label="Try again" onPress={again} />
+        <Button kind="secondary" label="Enter it from the label" onPress={() => router.replace({ pathname: '/custom-food', params: { barcode: phase.code, label: '1' } })} />
         <Button kind="secondary" label="Back to search" onPress={() => router.back()} />
       </>
     ));

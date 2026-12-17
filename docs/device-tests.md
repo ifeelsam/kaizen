@@ -347,3 +347,13 @@ The app draws edge to edge, where Android no longer resizes the window for the o
 - [ ] Log a set of an exercise: its Swap button is gone
 - [ ] Swap, finish the workout, open it in History: it shows the exercise you actually did
 - [ ] Sync to your server and restore on another phone (or after a wipe): the swapped exercise is the one that comes back
+
+## Label entry, barcode memory and recipes (0.7.0)
+
+**Not checked on a screen yet.** The numbers (label to per-100 g, recipe totals and servings, finding a food by barcode) are unit tested; the screens are not.
+
+- [ ] Scan a pack the database does not know (or turn the server off): "Enter it from the label"; type the numbers per serving with the serving size; save: it lands on Log with the right calories per serving
+- [ ] Scan the same pack again with the phone offline: it is added at once
+- [ ] Per 100 g label, with and without a serving size
+- [ ] Build a recipe: add rice and dal in grams, weigh the pot, 4 servings: "per serving" on the card matches a kitchen calculation; save and log one serving
+- [ ] A recipe on a second phone after sync, and after a restore

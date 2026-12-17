@@ -74,7 +74,7 @@ describe('saveScannedProduct', () => {
 
   it('a different product with the same name is its own food', async () => {
     const a = await saveScannedProduct(db, store, biscuit);
-    const b = await saveScannedProduct(db, store, { ...biscuit, code: '999', kcal100: 300 });
+    const b = await saveScannedProduct(db, store, { ...biscuit, code: '5000168001002', kcal100: 300 });
     expect(b).not.toBe(a);
   });
 

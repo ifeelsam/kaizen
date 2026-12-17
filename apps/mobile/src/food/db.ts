@@ -99,6 +99,10 @@ export async function toggleFavourite(db: Db, store: Store, foodId: string): Pro
 
 export interface CustomFoodInput {
   name: string;
+  /** The barcode of the pack this food stands for (8 to 14 digits), so a scan finds it later without the server. */
+  barcode?: string | null;
+  /** For a recipe: its ingredients as JSON, so it can be opened and changed later. */
+  recipe?: string | null;
   kcal100: number;
   protein100: number;
   carbs100: number;
@@ -122,14 +126,24 @@ export async function createCustomFood(store: Store, f: CustomFoodInput): Promis
     if (!unit || !(p.grams > 0) || p.grams > 5000 || units.has(unit.toLowerCase())) throw new Error('each portion needs a different name and a weight above 0 g');
     units.add(unit.toLowerCase());
   }
+  const barcode = f.barcode ?? null;
+  if (barcode !== null && !/^\d{8,14}$/.test(barcode)) throw new Error('a barcode is 8 to 14 digits');
   return store.insert('custom_foods', {
     name,
+    barcode,
+    recipe: f.recipe ?? null,
     kcal_100g: f.kcal100,
     protein_100g: f.protein100,
     carbs_100g: f.carbs100,
     fat_100g: f.fat100,
     portions: JSON.stringify(f.portions.map((p) => ({ unit: p.unit.trim(), grams: p.grams }))),
   });
+}
+
+/** The food of your own that was made for a barcode, newest first if there are several. Works with no signal. */
+export async function findFoodByBarcode(db: Db, barcode: string): Promise<FoodRef | undefined> {
+  const [row] = await db.all<{ id: string }>('SELECT id FROM custom_foods WHERE deleted = 0 AND barcode = ? ORDER BY updated_at DESC, id DESC LIMIT 1', [barcode]);
+  return row ? loadFood(db, row.id) : undefined;
 }
 
 export interface MealItemInput {

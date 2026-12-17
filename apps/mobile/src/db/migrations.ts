@@ -161,6 +161,10 @@ CREATE UNIQUE INDEX health_links_hc ON health_links(local_table, hc_id);
 // Daily steps target, editable in Settings. Null = the default (5,000).
 const v7 = `ALTER TABLE profile ADD COLUMN steps_target INTEGER;`;
 
+// The barcode a food of your own was made for, so scanning it again finds it at once, even with no signal.
+// For a recipe, its ingredients (JSON), so it can be opened and changed later.
+const v8 = `ALTER TABLE custom_foods ADD COLUMN barcode TEXT; ALTER TABLE custom_foods ADD COLUMN recipe TEXT; CREATE INDEX custom_foods_barcode ON custom_foods(barcode);`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, sql: v1 },
   { version: 2, sql: v2 },
@@ -169,4 +173,5 @@ export const MIGRATIONS: Migration[] = [
   { version: 5, sql: v5 },
   { version: 6, sql: v6 },
   { version: 7, sql: v7 },
+  { version: 8, sql: v8 },
 ];

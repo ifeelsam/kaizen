@@ -238,6 +238,7 @@ export default function Log() {
             {results.map((f) => row(f, f.id))}
             {results.length === 0 && !meal.some((m) => m.food) ? <T v="body">No food matches "{query.trim()}".</T> : null}
             <Button kind="secondary" label="Make your own food" onPress={() => router.push({ pathname: '/custom-food', params: { name: query.trim() } })} />
+            <Button kind="secondary" label="Build a recipe" onPress={() => router.push('/recipe')} />
           </View>
         ) : (
           <>
@@ -255,6 +256,7 @@ export default function Log() {
             ) : null}
             {favs.length === 0 && recent.length === 0 && lines.length === 0 ? <T v="body">Search above to add your first food. Tap ☆ to keep one as a favourite.</T> : null}
             <Button kind="secondary" label="Make your own food" onPress={() => router.push('/custom-food')} />
+            <Button kind="secondary" label="Build a recipe" onPress={() => router.push('/recipe')} />
           </>
         )}
       </FormScroll>

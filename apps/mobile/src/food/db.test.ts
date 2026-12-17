@@ -5,7 +5,7 @@ import { seedCatalog } from '../db/seed';
 import { createStore, type Store } from '../db/store';
 import { memoryDb } from '../db/testDb';
 import type { Db } from '../db/types';
-import { createCustomFood, dayTotals, loadFavourites, loadFood, loadRecent, loadTargets, logMeal, searchFoods, toggleFavourite } from './db';
+import { createCustomFood, dayTotals, findFoodByBarcode, loadFavourites, loadFood, loadRecent, loadTargets, logMeal, searchFoods, toggleFavourite } from './db';
 
 const T0 = Date.UTC(2026, 11, 14, 19, 0, 0);
 let db: Db;
@@ -186,5 +186,38 @@ describe('loadFood', () => {
     await store.remove('custom_foods', id);
     expect(await loadFood(db, id)).toBeUndefined();
     expect(await loadFood(db, 'nope')).toBeUndefined();
+  });
+});
+
+describe('barcodes on your own foods', () => {
+  const input = { name: 'Digestive biscuits', kcal100: 471, protein100: 6.8, carbs100: 62, fat100: 20, portions: [{ unit: 'serving', grams: 15 }] };
+
+  it('remembers the barcode a food was made for, and finds it again with no signal', async () => {
+    const id = await createCustomFood(store, { ...input, barcode: '5000168001001' });
+    expect((await findFoodByBarcode(db, '5000168001001'))?.id).toBe(id);
+    expect(await findFoodByBarcode(db, '5000168001002')).toBeUndefined();
+  });
+
+  it('a food without a barcode is never found by one', async () => {
+    await createCustomFood(store, input);
+    expect(await findFoodByBarcode(db, '5000168001001')).toBeUndefined();
+  });
+
+  it('a deleted food is not found', async () => {
+    const id = await createCustomFood(store, { ...input, barcode: '5000168001001' });
+    await store.remove('custom_foods', id);
+    expect(await findFoodByBarcode(db, '5000168001001')).toBeUndefined();
+  });
+
+  it('refuses something that is not a barcode', async () => {
+    for (const bad of ['abc', '123', '1234567890123456', '5000 168']) await expect(createCustomFood(store, { ...input, barcode: bad })).rejects.toThrow(/barcode/i);
+  });
+
+  it('the newest food wins when two were made for the same barcode', async () => {
+    const a = await createCustomFood(store, { ...input, barcode: '5000168001001' });
+    const later = createStore(db, { now: () => T0 + 5000 });
+    const b = await createCustomFood(later, { ...input, name: 'Digestive biscuits v2', barcode: '5000168001001' });
+    expect((await findFoodByBarcode(db, '5000168001001'))?.id).toBe(b);
+    expect(a).not.toBe(b);
   });
 });

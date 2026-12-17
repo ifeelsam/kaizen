@@ -2,6 +2,16 @@
 
 All notable changes to Kaizen. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). The app is Android only for now; each release has an APK attached on the [Releases page](../../releases).
 
+## [0.7.0] - 2026-12-17
+
+### Added
+- **Enter a food from its label.** When a scanned barcode is not in the food database (or you have no server), you can type the nutrition label in once: per 100 g or per serving, with the serving size. It is saved against that barcode, so scanning the same pack again fills it in at once, with no signal and no server.
+- **Build a recipe.** On the Log screen, "Build a recipe": add ingredients and their grams, weigh the finished dish, say how many servings it makes, and it becomes a food of your own with the right numbers per 100 g of the cooked dish and a "serving" portion. The ingredients are kept with it.
+
+### Changed
+- Scanning now checks the foods saved on this phone first, so a pack you have scanned or typed in before never needs the server.
+- **Update your server too** (`docker compose up -d --build`): it now speaks the newer data format (schema 8). Older apps keep working with the updated server.
+
 ## [0.6.0] - 2026-12-17
 
 ### Added
