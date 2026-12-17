@@ -24,6 +24,7 @@ import { color, font } from '../theme';
 import { fmtWeight, toKg, weightLabel, type Units } from '../units/convert';
 import { Button } from '../ui/Button';
 import { Chip } from '../ui/Chip';
+import { notificationsAllowed, syncWorkoutReminders } from '../notifications/schedule';
 import { NumberField } from '../ui/NumberField';
 import { Rise } from '../ui/Rise';
 import { Segmented } from '../ui/Segmented';
@@ -31,6 +32,8 @@ import { T } from '../ui/Text';
 import { StatusBarShield } from '../ui/StatusBarShield';
 import { clock } from '../workout/cursor';
 import { Glyph } from '../ui/Glyphs';
+
+const REMINDER_TIMES = ['06:30', '07:30', '12:30', '17:30', '18:30', '19:30'];
 
 export default function SettingsScreen() {
   const { app, units, setUnits } = useAppState();
@@ -47,6 +50,14 @@ export default function SettingsScreen() {
   }, [app, reload]);
 
   /** Saves a change and shows the saved state; a rejected value shows its reason and nothing changes. */
+  const setReminder = async (time: string | null) => {
+    if (time !== null && !(await notificationsAllowed(true))) {
+      setError('Notifications are off for Kaizen. Allow them in your phone settings to get reminders.');
+      return;
+    }
+    await save({ reminderTime: time });
+    void syncWorkoutReminders(app.db).catch(() => undefined);
+  };
   const save = async (patch: SettingsPatch) => {
     if (!s) return;
     setError(null);
@@ -114,6 +125,14 @@ export default function SettingsScreen() {
 
         <Section title="Training" delay={150}>
           <View style={{ gap: 14 }}>
+            <View style={{ gap: 8 }}>
+              <T v="strong" style={{ fontSize: 15 }}>Workout reminder</T>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                <Chip label="Off" selected={s.reminderTime === null} onPress={() => void setReminder(null)} />
+                {REMINDER_TIMES.map((t) => <Chip key={t} label={t} selected={s.reminderTime === t} onPress={() => void setReminder(t)} />)}
+              </View>
+              <T v="muted">One nudge on training days, at this time, following your plan and any swapped days.</T>
+            </View>
             <View>
               <T v="strong" style={{ fontSize: 15 }}>Program</T>
               <T v="muted">{s.programName ?? 'None'}</T>

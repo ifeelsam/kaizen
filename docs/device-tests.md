@@ -368,3 +368,15 @@ The app draws edge to edge, where Android no longer resizes the window for the o
 - [ ] Search the foods you actually eat: the right one is in the first few results; note the ones that are not
 - [ ] A cooked dish (khichdi, rajma chawal, a sweet): the serving it offers ("1 bowl", "1 piece") looks about right for what you eat
 - [ ] Raw ingredients (rice raw, dal raw) say "raw" in the name, and weigh 100 g by default
+
+## Notifications (0.9.0)
+
+**Not checked on a phone** (local notifications need a real device's clock and screen). The schedule itself (which days, which time, done days, swapped days) is unit tested.
+
+- [ ] Settings, Training: pick a time a few minutes ahead: allow notifications when asked; leave the app; a "Time to train" notification arrives at that time on a training day
+- [ ] Swap today's workout to another day on Train: today's reminder goes, the other day's comes
+- [ ] Finish today's workout: no reminder is left for today
+- [ ] Reminder set to Off: nothing arrives
+- [ ] Start a workout, log a set (rest starts), lock the phone: "Rest is over" arrives about when the timer ends, with a vibration
+- [ ] Skip the rest early: no alert arrives afterwards
+- [ ] Deny notifications: the workout and reminders setting still work; the Settings chip explains why nothing arrives

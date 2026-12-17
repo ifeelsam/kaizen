@@ -19,6 +19,7 @@ import { Rise } from '../../ui/Rise';
 import { T } from '../../ui/Text';
 import { StatusBarShield } from '../../ui/StatusBarShield';
 import { Toast } from '../../ui/Toast';
+import { syncWorkoutReminders } from '../../notifications/schedule';
 
 interface ToastState {
   message: string;
@@ -68,6 +69,7 @@ export default function Train() {
     try {
       const previous = changed.map((c) => week.find((s) => s.date === c.date)!);
       await commitSlots(app.db, app.store, changed);
+      void syncWorkoutReminders(app.db).catch(() => undefined); // the plan moved: so do the reminders
       await refresh();
       if (select) setPicked(select);
       setToast(message ? { message, previous } : null);
@@ -80,6 +82,7 @@ export default function Train() {
     setBusy(true);
     try {
       await commitSlots(app.db, app.store, toast.previous);
+      void syncWorkoutReminders(app.db).catch(() => undefined);
       await refresh();
       setToast(null);
     } finally {

@@ -22,6 +22,7 @@ import { useAppState } from '../state';
 import { color, font } from '../theme';
 import { derive, type Draft } from './derive';
 import { isOnboarded, saveOnboarding, type Answers, type Experience } from './save';
+import { notificationsAllowed } from '../notifications/schedule';
 
 // Health Connect comes second, not eighth as in the plan's list: it has to be asked before 'about' for weight to prefill.
 // TODO(later): prefill height too (needs a height read permission), and set the activity level from average steps.
@@ -444,10 +445,10 @@ function Reminders({ d, patch }: P) {
       <Row>
         <Chip label="Off" selected={d.reminderTime === null} onPress={() => patch({ reminderTime: null })} />
         {TIMES.map((t) => (
-          <Chip key={t} label={t} selected={d.reminderTime === t} onPress={() => patch({ reminderTime: t })} />
+          <Chip key={t} label={t} selected={d.reminderTime === t} onPress={() => { patch({ reminderTime: t }); void notificationsAllowed(true); }} />
         ))}
       </Row>
-      <T v="muted">Your choice is saved now. Reminders themselves switch on in a later update.</T>
+      <T v="muted">You can change this any time in Settings. The phone asks permission to send it the first time.</T>
     </View>
   );
 }

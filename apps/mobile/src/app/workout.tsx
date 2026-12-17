@@ -17,6 +17,7 @@ import { StatusBarShield } from '../ui/StatusBarShield';
 import { clock, currentPosition, currentSetIndex, nextPosition, restLeftMs, totals } from '../workout/cursor';
 import { addSet, discardWorkout, finishWorkout, getRest, loadSession, logSet, removeSet, setRest, swapExercise, type Rest, type SessionData } from '../workout/db';
 import { swapCandidates, type SwapExercise } from '../exercise/swap';
+import { cancelRestEnd, scheduleRestEnd, syncWorkoutReminders } from '../notifications/schedule';
 import { SwapSheet } from '../ui/SwapSheet';
 import { useUnits } from '../units/useUnits';
 import { Glyph } from '../ui/Glyphs';
@@ -110,7 +111,7 @@ export default function Workout() {
   useEffect(() => {
     if (rest && left === 0 && !rang.current) {
       rang.current = true;
-      Vibration.vibrate(300); // ponytail: foreground only; the screen-off alert needs notifications (phase 4)
+      Vibration.vibrate(300); // with the app open; a notification (notifications/schedule.ts) covers the screen being off
       void setRest(app.db, null);
       setRestState(null);
     }
@@ -122,10 +123,12 @@ export default function Workout() {
     await setRest(app.db, r);
     setRestState(r);
     setNow(Date.now());
+    void scheduleRestEnd(r).catch(() => undefined);
   };
   const stopRest = async () => {
     await setRest(app.db, null);
     setRestState(null);
+    void cancelRestEnd().catch(() => undefined);
   };
   const nudgeRest = async (delta: number) => {
     if (resting && rest) {
@@ -134,6 +137,7 @@ export default function Workout() {
       const r = { endAt, totalMs: Math.max(rest.totalMs, endAt - Date.now()) };
       await setRest(app.db, r);
       setRestState(r);
+      void scheduleRestEnd(r).catch(() => undefined);
     } else setRestLen((l) => Math.max(15_000, l + delta));
   };
 
@@ -202,6 +206,7 @@ export default function Workout() {
   const finish = async () => {
     await finishWorkout(app.db, app.store, session.id);
     scheduleHealthSync(app);
+    void syncWorkoutReminders(app.db).catch(() => undefined); // today is done: no reminder for it
     await stopRest();
     router.replace({ pathname: '/done', params: { sessionId: session.id } });
   };

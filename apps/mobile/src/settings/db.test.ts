@@ -39,6 +39,24 @@ describe('loadSettings', () => {
   });
 });
 
+describe('the workout reminder setting', () => {
+  it('is read from onboarding, and can be changed, turned off and back on', async () => {
+    await saveOnboarding(store, { ...answers, reminderTime: '07:30' }, '2026-12-14', NOW);
+    const s = (await loadSettings(db))!;
+    expect(s.reminderTime).toBe('07:30');
+    await saveSettings(store, s.id, { reminderTime: '18:30' });
+    expect((await loadSettings(db))!.reminderTime).toBe('18:30');
+    await saveSettings(store, s.id, { reminderTime: null });
+    expect((await loadSettings(db))!.reminderTime).toBeNull();
+  });
+
+  it('refuses a time that is not HH:MM', async () => {
+    await saveOnboarding(store, answers, '2026-12-14', NOW);
+    const s = (await loadSettings(db))!;
+    for (const bad of ['7:30', '25:00', '12:60', 'noon', '']) await expect(saveSettings(store, s.id, { reminderTime: bad })).rejects.toThrow(/HH:MM/);
+  });
+});
+
 describe('saveSettings', () => {
   let id: string;
   beforeEach(async () => {

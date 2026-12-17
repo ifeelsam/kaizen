@@ -16,6 +16,8 @@ export interface Settings {
   sex: 'male' | 'female' | null;
   birthDate: string | null;
   heightCm: number | null;
+  /** 'HH:MM', or null when workout reminders are off. */
+  reminderTime: string | null;
   programName: string | null;
 }
 
@@ -35,11 +37,12 @@ interface Row {
   sex: string | null;
   birth_date: string | null;
   height_cm: number | null;
+  reminder_time: string | null;
 }
 
 export async function loadSettings(db: Db): Promise<Settings | null> {
   const [p] = await db.all<Row>(
-    `SELECT id, goal, pace_kg_per_week, goal_weight_kg, kcal_target, protein_g_target, steps_target, default_rest_s, units, activity_level, sex, birth_date, height_cm
+    `SELECT id, goal, pace_kg_per_week, goal_weight_kg, kcal_target, protein_g_target, steps_target, default_rest_s, units, activity_level, sex, birth_date, height_cm, reminder_time
        FROM profile WHERE deleted = 0 AND onboarded_at IS NOT NULL LIMIT 1`,
   );
   if (!p) return null;
@@ -58,6 +61,7 @@ export async function loadSettings(db: Db): Promise<Settings | null> {
     sex: p.sex as Settings['sex'],
     birthDate: p.birth_date,
     heightCm: p.height_cm,
+    reminderTime: p.reminder_time,
     programName: prog?.name ?? null,
   };
 }
@@ -71,6 +75,7 @@ export interface SettingsPatch {
   stepsTarget?: number;
   defaultRestS?: number;
   units?: Units;
+  reminderTime?: string | null;
 }
 
 const between = (n: number, lo: number, hi: number) => Number.isFinite(n) && n >= lo && n <= hi;
@@ -97,6 +102,10 @@ export async function saveSettings(store: Store, profileId: string, patch: Setti
   if (patch.units !== undefined) {
     if (patch.units !== 'metric' && patch.units !== 'imperial') throw new Error('units must be metric or imperial');
     row.units = patch.units;
+  }
+  if (patch.reminderTime !== undefined) {
+    if (patch.reminderTime !== null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(patch.reminderTime)) throw new Error('reminder time must be HH:MM');
+    row.reminder_time = patch.reminderTime;
   }
   if (patch.goal !== undefined) {
     if (!['lose', 'maintain', 'gain'].includes(patch.goal)) throw new Error('goal must be lose, maintain or gain');

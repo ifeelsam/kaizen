@@ -2,6 +2,12 @@
 
 All notable changes to Kaizen. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). The app is Android only for now; each release has an APK attached on the [Releases page](../../releases).
 
+## [0.9.0] - 2026-12-17
+
+### Added
+- **Workout reminders.** The time you chose when you set the app up (or choose now under Settings, Training) now sends a quiet notification on each training day: "Time to train", with the day's name. It follows your plan: a swapped day moves its reminder, a rest day has none, and a workout you have already done today does not remind you. The phone asks permission the first time you pick a time.
+- **"Rest is over" alert.** When a rest timer ends while the screen is off or you are in another app, you get a notification with a short vibration. With the app open nothing extra is shown, as before.
+
 ## [0.8.0] - 2026-12-17
 
 ### Added
