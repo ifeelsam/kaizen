@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kaizen privacy policy</title>
+<meta name="description" content="How the Kaizen fitness and nutrition app handles your data.">
+<style>
+  :root { color-scheme: light dark; --bg:#ffffff; --fg:#1d1d1f; --muted:#5f6368; --line:#e3e3e6; --accent:#5a7a00; --code:#f3f3f5; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#000000; --fg:#f5f5f7; --muted:#a1a1a6; --line:#2c2c2e; --accent:#d7ff3f; --code:#1c1c1e; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:48px 20px 80px; }
+  h1 { font-size:2rem; line-height:1.2; margin:0 0 4px; letter-spacing:-0.01em; }
+  h2 { font-size:1.3rem; margin:40px 0 8px; padding-top:16px; border-top:1px solid var(--line); }
+  h3 { font-size:1.05rem; margin:24px 0 6px; }
+  p, li { max-width:70ch; }
+  .meta { color:var(--muted); margin:0 0 24px; }
+  .summary { border:1px solid var(--line); border-radius:16px; padding:16px 20px; }
+  .summary ul { margin:8px 0 0; padding-left:20px; }
+  table { width:100%; border-collapse:collapse; margin:12px 0; font-size:0.95rem; }
+  th, td { text-align:left; vertical-align:top; padding:10px 12px; border-bottom:1px solid var(--line); }
+  th { font-weight:600; }
+  code { background:var(--code); padding:1px 5px; border-radius:5px; font-size:0.9em; }
+  a { color:var(--accent); }
+  nav ol { padding-left:20px; columns:2; column-gap:32px; }
+  @media (max-width:560px) { nav ol { columns:1; } table { font-size:0.9rem; } th, td { padding:8px; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Kaizen privacy policy</h1>
+<p class="meta">Effective December 18, 2026 · App: Kaizen (Android package <code>app.kaizen.fitness</code>)</p>
+
+<div class="summary">
+<strong>The short version</strong>
+<ul>
+<li>Kaizen keeps your data on your phone and, if you connect one, on a Kaizen server that you or someone you know runs.</li>
+<li>The developer of Kaizen does not run a server for your data and cannot see it.</li>
+<li>Kaizen has no ads, no analytics and no tracking, and your data is never sold.</li>
+<li>Health Connect data is used only to show and sync your own health and fitness records.</li>
+<li>You can delete your data at any time, on the phone or on your server.</li>
+</ul>
+</div>
+
+<nav aria-label="Contents">
+<h2 style="border-top:0;margin-top:32px">Contents</h2>
+<ol>
+<li><a href="#who">Who we are</a></li>
+<li><a href="#how">How Kaizen stores data</a></li>
+<li><a href="#collect">Data Kaizen collects</a></li>
+<li><a href="#health-connect">Health Connect</a></li>
+<li><a href="#use">How the data is used</a></li>
+<li><a href="#sharing">Who else receives data</a></li>
+<li><a href="#limited-use">Limited use of health data</a></li>
+<li><a href="#security">Security</a></li>
+<li><a href="#retention">How long data is kept</a></li>
+<li><a href="#delete-account">Deleting your data and account</a></li>
+<li><a href="#rights">Your choices and rights</a></li>
+<li><a href="#children">Children</a></li>
+<li><a href="#not-medical">Not medical advice</a></li>
+<li><a href="#changes">Changes to this policy</a></li>
+<li><a href="#contact">Contact</a></li>
+</ol>
+</nav>
+
+<h2 id="who">1. Who we are</h2>
+<p>Kaizen is a fitness and nutrition tracking app developed by Sam (GitHub: <a href="https://github.com/ifeelsam">ifeelsam</a>), referred to here as "we" or "the developer". This policy covers the Kaizen Android app and the Kaizen server software.</p>
+
+<h2 id="how">2. How Kaizen stores data</h2>
+<p>Kaizen is self-hosted software. That changes who holds your data, so it is worth understanding first.</p>
+<h3>On your phone</h3>
+<p>Everything you log is saved in a database on your phone first. Kaizen works fully offline in this mode, and nothing leaves your phone unless you turn on one of the features described in <a href="#sharing">section 6</a>.</p>
+<h3>On a Kaizen server, if you connect one</h3>
+<p>You can connect the app to a Kaizen server to back up your data and use it on more than one device. A Kaizen server is run by whoever installed it: you, or a friend or family member who invited you. We do not operate Kaizen servers for users, and we have no access to any server's data.</p>
+<p>The person who runs a server (its <strong>administrator</strong>) is responsible for it. An administrator can see the list of accounts on their server, each account's name, email address, role, devices and storage used, and can remove accounts. Kaizen does not show administrators other members' meals, workouts, body weight or photos, but someone with direct access to the server's files could read them. Only join a server run by someone you trust.</p>
+<p>Because Google counts data that leaves your device as "collected", this policy and the app's Google Play data safety section describe data sent to your Kaizen server as collected, even though it goes to a server you choose rather than to us.</p>
+
+<h2 id="collect">3. Data Kaizen collects</h2>
+<p>Kaizen only handles data you enter or allow it to read. Each type below is stored on your phone and, if you connect a server, on that server.</p>
+<table>
+<thead><tr><th scope="col">Type</th><th scope="col">What it includes</th><th scope="col">Why</th></tr></thead>
+<tbody>
+<tr><td>Account details</td><td>Name, email address, password (stored only as a secure hash on the server), the server address you connect to, and an identifier for each signed-in device</td><td>Signing in, syncing between your devices, and managing who can use a server</td></tr>
+<tr><td>Profile and goals</td><td>Sex, age or year of birth, height, activity level, goal (for example lose fat or build muscle), chosen program, and calorie and protein targets</td><td>Setting your targets and building your training plan</td></tr>
+<tr><td>Body measurements</td><td>Body weight, and any body measurements you add</td><td>Trend weight, progress charts and adjusting your targets</td></tr>
+<tr><td>Workouts</td><td>Workout schedule, exercises, sets, reps, weights, rest times, workout start and end times, notes, and personal records</td><td>The live workout, history, streaks and progress</td></tr>
+<tr><td>Nutrition</td><td>Meals, foods, portions, times, custom foods and recipes, barcodes you scan, and text you type or say to describe a meal</td><td>Food logging and calorie and protein totals</td></tr>
+<tr><td>Photos</td><td>Meal photos and progress photos, only when you take or choose one</td><td>Showing them in your log and, if you turn it on, reading a meal from a photo</td></tr>
+<tr><td>Activity from Health Connect</td><td>Steps, body weight and workouts recorded by other apps or devices (see <a href="#health-connect">section 4</a>)</td><td>Showing your whole day in one place</td></tr>
+<tr><td>App settings</td><td>Units, default rest time, reminders and other preferences</td><td>Making the app work the way you set it</td></tr>
+</tbody>
+</table>
+<p>Kaizen does not collect your location, contacts, messages, call logs, advertising ID or browsing history. It does not use analytics, crash-reporting services, advertising networks or tracking tools.</p>
+
+<h2 id="health-connect">4. Health Connect</h2>
+<p>On Android, Kaizen can connect to Health Connect, Android's on-device store for health and fitness data. Kaizen asks for each permission separately and only uses the ones you allow. You can change them at any time in the Health Connect settings on your phone.</p>
+<table>
+<thead><tr><th scope="col">Permission</th><th scope="col">Data</th><th scope="col">Why Kaizen asks</th></tr></thead>
+<tbody>
+<tr><td>Read steps</td><td>Daily step counts</td><td>Showing steps on the Today screen and in your progress</td></tr>
+<tr><td>Read weight</td><td>Body weight from smart scales or other apps</td><td>Tracking your weight trend without entering it twice</td></tr>
+<tr><td>Read exercise sessions</td><td>Workouts recorded by other apps or a watch, such as walks or runs</td><td>Showing them in your day and counting them in your activity</td></tr>
+<tr><td>Write exercise sessions</td><td>Workouts you complete in Kaizen</td><td>Letting other health apps see your training</td></tr>
+<tr><td>Write nutrition</td><td>Meals you log in Kaizen, with calories and nutrients</td><td>Letting other health apps see your food log</td></tr>
+<tr><td>Write weight</td><td>Weigh-ins you enter in Kaizen</td><td>Keeping your weight the same across apps</td></tr>
+<tr><td>Read data in the background</td><td>The types above, while the app is closed</td><td>Keeping your log up to date without opening the app</td></tr>
+<tr><td>Read past data</td><td>The types above, from before you installed Kaizen</td><td>Filling in your history when you first connect</td></tr>
+</tbody>
+</table>
+<p>Data read from Health Connect is stored in Kaizen on your phone and, if you connect one, on your Kaizen server, so your history is complete on all your devices. It is used only to provide the features listed above. It is never sent to the developer, never sent to an AI provider, and never used for advertising.</p>
+
+<h2 id="use">5. How the data is used</h2>
+<p>Your data is used only to provide Kaizen's features to you:</p>
+<ul>
+<li>showing your day, your workouts and your food log;</li>
+<li>calculating totals, streaks, personal records, trends and targets;</li>
+<li>syncing between your devices and backing up to your server;</li>
+<li>reading meals from text or photos, if you turn that feature on;</li>
+<li>reminders you set.</li>
+</ul>
+<p>Your data is not used for advertising, profiling, marketing, research, or training AI models, and it is never sold.</p>
+
+<h2 id="sharing">6. Who else receives data</h2>
+<p>Kaizen only sends data to the services below, and only when you use the feature that needs them.</p>
+<table>
+<thead><tr><th scope="col">Recipient</th><th scope="col">What is sent</th><th scope="col">When</th></tr></thead>
+<tbody>
+<tr><td>Your Kaizen server</td><td>All the data in <a href="#collect">section 3</a></td><td>Only if you connect a server. It is run by you or the person who invited you, not by us.</td></tr>
+<tr><td>Open Food Facts</td><td>The barcode number you scan, and the network address of your phone or server</td><td>When you scan a packaged food. No account or personal data is sent. See the <a href="https://world.openfoodfacts.org/privacy">Open Food Facts privacy policy</a>.</td></tr>
+<tr><td>An AI provider chosen by your server's administrator</td><td>The text you type or say to describe a meal, and the meal photo if you use one</td><td>Only if AI meal parsing is turned on for your server. The provider may be a model running on the server itself (Ollama), in which case nothing leaves the server, or one of: Anthropic (Claude), OpenAI (ChatGPT) or xAI (Grok). The request comes from your server, not from your phone, and contains no name, email or health record. Each provider's own terms and privacy policy apply.</td></tr>
+<tr><td>Health Connect</td><td>Workouts, meals and weigh-ins, if you allow writing</td><td>As described in <a href="#health-connect">section 4</a>. Health Connect stays on your phone.</td></tr>
+<tr><td>Legal authorities</td><td>Only what the law requires</td><td>We hold no user data, so we cannot hand any over. A server's administrator is responsible for any legal request made to them.</td></tr>
+</tbody>
+</table>
+<p>Google Play handles downloading and updating the app under Google's own privacy policy. Kaizen does not add any Google or third-party tracking of its own.</p>
+
+<h2 id="limited-use">7. Limited use of health data</h2>
+<p>Kaizen's use of data from Health Connect, and of any health, fitness or nutrition data you enter, follows these rules:</p>
+<ul>
+<li>It is used only to provide and improve the health and fitness features you see in Kaizen.</li>
+<li>It is not sold, and not transferred to anyone except as described in <a href="#sharing">section 6</a> to provide those features.</li>
+<li>It is not used for advertising or to decide anyone's credit, insurance, employment or housing.</li>
+<li>No person reads it, except you, or the administrator of your server where you ask them to or where it is needed for security or to follow the law.</li>
+</ul>
+
+<h2 id="security">8. Security</h2>
+<ul>
+<li>Data on your phone is stored inside the app's private storage, which other apps cannot read.</li>
+<li>Kaizen connects to servers over HTTPS, so data is encrypted in transit. The only exception is a server on your own home network, which Kaizen warns you about before connecting without HTTPS.</li>
+<li>Passwords are never stored in readable form; the server keeps only a secure hash.</li>
+<li>Each signed-in device has its own key, which the server's administrator or you can revoke at any time.</li>
+</ul>
+<p>The security of a Kaizen server, including its backups, depends on the person who runs it.</p>
+
+<h2 id="retention">9. How long data is kept</h2>
+<p>Your data is kept until you delete it. Deleted items are removed from the server's database after they have synced to your other devices, and are no longer in server backups once those backups rotate out (by default after 30 days). Data stays in Health Connect according to Health Connect's own settings, which you control on your phone.</p>
+
+<h2 id="delete-account">10. Deleting your data and account</h2>
+<p>You can delete your data and your account in any of these ways:</p>
+<ul>
+<li><strong>In the app:</strong> open Settings, then Data, then Delete my account and data. This deletes everything on your phone and, if you are connected, your account and all your data on the server.</li>
+<li><strong>A single item:</strong> delete any meal, workout, weigh-in or photo from where it appears in the app.</li>
+<li><strong>Phone only:</strong> uninstalling Kaizen deletes all of its data from your phone. Data on your server stays until you delete your account.</li>
+<li><strong>Through your server's administrator:</strong> if you can no longer open the app, ask the person who runs your server to remove your account. That deletes your data from the server.</li>
+<li><strong>Health Connect data:</strong> remove it in the Health Connect settings on your phone.</li>
+</ul>
+<p>If you cannot reach your server's administrator, <a href="#contact">contact us</a> and we will help where we can. We cannot delete data ourselves, because we have no access to any Kaizen server.</p>
+
+<h2 id="rights">11. Your choices and rights</h2>
+<ul>
+<li>Use Kaizen on your phone only, with no server.</li>
+<li>Allow or refuse each Health Connect permission, and change your choice later.</li>
+<li>Turn AI meal parsing off, or ask your server's administrator to use a model that runs on the server.</li>
+<li>Export all your data from Settings, then Data, then Export, as a file you can keep or move.</li>
+<li>Correct or delete anything you have logged.</li>
+</ul>
+<p>Depending on where you live, privacy law, such as India's Digital Personal Data Protection Act or the GDPR in the EU and UK, may give you further rights over your data. Because your data is held by you or your server's administrator, they are the right person to ask first; we will help where we can.</p>
+
+<h2 id="children">12. Children</h2>
+<p>Kaizen is not intended for children under 13, or under the minimum age for using such an app where you live, and it is not designed to be used by them.</p>
+
+<h2 id="not-medical">13. Not medical advice</h2>
+<p>Kaizen is a tracking tool. Its targets, estimates and suggestions are not medical advice. Talk to a doctor or registered dietitian before making major changes to your diet or training, especially if you have a health condition.</p>
+
+<h2 id="changes">14. Changes to this policy</h2>
+<p>If Kaizen starts handling data in a new way, this policy will be updated before that version of the app is released, and the effective date above will change. Significant changes will also be shown in the app.</p>
+
+<h2 id="contact">15. Contact</h2>
+<p>For questions about this policy or your data, email <a href="mailto:YOUR-EMAIL@example.com">YOUR-EMAIL@example.com</a> or open an issue at <a href="https://github.com/ifeelsam">github.com/ifeelsam</a>.</p>
+</main>
+</body>
+</html>
