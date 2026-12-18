@@ -1,5 +1,6 @@
 import { localDate, paceOptions } from '@fitness/stats';
 import Constants from 'expo-constants';
+import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import { router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
@@ -13,11 +14,13 @@ import { askPermissions } from '../health/permissions';
 import { getHealthBridge, lastHealthSyncReport, runHealthSync } from '../health/runtime';
 import type { Permission } from '../health/types';
 import { agoText, hostOf } from '../sync/format';
-import { disconnectFromServer, runServerSync } from '../sync/runtime';
+import { disconnectFromServer, runServerSync, scheduleServerSync } from '../sync/runtime';
 import { ServerForm } from '../sync/ServerForm';
 import { useSyncStatus } from '../sync/useSync';
 import { loadSettings, saveSettings, type Settings, type SettingsPatch } from '../settings/db';
+import { foodCsv, importWeighIns, parseWeighIns, weightCsv, workoutCsv } from '../settings/csv';
 import { exportAll } from '../settings/export';
+import { importKaizen } from '../settings/import';
 import { suggestTargets } from '../settings/suggest';
 import { useAppState } from '../state';
 import { color, font } from '../theme';
@@ -310,33 +313,87 @@ function HealthSection({ delay }: { delay: number }) {
 }
 
 function ExportRow({ note, setNote }: { note: string | null; setNote: (n: string | null) => void }) {
-  const { app } = useAppState();
+  const { app, units } = useAppState();
   const [busy, setBusy] = useState(false);
 
-  const run = async () => {
+  // Runs one job with the busy flag and a message, so every button on this block behaves the same way.
+  const job = async (fn: () => Promise<string | void>) => {
     setBusy(true);
     setNote(null);
     try {
-      const data = await exportAll(app.db, Date.now());
-      const file = new File(Paths.cache, `kaizen-export-${localDate(new Date())}.json`);
-      file.create({ overwrite: true });
-      await file.write(JSON.stringify(data, null, 2));
-      if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: 'Export Kaizen data' });
-      else setNote(`Saved to ${file.uri}`);
+      const done = await fn();
+      if (done) setNote(done);
     } catch (e) {
-      setNote(e instanceof Error ? e.message : 'Could not export.');
+      setNote(e instanceof Error ? e.message : 'That did not work.');
     } finally {
       setBusy(false);
     }
   };
 
+  const share = async (name: string, mimeType: string, body: string) => {
+    const file = new File(Paths.cache, name);
+    file.create({ overwrite: true });
+    await file.write(body);
+    if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(file.uri, { mimeType, dialogTitle: 'Export Kaizen data' });
+    else return `Saved to ${file.uri}`;
+  };
+  const day = localDate(new Date());
+  const csv = (name: string, make: (db: typeof app.db) => Promise<string>) => () => void job(async () => share(`kaizen-${name}-${day}.csv`, 'text/csv', await make(app.db)));
+
+  const pick = async () => {
+    const r = await DocumentPicker.getDocumentAsync({ type: ['application/json', 'text/csv', 'text/comma-separated-values', 'text/plain', '*/*'], copyToCacheDirectory: true });
+    return r.canceled ? null : { name: r.assets[0]!.name, text: await new File(r.assets[0]!.uri).text() };
+  };
+
+  const restore = () =>
+    void job(async () => {
+      const f = await pick();
+      if (!f) return;
+      const r = await importKaizen(app.db, f.text, Date.now());
+      scheduleServerSync(app);
+      void syncWorkoutReminders(app.db, Date.now());
+      return `Imported ${f.name}: ${r.rows} rows read. Anything you already changed here stays as it is.`;
+    });
+
+  const weighIns = () =>
+    void job(async () => {
+      const f = await pick();
+      if (!f) return;
+      const { rows, skipped } = parseWeighIns(f.text, units === 'imperial' ? 'lb' : 'kg');
+      const r = await importWeighIns(app.db, app.store, rows);
+      return `Added ${r.added} weigh-ins${r.duplicates ? `, ${r.duplicates} were already there` : ''}${skipped ? `, ${skipped} lines skipped (dates must look like 2026-12-31)` : ''}.`;
+    });
+
   return (
-    <View style={{ gap: 10 }}>
-      <View>
-        <T v="strong" style={{ fontSize: 15 }}>Export everything</T>
-        <T v="muted">Workouts, food, weight and settings as one JSON file</T>
+    <View style={{ gap: 14 }}>
+      <View style={{ gap: 10 }}>
+        <View>
+          <T v="strong" style={{ fontSize: 15 }}>Export everything</T>
+          <T v="muted">Workouts, food, weight and settings as one JSON file. You can import it again later, on this phone or another.</T>
+        </View>
+        <Button kind="secondary" label={busy ? 'Working…' : 'Export'} onPress={() => void job(async () => share(`kaizen-export-${day}.json`, 'application/json', JSON.stringify(await exportAll(app.db, Date.now()), null, 2)))} disabled={busy} />
       </View>
-      <Button kind="secondary" label={busy ? 'Preparing…' : 'Export'} onPress={() => void run()} disabled={busy} />
+      <View style={{ gap: 10 }}>
+        <View>
+          <T v="strong" style={{ fontSize: 15 }}>For a spreadsheet</T>
+          <T v="muted">One CSV file each</T>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ flex: 1 }}><Button kind="secondary" label="Weight" onPress={csv('weight', weightCsv)} disabled={busy} /></View>
+          <View style={{ flex: 1 }}><Button kind="secondary" label="Food" onPress={csv('food', foodCsv)} disabled={busy} /></View>
+          <View style={{ flex: 1 }}><Button kind="secondary" label="Workouts" onPress={csv('workouts', workoutCsv)} disabled={busy} /></View>
+        </View>
+      </View>
+      <View style={{ gap: 10 }}>
+        <View>
+          <T v="strong" style={{ fontSize: 15 }}>Import</T>
+          <T v="muted">A Kaizen export, or a weight list as CSV with a date and a weight column</T>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ flex: 1 }}><Button kind="secondary" label="Kaizen export" onPress={restore} disabled={busy} /></View>
+          <View style={{ flex: 1 }}><Button kind="secondary" label="Weight CSV" onPress={weighIns} disabled={busy} /></View>
+        </View>
+      </View>
       {note ? <T v="muted">{note}</T> : null}
     </View>
   );

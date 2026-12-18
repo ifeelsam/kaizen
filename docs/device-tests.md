@@ -380,3 +380,14 @@ The app draws edge to edge, where Android no longer resizes the window for the o
 - [ ] Start a workout, log a set (rest starts), lock the phone: "Rest is over" arrives about when the timer ends, with a vibration
 - [ ] Skip the rest early: no alert arrives afterwards
 - [ ] Deny notifications: the workout and reminders setting still work; the Settings chip explains why nothing arrives
+
+## Export and import (0.10.0)
+
+**Not checked on a phone** (the file picker and the share sheet are the phone's own). The parsing, merging and CSV contents are unit tested.
+
+- [ ] Settings, Your data, Export: the share sheet opens with a .json file; save it to Files or send it to yourself
+- [ ] Weight / Food / Workouts: each opens the share sheet with a .csv that opens in a spreadsheet with the right columns
+- [ ] Import, Kaizen export: pick the file you just saved; the message says how many rows were read and nothing doubles up in History or the food log
+- [ ] Same on a second phone (or after clearing app data and finishing onboarding): your workouts, food and weight appear
+- [ ] Import, Weight CSV: pick a two-column file (Date, Weight); Progress shows the new weigh-ins; picking it again adds none
+- [ ] Pick a file that is not an export (a photo, a random .json): a clear message, nothing changes

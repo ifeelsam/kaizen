@@ -2,6 +2,13 @@
 
 All notable changes to Kaizen. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). The app is Android only for now; each release has an APK attached on the [Releases page](../../releases).
 
+## [0.10.0] - 2026-12-18
+
+### Added
+- **Import.** Settings, Your data: bring a Kaizen export back in, on this phone or a new one. It merges the way sync does: anything you changed or deleted here after the export stays as it is, importing the same file twice changes nothing, and what came in is sent to your server if you use one.
+- **Import weigh-ins from a CSV.** A file with a date column and a weight column (kg or lb, from the header or from your unit setting). Dates must look like 2026-12-31; lines it cannot read are counted and skipped, never guessed. Weigh-ins you already have are not added twice.
+- **Export for a spreadsheet.** Weight, food and workouts as separate CSV files (food has one line per item, workouts one line per finished set).
+
 ## [0.9.0] - 2026-12-17
 
 ### Added
