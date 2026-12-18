@@ -73,7 +73,7 @@
 <p>Everything you log is saved in a database on your phone first. Kaizen works fully offline in this mode, and nothing leaves your phone unless you turn on one of the features described in <a href="#sharing">section 6</a>.</p>
 <h3>On a Kaizen server, if you connect one</h3>
 <p>You can connect the app to a Kaizen server to back up your data and use it on more than one device. A Kaizen server is run by whoever installed it: you, or a friend or family member who invited you. We do not operate Kaizen servers for users, and we have no access to any server's data.</p>
-<p>The person who runs a server (its <strong>administrator</strong>) is responsible for it. An administrator can see the list of accounts on their server, each account's name, email address, role, devices and storage used, and can remove accounts. Kaizen does not show administrators other members' meals, workouts, body weight or photos, but someone with direct access to the server's files could read them. Only join a server run by someone you trust.</p>
+<p>The person who runs a server (its <strong>administrator</strong>) is responsible for it. An administrator can see the list of accounts on their server, each account's name, role and when it last synced, and can remove accounts. Kaizen does not show administrators other members' meals, workouts or body weight, but someone with direct access to the server's files could read them. Only join a server run by someone you trust.</p>
 <p>Because Google counts data that leaves your device as "collected", this policy and the app's Google Play data safety section describe data sent to your Kaizen server as collected, even though it goes to a server you choose rather than to us.</p>
 
 <h2 id="collect">3. Data Kaizen collects</h2>
@@ -81,12 +81,11 @@
 <table>
 <thead><tr><th scope="col">Type</th><th scope="col">What it includes</th><th scope="col">Why</th></tr></thead>
 <tbody>
-<tr><td>Account details</td><td>Name, email address, password (stored only as a secure hash on the server), the server address you connect to, and an identifier for each signed-in device</td><td>Signing in, syncing between your devices, and managing who can use a server</td></tr>
+<tr><td>Account details</td><td>Name, password (stored only as a secure hash on the server), the server address you connect to, and an identifier for each signed-in device</td><td>Signing in, syncing between your devices, and managing who can use a server</td></tr>
 <tr><td>Profile and goals</td><td>Sex, age or year of birth, height, activity level, goal (for example lose fat or build muscle), chosen program, and calorie and protein targets</td><td>Setting your targets and building your training plan</td></tr>
-<tr><td>Body measurements</td><td>Body weight, and any body measurements you add</td><td>Trend weight, progress charts and adjusting your targets</td></tr>
+<tr><td>Body weight</td><td>Weigh-ins you enter, or read from Health Connect</td><td>Trend weight, progress charts and adjusting your targets</td></tr>
 <tr><td>Workouts</td><td>Workout schedule, exercises, sets, reps, weights, rest times, workout start and end times, notes, and personal records</td><td>The live workout, history, streaks and progress</td></tr>
-<tr><td>Nutrition</td><td>Meals, foods, portions, times, custom foods and recipes, barcodes you scan, and text you type or say to describe a meal</td><td>Food logging and calorie and protein totals</td></tr>
-<tr><td>Photos</td><td>Meal photos and progress photos, only when you take or choose one</td><td>Showing them in your log and, if you turn it on, reading a meal from a photo</td></tr>
+<tr><td>Nutrition</td><td>Meals, foods, portions, times, custom foods and recipes, barcodes you scan, and text you type to describe a meal</td><td>Food logging and calorie and protein totals</td></tr>
 <tr><td>Activity from Health Connect</td><td>Steps, body weight and workouts recorded by other apps or devices (see <a href="#health-connect">section 4</a>)</td><td>Showing your whole day in one place</td></tr>
 <tr><td>App settings</td><td>Units, default rest time, reminders and other preferences</td><td>Making the app work the way you set it</td></tr>
 </tbody>
@@ -116,7 +115,6 @@
 <li>showing your day, your workouts and your food log;</li>
 <li>calculating totals, streaks, personal records, trends and targets;</li>
 <li>syncing between your devices and backing up to your server;</li>
-<li>reading meals from text or photos, if you turn that feature on;</li>
 <li>reminders you set.</li>
 </ul>
 <p>Your data is not used for advertising, profiling, marketing, research, or training AI models, and it is never sold.</p>
@@ -128,7 +126,6 @@
 <tbody>
 <tr><td>Your Kaizen server</td><td>All the data in <a href="#collect">section 3</a></td><td>Only if you connect a server. It is run by you or the person who invited you, not by us.</td></tr>
 <tr><td>Open Food Facts</td><td>The barcode number you scan, and the network address of your phone or server</td><td>When you scan a packaged food. No account or personal data is sent. See the <a href="https://world.openfoodfacts.org/privacy">Open Food Facts privacy policy</a>.</td></tr>
-<tr><td>An AI provider chosen by your server's administrator</td><td>The text you type or say to describe a meal, and the meal photo if you use one</td><td>Only if AI meal parsing is turned on for your server. The provider may be a model running on the server itself (Ollama), in which case nothing leaves the server, or one of: Anthropic (Claude), OpenAI (ChatGPT) or xAI (Grok). The request comes from your server, not from your phone, and contains no name, email or health record. Each provider's own terms and privacy policy apply.</td></tr>
 <tr><td>Health Connect</td><td>Workouts, meals and weigh-ins, if you allow writing</td><td>As described in <a href="#health-connect">section 4</a>. Health Connect stays on your phone.</td></tr>
 <tr><td>Legal authorities</td><td>Only what the law requires</td><td>We hold no user data, so we cannot hand any over. A server's administrator is responsible for any legal request made to them.</td></tr>
 </tbody>
@@ -154,13 +151,13 @@
 <p>The security of a Kaizen server, including its backups, depends on the person who runs it.</p>
 
 <h2 id="retention">9. How long data is kept</h2>
-<p>Your data is kept until you delete it. Deleted items are removed from the server's database after they have synced to your other devices, and are no longer in server backups once those backups rotate out (by default after 30 days). Data stays in Health Connect according to Health Connect's own settings, which you control on your phone.</p>
+<p>Your data is kept until you delete it. When you delete a workout or a set, the server keeps it marked as deleted, so that your other devices learn about it; that marked record stays on the server until you delete your account, which removes everything of yours. A server makes a nightly backup of its database and keeps the newest 14 by default, so after you delete your account your data can remain in older backups for up to about two weeks. Data stays in Health Connect according to Health Connect's own settings, which you control on your phone.</p>
 
 <h2 id="delete-account">10. Deleting your data and account</h2>
 <p>You can delete your data and your account in any of these ways:</p>
 <ul>
-<li><strong>In the app:</strong> open Settings, then Data, then Delete my account and data. This deletes everything on your phone and, if you are connected, your account and all your data on the server.</li>
-<li><strong>A single item:</strong> delete any meal, workout, weigh-in or photo from where it appears in the app.</li>
+<li><strong>In the app:</strong> open Settings, then Your data, then Delete my account and data. This deletes everything on your phone and, if you are connected, your account and all your data on the server.</li>
+<li><strong>A workout or a set:</strong> delete it from where it appears in the app.</li>
 <li><strong>Phone only:</strong> uninstalling Kaizen deletes all of its data from your phone. Data on your server stays until you delete your account.</li>
 <li><strong>Through your server's administrator:</strong> if you can no longer open the app, ask the person who runs your server to remove your account. That deletes your data from the server.</li>
 <li><strong>Health Connect data:</strong> remove it in the Health Connect settings on your phone.</li>
@@ -171,9 +168,8 @@
 <ul>
 <li>Use Kaizen on your phone only, with no server.</li>
 <li>Allow or refuse each Health Connect permission, and change your choice later.</li>
-<li>Turn AI meal parsing off, or ask your server's administrator to use a model that runs on the server.</li>
-<li>Export all your data from Settings, then Data, then Export, as a file you can keep or move.</li>
-<li>Correct or delete anything you have logged.</li>
+<li>Export all your data from Settings, then Your data, then Export, as a file (JSON, or CSV for weight, food and workouts), and import it again later you can keep or move.</li>
+<li>Correct what you have logged, and delete workouts and sets.</li>
 </ul>
 <p>Depending on where you live, privacy law, such as India's Digital Personal Data Protection Act or the GDPR in the EU and UK, may give you further rights over your data. Because your data is held by you or your server's administrator, they are the right person to ask first; we will help where we can.</p>
 
@@ -187,7 +183,7 @@
 <p>If Kaizen starts handling data in a new way, this policy will be updated before that version of the app is released, and the effective date above will change. Significant changes will also be shown in the app.</p>
 
 <h2 id="contact">15. Contact</h2>
-<p>For questions about this policy or your data, email <a href="mailto:YOUR-EMAIL@example.com">YOUR-EMAIL@example.com</a> or open an issue at <a href="https://github.com/ifeelsam">github.com/ifeelsam</a>.</p>
+<p>For questions about this policy or your data, email <a href="mailto:sanskarsharma9005@gmail.com">sanskarsharma9005@gmail.com</a> or open an issue at <a href="https://github.com/ifeelsam">github.com/ifeelsam</a>.</p>
 </main>
 </body>
 </html>
