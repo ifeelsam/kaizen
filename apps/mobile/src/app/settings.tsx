@@ -39,6 +39,9 @@ import { Glyph } from '../ui/Glyphs';
 /** One address for the policy, in app.json: the Health Connect rationale screen opens the same one. */
 const policyUrl = (Constants.expoConfig?.extra as { privacyPolicyUrl?: string } | undefined)?.privacyPolicyUrl;
 
+/** Three buttons share a row: less side padding, so "Workouts" stays on one line. */
+const tight = { paddingHorizontal: 4 } as const;
+
 const REMINDER_TIMES = ['06:30', '07:30', '12:30', '17:30', '18:30', '19:30'];
 
 export default function SettingsScreen() {
@@ -406,9 +409,9 @@ function ExportRow({ note, setNote }: { note: string | null; setNote: (n: string
           <T v="muted">One CSV file each</T>
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <View style={{ flex: 1 }}><Button kind="secondary" label="Weight" onPress={csv('weight', weightCsv)} disabled={busy} /></View>
-          <View style={{ flex: 1 }}><Button kind="secondary" label="Food" onPress={csv('food', foodCsv)} disabled={busy} /></View>
-          <View style={{ flex: 1 }}><Button kind="secondary" label="Workouts" onPress={csv('workouts', workoutCsv)} disabled={busy} /></View>
+          <View style={{ flex: 1 }}><Button kind="secondary" label="Weight" onPress={csv('weight', weightCsv)} disabled={busy} style={tight} /></View>
+          <View style={{ flex: 1 }}><Button kind="secondary" label="Food" onPress={csv('food', foodCsv)} disabled={busy} style={tight} /></View>
+          <View style={{ flex: 1 }}><Button kind="secondary" label="Workouts" onPress={csv('workouts', workoutCsv)} disabled={busy} style={tight} /></View>
         </View>
       </View>
       <View style={{ gap: 10 }}>
