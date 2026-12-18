@@ -46,6 +46,7 @@
       ],
       "expo-sqlite",
       "./plugins/withHealthConnect",
+      "./plugins/withUploadSigning",
       [
         "expo-build-properties",
         {

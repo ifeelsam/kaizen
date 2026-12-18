@@ -21,4 +21,16 @@ Each release is a version tag on GitHub with the APK attached and the changelog 
 
 ## About the signing key
 
-The APK is signed with the debug key that Expo generates, which is fine for installing it yourself. It means every future APK has to come from a project that has the **same** key, or Android will refuse to install it over the old one (you would have to uninstall first, which erases the app's data unless a server holds a copy). The key lives in `apps/mobile/android/app/debug.keystore`, which is not in the repo. **Back it up** (copy it somewhere safe). Before sharing the app with other people or putting it on the Play Store, create a proper release key and keep it out of the repo.
+The APK is signed with the debug key that Expo generates, which is fine for installing it yourself. It means every future APK has to come from a project that has the **same** key, or Android will refuse to install it over the old one (you would have to uninstall first, which erases the app's data unless a server holds a copy). The key lives in `apps/mobile/android/app/debug.keystore`, which is not in the repo. **Back it up** (copy it somewhere safe). The Play Store bundle uses a different key, below.
+
+## Play Store bundle
+
+The bundle is signed with a separate upload key that lives outside the repo, in `~/.kaizen/` (`upload-keystore.jks` and `upload.properties`). **Back both files up** somewhere safe, such as a password manager: without them, a later upload needs a Play support request to reset the key. Without `-PkaizenUpload` a release build still uses the debug key, so APKs keep the signature phones already trust.
+
+```
+cd apps/mobile && npx expo prebuild --platform android --no-install
+cd android && ./gradlew :app:bundleRelease -PkaizenUpload
+# android/app/build/outputs/bundle/release/app-release.aab
+```
+
+Raise `versionCode` in `app.json` for every upload. Google re-signs what it gives users with its own key, so a copy installed from Play cannot be updated by a GitHub APK, or the other way round.
