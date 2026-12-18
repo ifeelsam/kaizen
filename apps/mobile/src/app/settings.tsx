@@ -5,7 +5,7 @@ import { File, Paths } from 'expo-file-system';
 import { router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Pressable, Switch, View } from 'react-native';
+import { Alert, Linking, Pressable, Switch, View } from 'react-native';
 import { FormScroll, KeyboardFrame } from '../ui/Keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HEALTH_OPTIONS } from '../health/options';
@@ -14,7 +14,7 @@ import { askPermissions } from '../health/permissions';
 import { getHealthBridge, lastHealthSyncReport, runHealthSync } from '../health/runtime';
 import type { Permission } from '../health/types';
 import { agoText, hostOf } from '../sync/format';
-import { disconnectFromServer, runServerSync, scheduleServerSync } from '../sync/runtime';
+import { deleteEverything, disconnectFromServer, runServerSync, scheduleServerSync } from '../sync/runtime';
 import { ServerForm } from '../sync/ServerForm';
 import { useSyncStatus } from '../sync/useSync';
 import { loadSettings, saveSettings, type Settings, type SettingsPatch } from '../settings/db';
@@ -35,6 +35,9 @@ import { T } from '../ui/Text';
 import { StatusBarShield } from '../ui/StatusBarShield';
 import { clock } from '../workout/cursor';
 import { Glyph } from '../ui/Glyphs';
+
+/** One address for the policy, in app.json: the Health Connect rationale screen opens the same one. */
+const policyUrl = (Constants.expoConfig?.extra as { privacyPolicyUrl?: string } | undefined)?.privacyPolicyUrl;
 
 const REMINDER_TIMES = ['06:30', '07:30', '12:30', '17:30', '18:30', '19:30'];
 
@@ -170,6 +173,11 @@ export default function SettingsScreen() {
           <ExportRow note={note} setNote={setNote} />
         </Section>
 
+        {policyUrl ? (
+          <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(policyUrl)} hitSlop={8}>
+            <T v="muted" style={{ textAlign: 'center', textDecorationLine: 'underline' }}>Privacy policy</T>
+          </Pressable>
+        ) : null}
         <T v="muted" style={{ textAlign: 'center' }}>Version {Constants.expoConfig?.version ?? '0.1.0'}</T>
       </FormScroll>
     </KeyboardFrame>
@@ -313,7 +321,8 @@ function HealthSection({ delay }: { delay: number }) {
 }
 
 function ExportRow({ note, setNote }: { note: string | null; setNote: (n: string | null) => void }) {
-  const { app, units } = useAppState();
+  const { app, units, startOver } = useAppState();
+  const sync = useSyncStatus();
   const [busy, setBusy] = useState(false);
 
   // Runs one job with the busy flag and a message, so every button on this block behaves the same way.
@@ -355,6 +364,24 @@ function ExportRow({ note, setNote }: { note: string | null; setNote: (n: string
       return `Imported ${f.name}: ${r.rows} rows read. Anything you already changed here stays as it is.`;
     });
 
+  const confirmDelete = () =>
+    Alert.alert(
+      'Delete everything?',
+      `${sync.state === 'off' ? 'Your workouts, food, weight and settings are erased from this phone.' : 'Your workouts, food, weight and settings are erased from this phone, and your account and all its data are deleted from the server.'} This cannot be undone. Export first if you want a copy.\n\nWhat Kaizen already wrote to Health Connect stays there; remove it in Health Connect's own settings.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete everything',
+          style: 'destructive',
+          onPress: () =>
+            void job(async () => {
+              await deleteEverything(app);
+              startOver();
+            }),
+        },
+      ],
+    );
+
   const weighIns = () =>
     void job(async () => {
       const f = await pick();
@@ -393,6 +420,13 @@ function ExportRow({ note, setNote }: { note: string | null; setNote: (n: string
           <View style={{ flex: 1 }}><Button kind="secondary" label="Kaizen export" onPress={restore} disabled={busy} /></View>
           <View style={{ flex: 1 }}><Button kind="secondary" label="Weight CSV" onPress={weighIns} disabled={busy} /></View>
         </View>
+      </View>
+      <View style={{ gap: 10 }}>
+        <View>
+          <T v="strong" style={{ fontSize: 15 }}>Delete my account and data</T>
+          <T v="muted">{sync.state === 'off' ? 'Erases everything Kaizen holds on this phone.' : `Erases everything on this phone and your account on ${sync.server ? hostOf(sync.server) : 'the server'}, with all its data and every phone signed in to it.`}</T>
+        </View>
+        <Button kind="danger" label="Delete everything" onPress={confirmDelete} disabled={busy} />
       </View>
       {note ? <T v="muted">{note}</T> : null}
     </View>

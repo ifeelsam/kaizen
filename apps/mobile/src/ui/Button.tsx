@@ -3,7 +3,7 @@ import { color, radius } from '../theme';
 import { T } from './Text';
 
 /** Primary is a white pill with black text; secondary is a surface-2 pill. Scales down while pressed. */
-export function Button({ label, onPress, kind = 'primary', disabled, style }: { label: string; onPress: () => void; kind?: 'primary' | 'secondary'; disabled?: boolean; style?: StyleProp<ViewStyle> }) {
+export function Button({ label, onPress, kind = 'primary', disabled, style }: { label: string; onPress: () => void; kind?: 'primary' | 'secondary' | 'danger'; disabled?: boolean; style?: StyleProp<ViewStyle> }) {
   const primary = kind === 'primary';
   return (
     <Pressable
@@ -16,7 +16,7 @@ export function Button({ label, onPress, kind = 'primary', disabled, style }: { 
         style,
       ]}
     >
-      <T v="strong" style={{ color: primary ? '#000000' : color.text }}>{label}</T>
+      <T v="strong" style={{ color: primary ? '#000000' : kind === 'danger' ? color.danger : color.text }}>{label}</T>
     </Pressable>
   );
 }

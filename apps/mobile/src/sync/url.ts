@@ -37,6 +37,9 @@ export function isHomeNetworkAddress(url: string): boolean {
   return isLocalHost(h);
 }
 
+/** True for an address that sends everything unencrypted (only ever a home network or Tailscale address, see checkServerUrl). */
+export const usesPlainHttp = (url: string) => /^http:\/\//i.test(url);
+
 /** Added to "cannot reach the server" when the address is on the home network, where a refused permission looks the same as a server that is down. */
 export const LOCAL_NETWORK_HINT = ' If your phone asked to allow nearby devices, choose Allow (Settings, Apps, Kaizen, Permissions).';
 

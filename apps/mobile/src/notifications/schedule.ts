@@ -81,3 +81,6 @@ export async function scheduleRestEnd(rest: Rest | null, now: number = Date.now(
 }
 
 export const cancelRestEnd = () => scheduleRestEnd(null);
+
+/** Every reminder and the rest alert, for when everything is deleted. */
+export const cancelAllNotifications = () => Notifications.cancelAllScheduledNotificationsAsync();

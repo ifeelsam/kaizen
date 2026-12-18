@@ -290,3 +290,54 @@ func TestBadJSONIsA400WithTheContractsErrorShape(t *testing.T) {
 		t.Fatalf("%d %s", c, code)
 	}
 }
+
+func TestDeletingYourOwnAccountTakesYourDataAndPhonesAndNobodyElses(t *testing.T) {
+	e := newEnv(t)
+	admin := e.setup()
+	alex := e.member(admin, "alex")
+	jo := e.member(admin, "jo")
+	e.push(alex, rec("weigh_ins", newUUID(), t0, false, map[string]any{"measured_at": t0, "weight_kg": 80}))
+	e.push(jo, rec("weigh_ins", newUUID(), t0, false, map[string]any{"measured_at": t0, "weight_kg": 70}))
+
+	if c := e.call("DELETE", "/api/me", alex, nil, nil); c != 204 {
+		t.Fatalf("delete: %d", c)
+	}
+	if c := e.call("GET", "/api/me", alex, nil, nil); c != 401 {
+		t.Fatalf("the phone is still signed in: %d", c)
+	}
+	var n int
+	if err := e.s.DB.QueryRow("SELECT COUNT(*) FROM records WHERE user_id NOT IN (SELECT id FROM users)").Scan(&n); err != nil || n != 0 {
+		t.Fatalf("orphan records %d %v", n, err)
+	}
+	if got := e.pull(jo, 0, 0); len(got.Records) != 1 {
+		t.Fatalf("someone else's data changed: %d records", len(got.Records))
+	}
+	e.member(admin, "alex") // the name is free again
+}
+
+func TestTheOnlyAdminCannotDeleteThemselvesWhileOthersAreOnTheServer(t *testing.T) {
+	e := newEnv(t)
+	admin := e.setup()
+	e.member(admin, "alex")
+	if c, code := e.code("DELETE", "/api/me", admin, nil); c != 409 || code != "last_admin" {
+		t.Fatalf("%d %s", c, code)
+	}
+	if c := e.call("GET", "/api/me", admin, nil, nil); c != 200 {
+		t.Fatalf("admin was signed out: %d", c)
+	}
+}
+
+func TestTheOnlyPersonOnAServerCanDeleteThemselvesAndTheServerIsNewAgain(t *testing.T) {
+	e := newEnv(t)
+	admin := e.setup()
+	if c := e.call("DELETE", "/api/me", admin, nil, nil); c != 204 {
+		t.Fatalf("delete: %d", c)
+	}
+	var s struct {
+		NeedsSetup bool `json:"needs_setup"`
+	}
+	e.call("GET", "/api/setup", "", nil, &s)
+	if !s.NeedsSetup {
+		t.Fatal("the server should offer first-time setup again")
+	}
+}

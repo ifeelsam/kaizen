@@ -391,3 +391,16 @@ The app draws edge to edge, where Android no longer resizes the window for the o
 - [ ] Same on a second phone (or after clearing app data and finishing onboarding): your workouts, food and weight appear
 - [ ] Import, Weight CSV: pick a two-column file (Date, Weight); Progress shows the new weigh-ins; picking it again adds none
 - [ ] Pick a file that is not an export (a photo, a random .json): a clear message, nothing changes
+
+## Privacy and deleting (0.10.1)
+
+**Not checked on a phone.** The erase, the server delete and the plain-http check are unit and API tested; the dialogs and Android screens are not.
+
+- [ ] Settings, Your data, Delete everything: the dialog explains what goes; cancelling changes nothing
+- [ ] Not connected: confirming returns to the welcome screen with nothing left (History, Food and Progress empty after setting up again)
+- [ ] Connected to your server: confirming also removes your account there (the dashboard no longer lists you; your phone is signed out); a second phone is signed out
+- [ ] Phone offline and connected: confirming shows "nothing was deleted" and everything is still there
+- [ ] Connect to `http://192.168.x.x:8080` or a Tailscale address: a warning dialog appears first; Cancel stops. `https://` addresses show no warning
+- [ ] Health Connect (Settings, Apps, Health Connect, App permissions, Kaizen, Privacy policy): opens the policy page in the browser
+- [ ] Settings shows "Privacy policy" at the bottom and it opens the same page
+- [ ] The app's permission list in Android settings shows only camera, notifications, and the Health Connect ones you chose

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkServerUrl, isHomeNetworkAddress } from './url';
+import { checkServerUrl, isHomeNetworkAddress, usesPlainHttp } from './url';
 
 const ok = (input: string) => {
   const r = checkServerUrl(input);
@@ -69,5 +69,18 @@ describe('isHomeNetworkAddress', () => {
   });
   it('is false for this phone itself and for the internet', () => {
     for (const u of ['http://localhost:8080', 'http://127.0.0.1:8080', 'http://[::1]:8080', 'https://fit.example.com', 'https://8.8.8.8', 'not a url']) expect(isHomeNetworkAddress(u)).toBe(false);
+  });
+});
+
+describe('usesPlainHttp', () => {
+  it('is true for an accepted http address and false for https, so the form knows when to warn', () => {
+    const http = checkServerUrl('192.168.1.20:8080');
+    const https = checkServerUrl('https://fit.example.com');
+    expect(http.ok && usesPlainHttp(http.url)).toBe(true);
+    expect(https.ok && usesPlainHttp(https.url)).toBe(false);
+    expect(usesPlainHttp('HTTP://100.64.0.1')).toBe(true);
+  });
+  it('an http address on the internet never gets as far as a warning: it is refused', () => {
+    expect(checkServerUrl('http://fit.example.com').ok).toBe(false);
   });
 });

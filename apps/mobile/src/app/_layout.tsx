@@ -44,7 +44,7 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: color.bg }}>
     <SafeAreaProvider>
-      <AppContext.Provider value={{ app: ready.app, onboarded: ready.onboarded, units: ready.units, setUnits: (units) => setReady({ ...ready, units }), finishOnboarding: () => setReady({ ...ready, onboarded: true }) }}>
+      <AppContext.Provider value={{ app: ready.app, onboarded: ready.onboarded, units: ready.units, setUnits: (units) => setReady({ ...ready, units }), finishOnboarding: () => setReady({ ...ready, onboarded: true }), startOver: () => setReady({ ...ready, onboarded: false, units: 'metric' }) }}>
         <StatusBar style="light" />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}>
           <Stack.Protected guard={ready.onboarded}>

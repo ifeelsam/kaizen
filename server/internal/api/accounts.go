@@ -147,6 +147,28 @@ func (s *Server) GetMe(ctx context.Context, _ GetMeRequestObject) (GetMeResponse
 	return GetMe200JSONResponse(User{Id: p.UserID, Name: p.UserName, IsAdmin: p.IsAdmin, CreatedAt: p.UserCreatedAt}), nil
 }
 
+func (s *Server) DeleteMe(ctx context.Context, _ DeleteMeRequestObject) (DeleteMeResponseObject, error) {
+	p := principalFrom(ctx)
+	if p.IsAdmin {
+		admins, err := s.q.CountAdmins(ctx)
+		if err != nil {
+			return nil, err
+		}
+		users, err := s.q.CountUsers(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if admins == 1 && users > 1 {
+			return nil, errf(http.StatusConflict, "last_admin", "You are the only admin. Remove the other members first.")
+		}
+	}
+	// Devices, invites and records go with the user: foreign keys cascade.
+	if _, err := s.q.DeleteUser(ctx, p.UserID); err != nil {
+		return nil, err
+	}
+	return DeleteMe204Response{}, nil
+}
+
 func (s *Server) ListDevices(ctx context.Context, _ ListDevicesRequestObject) (ListDevicesResponseObject, error) {
 	p := principalFrom(ctx)
 	rows, err := s.q.ListDevices(ctx, p.UserID)

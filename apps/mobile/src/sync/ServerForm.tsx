@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 import { useState } from 'react';
-import { Platform, TextInput, View, type TextInputProps } from 'react-native';
+import { Alert, Platform, TextInput, View, type TextInputProps } from 'react-native';
 import { useAppState } from '../state';
 import { color, font } from '../theme';
 import { Button } from '../ui/Button';
@@ -11,7 +11,7 @@ import { probeServer, signIn, type ServerInfo } from './account';
 import { connectToServer, runServerSync } from './runtime';
 import { getSyncStatus } from './status';
 import { SyncError } from './types';
-import { checkServerUrl, isHomeNetworkAddress, LOCAL_NETWORK_HINT } from './url';
+import { checkServerUrl, isHomeNetworkAddress, LOCAL_NETWORK_HINT, usesPlainHttp } from './url';
 
 function Field(props: TextInputProps & { label: string }) {
   const { label, ...rest } = props;
@@ -52,6 +52,16 @@ export function ServerForm({ onConnected, initialUrl = '' }: { onConnected: () =
   const [error, setError] = useState<string | null>(null);
   const [needsRetry, setNeedsRetry] = useState(false);
 
+  const confirmPlainHttp = () =>
+    new Promise<boolean>((resolve) =>
+      Alert.alert(
+        'This address is not encrypted',
+        'It starts with http, so your password and your data cross the network as plain text. That is fine on your own home network or on Tailscale, where nobody else can see it. Only continue if that is where this server is.',
+        [{ text: 'Cancel', style: 'cancel', onPress: () => resolve(false) }, { text: 'Continue', onPress: () => resolve(true) }],
+        { cancelable: true, onDismiss: () => resolve(false) },
+      ),
+    );
+
   const fail = (e: unknown, at?: string) => {
     const hint = e instanceof SyncError && e.code === 'offline' && at && isHomeNetworkAddress(at) ? LOCAL_NETWORK_HINT : '';
     setError((e instanceof SyncError ? e.message : e instanceof Error ? e.message : 'Something went wrong.') + hint);
@@ -61,6 +71,7 @@ export function ServerForm({ onConnected, initialUrl = '' }: { onConnected: () =
     setError(null);
     const r = checkServerUrl(address);
     if (!r.ok) return setError(r.reason);
+    if (usesPlainHttp(r.url) && !(await confirmPlainHttp())) return;
     setBusy('check');
     try {
       setInfo(await probeServer(r.url));

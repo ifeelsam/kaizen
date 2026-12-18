@@ -1,5 +1,5 @@
 // Declares what Android needs before Health Connect will talk to the app: the permissions we ask for, the screen
-// Health Connect opens to explain them (our main screen), and visibility of the Health Connect app on Android 13 and older.
+// Health Connect opens to explain them (it opens the privacy policy), and visibility of the Health Connect app on Android 13 and older.
 const { withAndroidManifest, AndroidConfig } = require('@expo/config-plugins');
 
 const PERMISSIONS = [
@@ -29,19 +29,31 @@ module.exports = function withHealthConnect(config) {
     const app = AndroidConfig.Manifest.getMainApplicationOrThrow(c.modResults);
     const main = AndroidConfig.Manifest.getMainActivityOrThrow(c.modResults);
 
-    // Android 13 and older: Health Connect opens this to show why we want the data.
-    main['intent-filter'] = main['intent-filter'] ?? [];
-    const rationale = 'androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE';
-    if (!main['intent-filter'].some((f) => (f.action ?? []).some((a) => a.$['android:name'] === rationale))) main['intent-filter'].push({ action: [{ $: { 'android:name': rationale } }] });
+    // Health Connect asks "why does this app want my data?" by opening one of two entry points (Android 13 and older: the
+    // rationale action; 14 and newer: the view-permission-usage alias). Both go to a small screen that opens the privacy policy.
+    const RATIONALE = 'androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE';
+    const SCREEN = 'expo.modules.healthconnect.PermissionRationaleActivity';
+    // An earlier version sent the rationale to the main screen; take that out so a rebuild over an old android/ folder is right.
+    main['intent-filter'] = (main['intent-filter'] ?? []).filter((f) => !(f.action ?? []).some((a) => a.$['android:name'] === RATIONALE));
 
-    // Android 14 and newer: the same, as a "view permission usage" alias of the main screen.
-    app['activity-alias'] = app['activity-alias'] ?? [];
-    if (!app['activity-alias'].some((a) => a.$['android:name'] === 'ViewPermissionUsageActivity')) {
-      app['activity-alias'].push({
-        $: { 'android:name': 'ViewPermissionUsageActivity', 'android:exported': 'true', 'android:targetActivity': '.MainActivity', 'android:permission': 'android.permission.START_VIEW_PERMISSION_USAGE' },
-        'intent-filter': [{ action: [{ $: { 'android:name': 'android.intent.action.VIEW_PERMISSION_USAGE' } }], category: [{ $: { 'android:name': 'android.intent.category.HEALTH_PERMISSIONS' } }] }],
+    app.activity = app.activity ?? [];
+    if (!app.activity.some((a) => a.$['android:name'] === SCREEN)) {
+      app.activity.push({
+        $: { 'android:name': SCREEN, 'android:exported': 'true', 'android:theme': '@android:style/Theme.NoDisplay', 'android:excludeFromRecents': 'true', 'android:noHistory': 'true' },
+        'intent-filter': [{ action: [{ $: { 'android:name': RATIONALE } }] }],
       });
     }
+
+    app['activity-alias'] = (app['activity-alias'] ?? []).filter((a) => a.$['android:name'] !== 'ViewPermissionUsageActivity');
+    app['activity-alias'].push({
+      $: { 'android:name': 'ViewPermissionUsageActivity', 'android:exported': 'true', 'android:targetActivity': SCREEN, 'android:permission': 'android.permission.START_VIEW_PERMISSION_USAGE' },
+      'intent-filter': [{ action: [{ $: { 'android:name': 'android.intent.action.VIEW_PERMISSION_USAGE' } }], category: [{ $: { 'android:name': 'android.intent.category.HEALTH_PERMISSIONS' } }] }],
+    });
+
+    // The policy address lives in one place, app.json `extra.privacyPolicyUrl`; the Settings link reads it from there too.
+    const url = c.extra?.privacyPolicyUrl;
+    app['meta-data'] = (app['meta-data'] ?? []).filter((m) => m.$['android:name'] !== 'app.kaizen.PRIVACY_POLICY_URL');
+    if (url) app['meta-data'].push({ $: { 'android:name': 'app.kaizen.PRIVACY_POLICY_URL', 'android:value': url } });
     return c;
   });
 };

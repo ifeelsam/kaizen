@@ -54,3 +54,20 @@ export async function signOutRemote(conn: Connection, fetchImpl: typeof fetch = 
     // best effort
   }
 }
+
+/**
+ * Deletes this person's account on the server, with every record and every signed-in phone. Unlike signing out, a failure
+ * is an error: the caller must not wipe the phone as if it had worked. (`call` cannot be used: a 204 has no body.)
+ */
+export async function deleteAccountRemote(conn: Connection, fetchImpl: typeof fetch = withTimeout(REQUEST_TIMEOUT_MS)): Promise<void> {
+  let out;
+  try {
+    out = await createApiClient(conn.url, conn.token, fetchImpl).DELETE('/api/me');
+  } catch {
+    throw new SyncError('offline', 'Cannot reach the server, so nothing was deleted. Check your connection and try again.');
+  }
+  if (out.response.ok) return;
+  const body = out.error as { error?: string; message?: string } | undefined;
+  if (body && typeof body.error === 'string') throw new SyncError(body.error, body.message ?? body.error, out.response.status);
+  throw new SyncError('server_error', `The server answered with an error (${out.response.status}), so nothing was deleted.`, out.response.status);
+}

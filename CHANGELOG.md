@@ -2,6 +2,19 @@
 
 All notable changes to Kaizen. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). The app is Android only for now; each release has an APK attached on the [Releases page](../../releases).
 
+## [0.10.1] - 2026-12-18
+
+### Added
+- **Delete my account and data.** Settings, Your data. Erases everything from this phone and, if you are connected, deletes your account on the server with all its data and every phone signed in to it. The server is asked first: if it cannot be reached, nothing is deleted anywhere. The only admin of a server that still has other members has to remove them first. Afterwards the app starts over at setup.
+- **A warning before plain http.** An address that starts with http (only your home network or Tailscale are accepted) now asks you to confirm before connecting, since the password and data are not encrypted on the way.
+
+### Changed
+- Health Connect's "why does this app want my data" screen opens the privacy policy (once its address is set in `app.json`, `extra.privacyPolicyUrl`; Settings then shows a Privacy policy link to the same address).
+- The app no longer asks Android for permissions it never used: drawing over other apps, biometrics and fingerprint, push messages and the launcher badge.
+
+### Server
+- New `DELETE /api/me` for the above. Rebuild the image to get it; an older server answers the new button with an error and nothing is deleted.
+
 ## [0.10.0] - 2026-12-18
 
 ### Added

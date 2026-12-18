@@ -81,6 +81,19 @@ paths:
                 $ref: '#/components/schemas/User'
         default:
           $ref: '#/components/responses/ErrorResponse'
+    delete:
+      operationId: deleteMe
+      summary: Delete your own account, with every record and every signed-in phone
+      description: |
+        Nothing is kept. The only admin cannot do this while other members are on the server (409 `last_admin`):
+        remove them first, or hand over. When the only person on a server deletes themself, it offers first-time setup again.
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Deleted
+        default:
+          $ref: '#/components/responses/ErrorResponse'
   /api/devices:
     get:
       operationId: listDevices

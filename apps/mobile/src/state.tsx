@@ -10,6 +10,8 @@ export interface AppState {
   setUnits: (u: Units) => void;
   /** Called once onboarding has saved; the router then moves from onboarding to the tabs. */
   finishOnboarding: () => void;
+  /** Called after everything was deleted; the router then goes back to onboarding. */
+  startOver: () => void;
 }
 
 export const AppContext = createContext<AppState | null>(null);

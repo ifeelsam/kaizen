@@ -2,7 +2,9 @@ import { AppState } from 'react-native';
 import type { App } from '../db/open';
 import { MIGRATIONS } from '../db/migrations';
 import { createSyncScheduler } from '../health/scheduler';
-import { signOutRemote } from './account';
+import { cancelAllNotifications } from '../notifications/schedule';
+import { eraseAllData } from '../settings/erase';
+import { deleteAccountRemote, signOutRemote } from './account';
 import { clearConnection, loadConnection, saveConnection } from './connectionStore';
 import { connectAccount, disconnectAccount, lastSyncAt, syncOnce } from './engine';
 import { httpTransport, type Connection } from './http';
@@ -92,6 +94,21 @@ export async function disconnectFromServer(app: App): Promise<void> {
   await clearConnection();
   conn = null;
   await disconnectAccount(app.db);
+  setSyncStatus({ state: 'off', server: null, userName: null, lastAt: null, error: null });
+}
+
+/**
+ * Deletes everything: the account on the server (if connected) with all its data and phones, then everything on this phone.
+ * The server goes first: if it cannot be reached or refuses, this throws and nothing has been deleted anywhere.
+ */
+export async function deleteEverything(app: App): Promise<void> {
+  const c = await connection();
+  if (c) await deleteAccountRemote(c);
+  cancelRetry();
+  await clearConnection();
+  conn = null;
+  await eraseAllData(app.db);
+  await cancelAllNotifications().catch(() => {}); // the data is gone either way; a stray reminder is the only risk
   setSyncStatus({ state: 'off', server: null, userName: null, lastAt: null, error: null });
 }
 
