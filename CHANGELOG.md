@@ -2,7 +2,7 @@
 
 All notable changes to Kaizen. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). The app is Android only for now; each release has an APK attached on the [Releases page](../../releases).
 
-## [Unreleased]
+## [0.10.2] - 2026-12-18
 
 ### Fixed
 - The "Workouts" button in Settings, Your data no longer wraps onto two lines.
