@@ -17,6 +17,8 @@ Kaizen is a fitness and nutrition tracker for your phone: workouts, food, weight
 - invite links for family and friends
 - getting your history back on a new or wiped phone, by signing in
 
+Get the Android app (APK) from [Releases](https://github.com/ifeelsam/kizen/releases); the code is on [GitHub](https://github.com/ifeelsam/kizen).
+
 One container, one volume, one port. Built for `linux/amd64` and `linux/arm64`, so it runs on a PC, a NAS or a Raspberry Pi 4 or later (64-bit).
 
 ## Start it
