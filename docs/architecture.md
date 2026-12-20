@@ -181,7 +181,7 @@ services:
   fitness:
     image: ifeelsam/kaizen:latest
     ports:
-      - "8080:8080"
+      - "8420:8080"
     volumes:
       - ./data:/data
     environment:

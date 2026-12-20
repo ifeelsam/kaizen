@@ -7,7 +7,7 @@ services:
       context: .
       dockerfile: server/Dockerfile
     ports:
-      - "8080:8080"
+      - "8420:8080" # computer:container. Change the left number if 8420 is taken, and PUBLIC_URL with it
     volumes:
       - fitness-data:/data
       # To keep the database in a folder you can see instead, use a bind mount and give the container's user (65532) the folder:
@@ -15,7 +15,7 @@ services:
       # A backup on the same disk does not survive the disk. Point BACKUP_DIR at another disk or a NAS:
       #   - /mnt/nas/fitness-backups:/backups
     environment:
-      PUBLIC_URL: http://localhost:8080 # the address phones use; invite links are made from it
+      PUBLIC_URL: http://localhost:8420 # the address phones use; invite links are made from it
       # BACKUP_DIR: /backups
       # BACKUP_HOUR: 3        # hour of the day (server time) for the nightly backup, or "off"
       # BACKUP_KEEP: 14       # how many backups to keep

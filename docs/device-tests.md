@@ -252,7 +252,7 @@ I ran it in a real browser (headless Chrome driven by a script) against the real
 
 **Not run:** the amd64 image (only built, not started), a real reverse proxy with https, Tailscale, and publishing the image (the name in the compose file is a placeholder until the repo exists).
 
-- [ ] On the machine that will host it: `docker compose up -d --build`, open `http://<its address>:8080`, create the admin, connect your phone to that address
+- [ ] On the machine that will host it: `docker compose up -d --build`, open `http://<its address>:8420`, create the admin, connect your phone to that address
 - [ ] Put it behind your reverse proxy with https and set `PUBLIC_URL` to the public address, then make an invite link: it should start with that address
 - [ ] Restart the machine: the container comes back by itself (`restart: unless-stopped`) with your data
 - [ ] If you use a bind mount (`./data:/data`) instead of the named volume, `chown 65532:65532 data` first, or the server cannot write its database

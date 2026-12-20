@@ -55,6 +55,6 @@ Done when: **a wiped phone restores fully** from the server (see `docs/architect
 docker compose up -d --build      # from the repo root; builds the dashboard and the server into one image
 ```
 
-Open `http://<host>:8080`, create the admin, then connect the phone to the same address (Settings, Connect a server). `PUBLIC_URL` in `docker-compose.yml` is what invite links are built from. One volume, one port; the server speaks plain HTTP, so put it behind your reverse proxy for https or reach it over Tailscale (the app refuses plain http except on a home-network or Tailscale address).
+Open `http://<host>:8420`, create the admin, then connect the phone to the same address (Settings, Connect a server). `PUBLIC_URL` in `docker-compose.yml` is what invite links are built from. One volume, one port; the server speaks plain HTTP, so put it behind your reverse proxy for https or reach it over Tailscale (the app refuses plain http except on a home-network or Tailscale address).
 
 The pnpm version is pinned in the root `package.json` (`packageManager`): without it a container's corepack fetches the newest pnpm, which rejects this lockfile.
