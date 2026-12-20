@@ -4,6 +4,8 @@ All notable changes to Kaizen. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-20
+
 ### Added
 - **Swipe between the tabs.** Swipe left or right on Today, Train and Progress to move to the next one. The screen follows your finger, gives way a little at either end, and slides to the next tab when you go far enough or flick; the tab bar stays where it is. Scrolling up and down is unaffected.
 
