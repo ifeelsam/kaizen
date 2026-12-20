@@ -64,4 +64,13 @@ describe('migrate', () => {
     await migrate(db);
     expect(await cols(db, 'outbox')).toEqual(['table_name', 'row_id', 'queued_at']);
   });
+
+  it('pulls everything again when measurements arrive, in case an older version skipped some', async () => {
+    const db = memoryDb();
+    await migrate(db, MIGRATIONS.slice(0, 8));
+    await db.run("INSERT INTO local_state (key, value) VALUES ('sync_cursor', '42'), ('other', 'kept')");
+    await migrate(db);
+    expect(await db.all('SELECT key FROM local_state')).toEqual([{ key: 'other' }]);
+    expect(await cols(db, 'measurements')).toEqual(['id', 'updated_at', 'deleted', 'seq', 'measured_at', 'kind', 'value_cm']);
+  });
 });

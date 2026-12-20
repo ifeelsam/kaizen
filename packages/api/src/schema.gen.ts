@@ -381,7 +381,7 @@ export interface components {
          * @description The tables that sync. Derived numbers (streaks, records, trend weight) never do.
          * @enum {string}
          */
-        SyncTable: "profile" | "programs" | "program_days" | "program_day_exercises" | "schedule_overrides" | "sessions" | "sets" | "meals" | "meal_items" | "custom_foods" | "food_favourites" | "activities" | "weigh_ins" | "daily_steps";
+        SyncTable: "profile" | "programs" | "program_days" | "program_day_exercises" | "schedule_overrides" | "sessions" | "sets" | "meals" | "meal_items" | "custom_foods" | "food_favourites" | "activities" | "weigh_ins" | "daily_steps" | "measurements";
         SyncRecord: {
             table: components["schemas"]["SyncTable"];
             /** @description UUID made on the device */

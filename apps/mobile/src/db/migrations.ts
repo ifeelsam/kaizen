@@ -23,6 +23,7 @@ export const SYNCED_TABLES = [
   'activities',
   'weigh_ins',
   'daily_steps',
+  'measurements',
 ] as const;
 export type SyncedTable = (typeof SYNCED_TABLES)[number];
 
@@ -165,6 +166,14 @@ const v7 = `ALTER TABLE profile ADD COLUMN steps_target INTEGER;`;
 // For a recipe, its ingredients (JSON), so it can be opened and changed later.
 const v8 = `ALTER TABLE custom_foods ADD COLUMN barcode TEXT; ALTER TABLE custom_foods ADD COLUMN recipe TEXT; CREATE INDEX custom_foods_barcode ON custom_foods(barcode);`;
 
+// Body measurements (waist, arm...), in centimetres. The cursor is reset so that a phone which synced before this version,
+// and so skipped any measurements another phone had sent, pulls everything once more.
+const v9 = `
+${synced('measurements', 'measured_at INTEGER NOT NULL, kind TEXT NOT NULL, value_cm REAL NOT NULL')}
+CREATE INDEX measurements_measured ON measurements(measured_at);
+DELETE FROM local_state WHERE key = 'sync_cursor';
+`;
+
 export const MIGRATIONS: Migration[] = [
   { version: 1, sql: v1 },
   { version: 2, sql: v2 },
@@ -174,4 +183,5 @@ export const MIGRATIONS: Migration[] = [
   { version: 6, sql: v6 },
   { version: 7, sql: v7 },
   { version: 8, sql: v8 },
+  { version: 9, sql: v9 },
 ];

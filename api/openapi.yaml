@@ -489,6 +489,7 @@ components:
         - activities
         - weigh_ins
         - daily_steps
+        - measurements
     SyncRecord:
       type: object
       required: [table, id, updated_at, deleted, data]

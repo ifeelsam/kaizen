@@ -60,6 +60,19 @@ func TestPushThenPullFromAnotherDevice(t *testing.T) {
 	}
 }
 
+func TestMeasurementsSync(t *testing.T) {
+	e := newEnv(t)
+	tok := e.setup()
+	st, res := e.push(tok, rec("measurements", newUUID(), t0, false, map[string]any{"measured_at": t0, "kind": "waist", "value_cm": 84.5}))
+	if st != 200 || len(res.Results) != 1 || !res.Results[0].Applied {
+		t.Fatalf("push: %d %+v", st, res)
+	}
+	got := e.pull(tok, 0, 0)
+	if len(got.Records) != 1 || got.Records[0].Table != Measurements || got.Records[0].Data["value_cm"] != 84.5 {
+		t.Fatalf("pull: %+v", got)
+	}
+}
+
 func TestPushingTheSameBatchTwiceChangesNothing(t *testing.T) {
 	e := newEnv(t)
 	tok := e.setup()
