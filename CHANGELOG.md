@@ -2,6 +2,11 @@
 
 All notable changes to Kaizen. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). The app is Android only for now; each release has an APK attached on the [Releases page](../../releases).
 
+## [Unreleased]
+
+### Added
+- **Swipe between the tabs.** Swipe left or right on Today, Train and Progress to move to the next one. The screen follows your finger, gives way a little at either end, and slides to the next tab when you go far enough or flick; the tab bar stays where it is. Scrolling up and down is unaffected.
+
 ## [0.10.2] - 2026-12-18
 
 ### Fixed

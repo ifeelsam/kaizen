@@ -404,3 +404,15 @@ The app draws edge to edge, where Android no longer resizes the window for the o
 - [ ] Health Connect (Settings, Apps, Health Connect, App permissions, Kaizen, Privacy policy): opens the policy page in the browser
 - [ ] Settings shows "Privacy policy" at the bottom and it opens the same page
 - [ ] The app's permission list in Android settings shows only camera, notifications, and the Health Connect ones you chose
+
+
+## Swiping between tabs
+
+Checked on an Android emulator (swipes sent with adb): Today, Train and Progress in both directions, the screen following a slow drag, the tab bar staying put, nothing past either end, vertical scrolling. **Not checked** with a real finger or the day-swap drag.
+
+- [ ] Swipe left and right with a thumb: it feels smooth, and a short flick is enough
+- [ ] On Train, press and hold a day and drag it onto another to swap: the tab must not change while you drag
+- [ ] A quick swipe across the week strip (no hold) changes tab
+- [ ] Start the swipe at the very edge of the screen: Android's own back gesture takes over there, which is expected
+- [ ] With a workout running (the pink bar above the tabs) swiping still works and the bar does not slide
+- [ ] Settings, Display, "Remove animations": the tab changes with no slide
