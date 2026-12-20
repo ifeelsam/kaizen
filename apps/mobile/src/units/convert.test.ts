@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fmtWeight, lbToKg, kgToLb, toKg, weightLabel, weightStep } from './convert';
+import { fmtWeight, lbToKg, kgToLb, toKg, weightLabel, weightStep, fmtLength, toCm } from './convert';
 
 describe('conversion', () => {
   it('kg to lb and back', () => {
@@ -62,5 +62,14 @@ describe('fmtWeightFixed and fmtVolume', () => {
   it('rounds a volume and adds thousands separators', () => {
     expect(fmtVolume(2640.4, 'metric')).toBe('2,640');
     expect(fmtVolume(1000, 'imperial')).toBe('2,205');
+  });
+});
+
+describe('lengths', () => {
+  it('stores centimetres and shows the inches typed', () => {
+    expect(toCm(32, 'imperial')).toBe(81.28);
+    expect(fmtLength(81.28, 'imperial')).toBe('32');
+    expect(toCm(84.5, 'metric')).toBe(84.5);
+    expect(fmtLength(84.5, 'metric')).toBe('84.5');
   });
 });

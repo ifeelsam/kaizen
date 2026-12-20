@@ -25,3 +25,10 @@ export const fmtWeightFixed = (kg: number, units: Units, decimals: number) => (u
 
 /** Workout volume, rounded, with thousands separators, in the user's unit. */
 export const fmtVolume = (kg: number, units: Units) => Math.round(units === 'imperial' ? kgToLb(kg) : kg).toLocaleString('en-US');
+
+// Lengths are stored in centimetres; inches exist only on the screens.
+const CM_PER_IN = 2.54;
+export const toCm = (value: number, units: Units) => (units === 'imperial' ? Number((value * CM_PER_IN).toFixed(2)) : value);
+/** A length or a change in one, to one decimal at most, no unit. */
+export const fmtLength = (cm: number, units: Units) => String(Number((units === 'imperial' ? cm / CM_PER_IN : cm).toFixed(1)));
+export const lengthLabel = (units: Units) => (units === 'imperial' ? 'in' : 'cm');

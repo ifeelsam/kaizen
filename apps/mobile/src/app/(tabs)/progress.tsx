@@ -1,4 +1,4 @@
-import { addDays, adaptiveMaintenance, localDate, loggingConsistency, paceStatus, suggestTarget, ringFraction, trendRatePerWeek, trendWeight, weekStartOf, workoutStreak, workoutsInRecentWeeks } from '@fitness/stats';
+import { addDays, adaptiveMaintenance, localDate, loggingConsistency, measurementTrends, paceStatus, suggestTarget, ringFraction, trendRatePerWeek, trendWeight, weekStartOf, workoutStreak, workoutsInRecentWeeks, type MeasurementTrend } from '@fitness/stats';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSyncStatus } from '../../sync/useSync';
@@ -6,6 +6,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, G, Line, Polyline, Text as SvgText } from 'react-native-svg';
 import { chartGeometry } from '../../progress/chart';
+import { KIND_LABEL, loadMeasurements } from '../../progress/measurements';
 import { useAppState } from '../../state';
 import { color } from '../../theme';
 import { loadProgress, loadWeekRings, type ProgressData } from '../../today/queries';
@@ -15,6 +16,7 @@ import { Rise } from '../../ui/Rise';
 import { T } from '../../ui/Text';
 import { StatusBarShield } from '../../ui/StatusBarShield';
 import { useUnits } from '../../units/useUnits';
+import { fmtLength, lengthLabel } from '../../units/convert';
 import { dismissedSuggestion, dismissSuggestion, saveSettings } from '../../settings/db';
 import { GearIcon } from '../../ui/GearIcon';
 
@@ -31,12 +33,14 @@ export default function Progress() {
   const [width, setWidth] = useState(314);
   const [dismissed, setDismissed] = useState<number | null>(null);
   const today = localDate(new Date());
+  const [body, setBody] = useState<MeasurementTrend[]>([]);
 
   const load = useCallback(async () => {
     const t = localDate(new Date());
     setData(await loadProgress(app.db, t));
     setWeek(await loadWeekRings(app.db, weekStartOf(t)));
     setDismissed(await dismissedSuggestion(app.db));
+    setBody(measurementTrends(await loadMeasurements(app.db)));
   }, [app]);
   const { dataVersion } = useSyncStatus(); // a sync that brought in rows reloads the screen
   useEffect(() => void load(), [load, dataVersion]); // also on mount: the focus effect alone does not fire for the first screen after onboarding
@@ -201,6 +205,20 @@ export default function Progress() {
         <View style={{ marginTop: 10, flexDirection: 'row', gap: 10 }}>
           <Tile label="Workout streak" value={String(streak.current)} of={streak.current === 1 ? ' week' : ' weeks'} sub={`best ${streak.best}`} />
         </View>
+      </Rise>
+
+      <Rise delay={700}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Measurements" onPress={() => router.push('/measure')} style={{ borderRadius: 26, backgroundColor: color.surface1, paddingVertical: 16, paddingHorizontal: 18, gap: 10 }}>
+          <T v="h2" style={{ fontSize: 19 }}>Measurements</T>
+          {body.length === 0 ? <T v="body" style={{ fontSize: 14 }}>Waist, arm and the rest: a tape measure shows changes the scale misses. Tap to add one.</T> : null}
+          {body.map((t) => (
+            <View key={t.kind} style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
+              <T v="muted" style={{ flex: 1 }}>{KIND_LABEL[t.kind]}</T>
+              {t.change !== null ? <T v="muted" style={{ fontSize: 13 }}>{t.change > 0 ? '+' : t.change < 0 ? '−' : '±'}{fmtLength(Math.abs(t.change), u.units)}</T> : null}
+              <T v="strong">{fmtLength(t.latest, u.units)} {lengthLabel(u.units)}</T>
+            </View>
+          ))}
+        </Pressable>
       </Rise>
       </ScrollView>
     </View>

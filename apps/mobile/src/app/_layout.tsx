@@ -58,6 +58,7 @@ export default function RootLayout() {
             <Stack.Screen name="scan" />
             <Stack.Screen name="recipe" />
             <Stack.Screen name="weigh-in" />
+            <Stack.Screen name="measure" />
             <Stack.Screen name="history" />
             <Stack.Screen name="settings" />
             <Stack.Screen name="done" options={{ gestureEnabled: false }} />
