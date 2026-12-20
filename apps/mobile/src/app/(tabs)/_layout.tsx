@@ -5,6 +5,7 @@ import { Text, type ColorValue } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { color, font } from '../../theme';
 import { ActiveWorkoutBar } from '../../ui/ActiveWorkoutBar';
+import { Stationary, TabSwiper } from '../../ui/TabSwiper';
 import { useOngoingNotification } from '../../workout/ongoing';
 import { useReminders } from '../../notifications/useReminders';
 import { useActiveWorkout } from '../../workout/useActive';
@@ -45,12 +46,15 @@ export default function TabsLayout() {
   useOngoingNotification();
   useReminders();
   return (
+    <TabSwiper>
     <Tabs
       tabBar={(props) => (
-        <View>
-          <ActiveWorkoutBar />
-          <BottomTabBar {...props} />
-        </View>
+        <Stationary>
+          <View>
+            <ActiveWorkoutBar />
+            <BottomTabBar {...props} />
+          </View>
+        </Stationary>
       )}
       screenOptions={{
         headerShown: false,
@@ -64,5 +68,6 @@ export default function TabsLayout() {
       <Tabs.Screen name="train" options={{ title: 'Train', tabBarIcon: icon('train'), tabBarLabel: label('Train', true) }} />
       <Tabs.Screen name="progress" options={{ title: 'Progress', tabBarIcon: icon('progress'), tabBarLabel: label('Progress') }} />
     </Tabs>
+    </TabSwiper>
   );
 }
