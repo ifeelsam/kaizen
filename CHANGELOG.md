@@ -4,6 +4,13 @@ All notable changes to Kaizen. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Added
+- **Body measurements.** Waist, hips, chest, arm and thigh, by date, from Progress. Each shows the latest value and the change since your first, with a small chart. They sync like your weigh-ins.
+- **Progress photos.** Add a photo from your phone and look back through them by date. They stay on the phone: no sync, not part of the export.
+
+### Server
+- The server has to be rebuilt for this version of the app to sync (`docker compose up -d --build`). Until then the app says the server is older and keeps your changes on the phone.
+
 ## [0.11.0] - 2026-12-20
 
 ### Added

@@ -416,3 +416,10 @@ Checked on an Android emulator (swipes sent with adb): Today, Train and Progress
 - [ ] Start the swipe at the very edge of the screen: Android's own back gesture takes over there, which is expected
 - [ ] With a workout running (the pink bar above the tabs) swiping still works and the bar does not slide
 - [ ] Settings, Display, "Remove animations": the tab changes with no slide
+
+## Measurements and progress photos
+
+- Add a photo taken with the camera and one from the gallery. Check the date under each is the day it was taken, not the day it was added.
+- Add several large photos, then check the list still scrolls smoothly.
+- With a server: add a measurement on the phone and check it reaches a second phone.
+- Settings, Delete everything: check the photos are gone afterwards.

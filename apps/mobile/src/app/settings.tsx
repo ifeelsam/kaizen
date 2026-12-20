@@ -166,7 +166,7 @@ export default function SettingsScreen() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ flex: 1 }}>
               <T v="strong" style={{ fontSize: 15 }}>Weight</T>
-              <T v="muted">Stored in kg either way</T>
+              <T v="muted">Stored in kg either way. lb also shows measurements in inches</T>
             </View>
             <Segmented<Units> label="Weight unit" value={units} onChange={(u) => void save({ units: u })} options={[{ value: 'metric', label: 'kg' }, { value: 'imperial', label: 'lb' }]} />
           </View>
@@ -370,7 +370,7 @@ function ExportRow({ note, setNote }: { note: string | null; setNote: (n: string
   const confirmDelete = () =>
     Alert.alert(
       'Delete everything?',
-      `${sync.state === 'off' ? 'Your workouts, food, weight and settings are erased from this phone.' : 'Your workouts, food, weight and settings are erased from this phone, and your account and all its data are deleted from the server.'} This cannot be undone. Export first if you want a copy.\n\nWhat Kaizen already wrote to Health Connect stays there; remove it in Health Connect's own settings.`,
+      `${sync.state === 'off' ? 'Your workouts, food, weight, measurements, photos and settings are erased from this phone.' : 'Your workouts, food, weight, measurements, photos and settings are erased from this phone, and your account and all its data are deleted from the server.'} This cannot be undone. Export first if you want a copy.\n\nWhat Kaizen already wrote to Health Connect stays there; remove it in Health Connect's own settings.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -399,7 +399,7 @@ function ExportRow({ note, setNote }: { note: string | null; setNote: (n: string
       <View style={{ gap: 10 }}>
         <View>
           <T v="strong" style={{ fontSize: 15 }}>Export everything</T>
-          <T v="muted">Workouts, food, weight and settings as one JSON file. You can import it again later, on this phone or another.</T>
+          <T v="muted">Workouts, food, weight, measurements and settings as one JSON file. Photos are not included. You can import it again later, on this phone or another.</T>
         </View>
         <Button kind="secondary" label={busy ? 'Working…' : 'Export'} onPress={() => void job(async () => share(`kaizen-export-${day}.json`, 'application/json', JSON.stringify(await exportAll(app.db, Date.now()), null, 2)))} disabled={busy} />
       </View>

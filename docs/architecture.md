@@ -47,7 +47,7 @@ Your own records sync both ways and exist on both sides; big catalogs stay on th
 | Profile, goal, targets, settings | Synced | Everything | Everything |
 | Custom foods, recipes, custom exercises | Synced | Everything | Everything |
 | Weight, steps, body measurements | Synced, mostly from Health Connect | Everything | Everything |
-| Progress photos | Server | Thumbnails and recent photos | Originals on the data volume |
+| Progress photos | Phone (decided in phase 4) | Everything | Nothing |
 | Exercise library | Server catalog | Full copy (small), images on demand | Full library plus your custom ones |
 | Program templates (splits) | Server catalog | Your active program | All templates, versioned |
 | Food catalog | Server catalog | Recent, favourite and custom foods | Full searchable catalog |

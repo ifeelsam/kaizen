@@ -219,6 +219,9 @@ export default function Progress() {
             </View>
           ))}
         </Pressable>
+        <View style={{ marginTop: 10 }}>
+          <Button label="Progress photos" kind="secondary" onPress={() => router.push('/photos')} />
+        </View>
       </Rise>
       </ScrollView>
     </View>

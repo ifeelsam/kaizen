@@ -3,6 +3,7 @@ import type { App } from '../db/open';
 import { MIGRATIONS } from '../db/migrations';
 import { createSyncScheduler } from '../health/scheduler';
 import { cancelAllNotifications } from '../notifications/schedule';
+import { deleteAllPhotos } from '../progress/photos';
 import { eraseAllData } from '../settings/erase';
 import { deleteAccountRemote, signOutRemote } from './account';
 import { clearConnection, loadConnection, saveConnection } from './connectionStore';
@@ -108,6 +109,7 @@ export async function deleteEverything(app: App): Promise<void> {
   await clearConnection();
   conn = null;
   await eraseAllData(app.db);
+  deleteAllPhotos();
   await cancelAllNotifications().catch(() => {}); // the data is gone either way; a stray reminder is the only risk
   setSyncStatus({ state: 'off', server: null, userName: null, lastAt: null, error: null });
 }
