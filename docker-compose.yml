@@ -1,8 +1,8 @@
 # One container, one volume, one port. Put it behind your reverse proxy for https, or reach it over Tailscale.
 services:
   fitness:
-    # Until the image is published, build it from this repo:  docker compose up -d --build
-    # image: ghcr.io/ifeelsam/fitness:latest   (placeholder until the repo exists)
+    # `docker compose up -d` pulls the published image; add --build to build it from this repo instead.
+    image: ifeelsam/kaizen:latest
     build:
       context: .
       dockerfile: server/Dockerfile

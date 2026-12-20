@@ -179,7 +179,7 @@ Every provider is asked for JSON that matches one schema (food, amount, unit) th
 ```yaml
 services:
   fitness:
-    image: ghcr.io/ifeelsam/fitness:latest
+    image: ifeelsam/kaizen:latest
     ports:
       - "8080:8080"
     volumes:
@@ -194,7 +194,7 @@ services:
     restart: unless-stopped
 ```
 
-The image name is a placeholder until the repo exists.
+The image is on Docker Hub, built for amd64 and arm64.
 
 ## Food, exercise and program data
 
