@@ -34,3 +34,15 @@ cd android && ./gradlew :app:bundleRelease -PkaizenUpload
 ```
 
 Raise `versionCode` in `app.json` for every upload. Google re-signs what it gives users with its own key, so a copy installed from Play cannot be updated by a GitHub APK, or the other way round.
+
+## Docker image
+
+Pushed by hand to Docker Hub, for both architectures (log in first with `docker login`). Tag it with the commit so a bad push can be rolled back:
+
+```
+V=$(git rev-parse --short HEAD)
+docker buildx build --platform linux/amd64,linux/arm64 -f server/Dockerfile --build-arg VERSION=$V --provenance=false -t ifeelsam/kaizen:latest -t ifeelsam/kaizen:$V --load .
+docker push ifeelsam/kaizen:latest && docker push ifeelsam/kaizen:$V
+```
+
+The text for the Docker Hub overview page is in `docs/docker-hub.md`.

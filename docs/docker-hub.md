@@ -27,7 +27,7 @@ Save this as `docker-compose.yml`:
 
 ```yaml
 services:
-  fitness:
+  kaizen:
     image: ifeelsam/kaizen:latest
     ports:
       - "8420:8420"
