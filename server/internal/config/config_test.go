@@ -13,7 +13,7 @@ func load(t *testing.T, env map[string]string) Config {
 
 func TestDefaults(t *testing.T) {
 	c := load(t, nil)
-	if c.Addr != ":8080" || c.DataDir != "/data" || c.DBPath != "/data/fitness.db" || c.BackupDir != "/data/backups" || c.BackupHour != 3 || c.BackupKeep != 14 {
+	if c.Addr != ":8420" || c.DataDir != "/data" || c.DBPath != "/data/fitness.db" || c.BackupDir != "/data/backups" || c.BackupHour != 3 || c.BackupKeep != 14 {
 		t.Fatalf("unexpected defaults: %+v", c)
 	}
 }

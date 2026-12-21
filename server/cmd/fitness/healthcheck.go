@@ -7,11 +7,11 @@ import (
 	"time"
 )
 
-// healthURL is where a server listening on addr (":8080", "0.0.0.0:8080", "[::]:8080") can be asked, from the same machine.
+// healthURL is where a server listening on addr (":8420", "0.0.0.0:8420", "[::]:8420") can be asked, from the same machine.
 func healthURL(addr string) string {
 	host, port, err := net.SplitHostPort(addr)
 	if err != nil {
-		return "http://127.0.0.1:8080/api/health"
+		return "http://127.0.0.1:8420/api/health"
 	}
 	if host == "" || host == "0.0.0.0" || host == "::" {
 		host = "127.0.0.1"

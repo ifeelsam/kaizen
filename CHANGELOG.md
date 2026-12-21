@@ -9,6 +9,7 @@ All notable changes to Kaizen. The format follows [Keep a Changelog](https://kee
 - **Progress photos.** Add a photo from your phone and look back through them by date. They stay on the phone: no sync, not part of the export.
 
 ### Server
+- **The server now listens on port 8420 instead of 8080** (8080 is often taken). With the compose file from this repo nothing else changes except the address: phones connected to `:8080` must reconnect to `:8420` in Settings (nothing on the phone is lost). If your own compose file maps `8080:8080` or `x:8080`, change the container side to `8420`, or set `ADDR=:8080` to keep the old port.
 - The server has to be rebuilt for this version of the app to sync (`docker compose up -d --build`). Until then the app says the server is older and keeps your changes on the phone.
 
 ## [0.11.0] - 2026-12-20

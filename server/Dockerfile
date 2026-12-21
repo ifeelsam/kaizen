@@ -28,6 +28,6 @@ COPY --from=build /out/fitness /fitness
 COPY --from=build --chown=nonroot:nonroot /out/data /data
 VOLUME /data
 ENV DATA_DIR=/data
-EXPOSE 8080
+EXPOSE 8420
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD ["/fitness", "healthcheck"]
 ENTRYPOINT ["/fitness"]

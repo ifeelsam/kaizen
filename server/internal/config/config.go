@@ -10,7 +10,7 @@ import (
 )
 
 type Config struct {
-	Addr       string // listen address, default :8080
+	Addr       string // listen address, default :8420
 	DataDir    string // everything the server writes lives here: database, backups, photos
 	DBPath     string // default <DataDir>/fitness.db
 	PublicURL  string // the address phones use, shown in invite links
@@ -29,7 +29,7 @@ func fromLookup(get func(string) string) (Config, error) {
 		return def
 	}
 	c := Config{
-		Addr:      or("ADDR", ":8080"),
+		Addr:      or("ADDR", ":8420"),
 		DataDir:   or("DATA_DIR", "/data"),
 		PublicURL: get("PUBLIC_URL"),
 	}

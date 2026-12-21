@@ -30,7 +30,7 @@ services:
   fitness:
     image: ifeelsam/kaizen:latest
     ports:
-      - "8420:8080"
+      - "8420:8420"
     volumes:
       - fitness-data:/data
     environment:

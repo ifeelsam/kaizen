@@ -9,11 +9,11 @@ import (
 
 func TestHealthURL(t *testing.T) {
 	for addr, want := range map[string]string{
-		":8080":           "http://127.0.0.1:8080/api/health",
+		":8420":           "http://127.0.0.1:8420/api/health",
 		"0.0.0.0:9000":    "http://127.0.0.1:9000/api/health",
-		"[::]:8080":       "http://127.0.0.1:8080/api/health",
+		"[::]:8420":       "http://127.0.0.1:8420/api/health",
 		"127.0.0.1:18080": "http://127.0.0.1:18080/api/health",
-		"nonsense":        "http://127.0.0.1:8080/api/health",
+		"nonsense":        "http://127.0.0.1:8420/api/health",
 	} {
 		if got := healthURL(addr); got != want {
 			t.Errorf("healthURL(%q) = %q, want %q", addr, got, want)

@@ -225,10 +225,10 @@ Not checked, needs real use: drag-to-swap gesture on the week strip, Health Conn
 - [ ] **Join with an invite:** on the server make an invite (`POST /api/invites` as the admin; the dashboard does this in a later step), paste the link or just the code on a second account's phone
 - [ ] Airplane mode: save a meal, nothing breaks; turn it off, it syncs within a minute of the next open or save
 - [ ] The token is not in the JSON export (Settings, Export)
-- [ ] Server address checks: `https://` anywhere works; `http://` to a public name is refused with a message; `http://192.168.x.x:8080` and a Tailscale address work
+- [ ] Server address checks: `https://` anywhere works; `http://` to a public name is refused with a message; `http://192.168.x.x:8420` and a Tailscale address work
 - [ ] Revoke the phone on the server (`DELETE /api/devices/<id>`) while the app is open: Settings shows "The server signed this phone out", "Sign in again" works and nothing on the phone is lost
 
-To run the server for these tests, from `server/`: `DATA_DIR=/tmp/fit-data ADDR=:8080 go run ./cmd/fitness`. The Docker image is covered under step 8 below.
+To run the server for these tests, from `server/`: `DATA_DIR=/tmp/fit-data ADDR=:8420 go run ./cmd/fitness`. The Docker image is covered under step 8 below.
 
 ## Phase 2, step 6: backups
 
@@ -400,7 +400,7 @@ The app draws edge to edge, where Android no longer resizes the window for the o
 - [ ] Not connected: confirming returns to the welcome screen with nothing left (History, Food and Progress empty after setting up again)
 - [ ] Connected to your server: confirming also removes your account there (the dashboard no longer lists you; your phone is signed out); a second phone is signed out
 - [ ] Phone offline and connected: confirming shows "nothing was deleted" and everything is still there
-- [ ] Connect to `http://192.168.x.x:8080` or a Tailscale address: a warning dialog appears first; Cancel stops. `https://` addresses show no warning
+- [ ] Connect to `http://192.168.x.x:8420` or a Tailscale address: a warning dialog appears first; Cancel stops. `https://` addresses show no warning
 - [ ] Health Connect (Settings, Apps, Health Connect, App permissions, Kaizen, Privacy policy): opens the policy page in the browser
 - [ ] Settings shows "Privacy policy" at the bottom and it opens the same page
 - [ ] The app's permission list in Android settings shows only camera, notifications, and the Health Connect ones you chose
