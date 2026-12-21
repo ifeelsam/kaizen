@@ -294,6 +294,21 @@ describe('two phones claiming the same slot', () => {
     }
   });
 
+  it('steps updated while the server is unreachable are replaced, never added, when it comes back', async () => {
+    const a = await device();
+    const b = await device();
+    const id = await a.store.insert('daily_steps', { date: '2026-12-15', steps: 4000 });
+    await settle(a, b);
+    server.failPush = true;
+    a.clock.t += 1000;
+    await a.store.update('daily_steps', id, { steps: 5000 }); // the count grew while offline
+    await expect(sync(a)).rejects.toThrow('network down');
+    server.failPush = false;
+    await settle(a, b);
+    for (const d of [a, b]) expect((await live(d, 'daily_steps')).map((r) => r.steps)).toEqual([5000]);
+    expect([...server.rows.keys()].filter((k) => k.startsWith('daily_steps/'))).toHaveLength(1);
+  });
+
   it('both favourite the same food', async () => {
     const a = await device();
     const b = await device();
