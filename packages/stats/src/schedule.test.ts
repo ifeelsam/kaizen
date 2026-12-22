@@ -53,6 +53,10 @@ describe('resolveWeek', () => {
     expect(ids(resolveWeek(WEEK, days, [ov('2026-12-21', 'C')]))).toBe('A-B-C--');
   });
 
+  it('ignores an override that points at a program day that is gone', () => {
+    expect(ids(resolveWeek(WEEK, days, [ov(THU, 'gone'), ov(WED, 'gone')]))).toBe('A-B-C--'); // back to the plan, no day the screen cannot name
+  });
+
   it('ignores program days with no weekday, and lets the first of two on one weekday win', () => {
     const odd: PlanDay[] = [{ id: 'X', weekday: null }, { id: 'A', weekday: 0 }, { id: 'A2', weekday: 0 }];
     expect(ids(resolveWeek(WEEK, odd, []))).toBe('A------');

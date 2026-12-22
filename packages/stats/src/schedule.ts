@@ -40,7 +40,9 @@ export function resolveWeek(weekStart: string, days: PlanDay[], overrides: Overr
     const base = baseSlot(date, days);
     const o = overrides.find((x) => x.date === date);
     if (!o) return base;
-    const dayId = o.isRest ? null : (o.dayId ?? base.dayId);
+    // ponytail: an override for a day that is no longer in the program (program switched, synced from elsewhere) falls back to the plan
+    const known = o.dayId !== null && days.some((d) => d.id === o.dayId);
+    const dayId = o.isRest ? null : known ? o.dayId : base.dayId;
     return { date, dayId, short: dayId === null ? false : o.short };
   });
 }
