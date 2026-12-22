@@ -4,6 +4,11 @@ All notable changes to Kaizen. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [0.12.2] - 2026-12-22
+
+### Fixed
+- **Your Train week could lose its days** when your account had more than one program, which happens if you set the app up again on a phone and then reconnect your server. The app now keeps using your original program, so your moved days and your history line up again. Extra programs are left alone, not deleted.
+
 ## [0.12.1] - 2026-12-22
 
 ### Fixed
