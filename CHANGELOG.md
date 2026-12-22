@@ -4,6 +4,14 @@ All notable changes to Kaizen. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-22
+
+### Changed
+- **Building a program from scratch moved to the web dashboard.** The app keeps the ready-made programs, editing and switching. A program built on the dashboard shows up under Programs on the phone after the next sync.
+
+### Server
+- **Programs page on the dashboard:** build a program from the exercise library, edit any of yours, or remove one. This needs the new server image; the app syncs with the old one as before.
+
 ## [0.13.0] - 2026-12-22
 
 ### Added
