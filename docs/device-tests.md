@@ -423,3 +423,18 @@ Checked on an Android emulator (swipes sent with adb): Today, Train and Progress
 - Add several large photos, then check the list still scrolls smoothly.
 - With a server: add a measurement on the phone and check it reaches a second phone.
 - Settings, Delete everything: check the photos are gone afterwards.
+
+## iPhone and Apple Health (phase 4, step 5, in progress)
+
+Checked on the iOS Simulator (Xcode 27.3): the app builds, launches, and opens past onboarding. The Apple Health module compiles and is in the app, the entitlement and both permission texts are in the build. **Not checked: any call to Apple Health.** Nothing could be tapped (no screen control), so the permission sheet, reading and writing have never run. Please check, on the simulator or a real iPhone:
+
+- [ ] Settings shows an "Apple Health" section (not "Health Connect"), without the "Update with the app closed" and "Import older history" rows
+- [ ] "Allow selected" opens Apple's permission sheet with the right texts; after Allow, the rows show "Allowed"
+- [ ] Add steps in the Health app (simulator: Health, Browse, Activity, Steps, Add Data); open Kaizen, and Today shows the total. Add a second source's steps for the same time and check the total is not doubled
+- [ ] Log a weigh-in in Kaizen: it appears in Health with Kaizen as the source. Edit it in Kaizen: Health shows one reading, not two. Delete it in Kaizen: it leaves Health
+- [ ] Finish a workout in Kaizen: it appears in Health as a strength workout; a walk added in Health appears on Today with the right name
+- [ ] Log a meal: calories, protein, carbs and fat appear in Health; change the meal and check Health updates instead of adding
+- [ ] Deny every permission: the app does not crash and Today shows no steps (a refused read permission still shows "Allowed" in Settings, because Apple does not tell apps)
+- [ ] Real iPhone only: steps that arrive while the app is closed (background delivery is not built yet, so for now they appear when the app is opened)
+
+Not built yet in this step: background delivery, and the Lock Screen rest timer (Live Activity).
