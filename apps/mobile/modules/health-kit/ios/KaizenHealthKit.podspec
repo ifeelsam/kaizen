@@ -6,7 +6,7 @@ Pod::Spec.new do |s|
   s.license        = 'MIT'
   s.author         = 'Kaizen'
   s.homepage       = 'https://github.com/ifeelsam/kizen'
-  s.platforms      = { :ios => '16.4' }
+  s.platforms      = { :ios => '17.0' }
   s.swift_version  = '5.9'
   s.source         = { git: 'https://github.com/ifeelsam/kizen.git' }
   s.static_framework = true

@@ -10,7 +10,8 @@
     "backgroundColor": "#000000",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "app.kaizen.fitness"
+      "bundleIdentifier": "app.kaizen.fitness",
+      "deploymentTarget": "17.0"
     },
     "android": {
       "package": "app.kaizen.fitness",
