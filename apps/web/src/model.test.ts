@@ -35,13 +35,13 @@ describe('buildModel', () => {
     expect(m.meals[0]!.items.map((i) => i.name)).toEqual(['Roti']);
   });
 
-  it('picks the newest program when two are active (two phones onboarded)', () => {
-    const old = rec('programs', { name: 'Old', started_on: '2026-10-05', active: 1 }, { id: 'p-old', updated_at: 10 });
-    const fresh = rec('programs', { name: 'New', started_on: '2026-11-30', active: 1 }, { id: 'p-new', updated_at: 20 });
+  it('picks the oldest program when two are active, as the phone does', () => {
+    const old = rec('programs', { name: 'Old', started_on: '2026-10-05', active: 1 }, { id: 'p-1', updated_at: 10 });
+    const fresh = rec('programs', { name: 'New', started_on: '2026-11-30', active: 1 }, { id: 'p-2', updated_at: 20 });
     const inactive = rec('programs', { name: 'Archived', started_on: '2026-12-01', active: 0 }, { id: 'p-x', updated_at: 30 });
-    const m = buildModel([old, fresh, inactive, rec('program_days', { program_id: 'p-old', position: 0, name: 'OldDay', weekday: 0 }), rec('program_days', { program_id: 'p-new', position: 0, name: 'NewDay', weekday: 0 })]);
-    expect(m.program?.name).toBe('New');
-    expect(m.program?.days.map((d) => d.name)).toEqual(['NewDay']);
+    const m = buildModel([old, fresh, inactive, rec('program_days', { program_id: 'p-1', position: 0, name: 'OldDay', weekday: 0 }), rec('program_days', { program_id: 'p-2', position: 0, name: 'NewDay', weekday: 0 })]);
+    expect(m.program?.name).toBe('Old');
+    expect(m.program?.days.map((d) => d.name)).toEqual(['OldDay']);
   });
 
   it('is empty, not broken, with no data', () => {

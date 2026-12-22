@@ -15,6 +15,7 @@ import { reopenWorkout } from '../../workout/db';
 import { startWorkoutAsking } from '../../workout/startFlow';
 import { WeekStrip, type Cell } from '../../train/WeekStrip';
 import { Button } from '../../ui/Button';
+import { Glyph } from '../../ui/Glyphs';
 import { Rise } from '../../ui/Rise';
 import { T } from '../../ui/Text';
 import { StatusBarShield } from '../../ui/StatusBarShield';
@@ -44,7 +45,8 @@ export default function Train() {
     return (
       <View style={{ flex: 1, backgroundColor: color.bg, padding: 20, paddingTop: insets.top + 12 }}>
         <T v="title">Train</T>
-        <T v="body" style={{ marginTop: 8 }}>No program yet.</T>
+        <T v="body" style={{ marginTop: 8, marginBottom: 20 }}>No program yet.</T>
+        <Button label="Choose a program" onPress={() => router.push('/programs')} />
       </View>
     );
   }
@@ -159,7 +161,13 @@ export default function Train() {
       <StatusBarShield />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 32, gap: 16 }}>
       <Rise style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <T v="title">Train</T>
+        <View style={{ flex: 1, paddingRight: 12 }}>
+          <T v="title">Train</T>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Program: ${data.programName}. Change or edit it`} hitSlop={{ top: 6, bottom: 10, right: 12 }} onPress={() => router.push('/programs')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', marginTop: 2, opacity: pressed ? 0.6 : 1 })}>
+            <T v="strong" numberOfLines={1} style={{ flexShrink: 1, fontSize: 14, color: color.muted2 }}>{data.programName}</T>
+            <Glyph name="next" size={14} stroke={color.muted2} />
+          </Pressable>
+        </View>
         <Pressable accessibilityRole="button" accessibilityLabel="Workout history" onPress={() => router.push('/history')} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: color.surface1, alignItems: 'center', justifyContent: 'center' }}>
           <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={color.text} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
             <Rect x={3} y={4} width={18} height={17} rx={3} />
@@ -185,7 +193,7 @@ export default function Train() {
       <Rise key={sel.date + sel.short} delay={0}>
         <View style={{ borderRadius: 28, backgroundColor: color.surface1, padding: 20 }}>
           <T v="label" style={{ color: labelColor, fontFamily: font.extrabold, letterSpacing: 1 }}>{label}</T>
-          <T v="title" style={{ fontSize: 34, lineHeight: 36, marginTop: 6 }}>{name}</T>
+          <T v="title" style={{ fontSize: 34, lineHeight: 44, marginTop: 6 }}>{name}</T>
           <T v="body" style={{ marginTop: 4, fontSize: 14 }}>{meta}</T>
           {chips.length > 0 ? (
             <View style={{ marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>

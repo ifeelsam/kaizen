@@ -1,4 +1,4 @@
-import { addDays, newRecords, personalRecords, resolveWeek, weekStartOf, workoutStreak, type ExerciseRecords, type LoggedSet, type NewRecord, type StreakInput } from '@fitness/stats';
+import { addDays, newRecords, personalRecords, planOfWeek, resolveWeek, weekStartOf, workoutStreak, type ExerciseRecords, type LoggedSet, type NewRecord, type StreakInput } from '@fitness/stats';
 import type { Model, SetRow, WeighIn } from './model';
 
 /** Everything the dashboard shows is worked out here with @fitness/stats from the logs; nothing is stored. */
@@ -6,7 +6,7 @@ import type { Model, SetRow, WeighIn } from './model';
 export const doneDates = (m: Model): string[] => m.sessions.filter((s) => s.status === 'done').map((s) => s.date);
 
 const streakInput = (m: Model, today: string): StreakInput | null =>
-  m.program ? { today, programStart: m.program.startedOn, days: m.program.days.map((d) => ({ id: d.id, weekday: d.weekday })), overrides: m.overrides, doneDates: doneDates(m) } : null;
+  m.program ? { today, programStart: m.program.startedOn, days: m.program.days.map((d) => ({ id: d.id, weekday: d.weekday })), overrides: m.overrides, doneDates: doneDates(m), pastPlans: m.pastPlans } : null;
 
 export function streakOf(m: Model, today: string): { current: number; best: number } {
   const input = streakInput(m, today);
@@ -22,7 +22,7 @@ export function weeklyDone(m: Model, today: string, weeks: number): { weekStart:
   for (let i = weeks - 1; i >= 0; i--) {
     const weekStart = addDays(thisWeek, -7 * i);
     const end = addDays(weekStart, 6);
-    const planned = input ? resolveWeek(weekStart, input.days, input.overrides).filter((s) => s.dayId !== null && s.date >= input.programStart).length : 0;
+    const planned = input ? resolveWeek(weekStart, planOfWeek(weekStart, input), input.overrides).filter((s) => s.dayId !== null && s.date >= input.programStart).length : 0;
     out.push({ weekStart, planned, done: done.filter((d) => d >= weekStart && d <= end).length });
   }
   return out;

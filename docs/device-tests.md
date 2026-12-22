@@ -438,3 +438,11 @@ Checked on the iOS Simulator (Xcode 27.3): the app builds, launches, and opens p
 - [ ] Real iPhone only: steps that arrive while the app is closed (background delivery is not built yet, so for now they appear when the app is opened)
 
 Not built yet in this step: background delivery, and the Lock Screen rest timer (Live Activity).
+
+## Your own programs
+
+Checked on an emulator: building, editing, the unsaved-changes question, switching. Still to check on a real phone:
+
+- [ ] Make a program with a server connected: it appears under Programs on a second phone after it syncs.
+- [ ] After switching, the workout reminder comes on the new program's days.
+- [ ] Remove the extra copies of Push / Pull / Legs: they do not come back after a sync.

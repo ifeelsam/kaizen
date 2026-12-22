@@ -229,7 +229,7 @@ export default function Workout() {
   const stepper = (label: string, value: string, unit: string, down: () => void, up: () => void) => (
     <View style={{ flex: 1, borderRadius: 24, backgroundColor: color.surface1, paddingTop: 10, paddingHorizontal: 10, paddingBottom: 10, alignItems: 'center' }}>
       <T v="label" style={{ letterSpacing: 1, fontFamily: font.bold }}>{label.toUpperCase()}</T>
-      <T v="title" style={{ fontSize: 46, lineHeight: 50, letterSpacing: -2, fontVariant: ['tabular-nums'] }}>
+      <T v="title" style={{ fontSize: 46, lineHeight: 59, letterSpacing: -2, fontVariant: ['tabular-nums'] }}>
         {value}
         {unit ? <T v="muted" style={{ fontSize: 16 }}> {unit}</T> : null}
       </T>
@@ -343,11 +343,11 @@ export default function Workout() {
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           <View>
             <T v="label" style={{ letterSpacing: 1.2, fontFamily: font.bold }}>WORKOUT TIME</T>
-            <T v="title" style={{ fontSize: 26, lineHeight: 30, fontVariant: ['tabular-nums'] }}>{clock(elapsedMs)}</T>
+            <T v="title" style={{ fontSize: 26, lineHeight: 33, fontVariant: ['tabular-nums'] }}>{clock(elapsedMs)}</T>
           </View>
           <View style={{ alignItems: 'flex-end' }}>
             <T v="label" style={{ letterSpacing: 1.2, fontFamily: font.bold }}>SETS DONE</T>
-            <T v="title" style={{ fontSize: 26, lineHeight: 30 }}>{t.done}<T v="muted" style={{ fontSize: 15 }}> / {t.total}</T></T>
+            <T v="title" style={{ fontSize: 26, lineHeight: 33 }}>{t.done}<T v="muted" style={{ fontSize: 15 }}> / {t.total}</T></T>
           </View>
         </View>
         <View style={{ height: 1, backgroundColor: color.surface2, marginVertical: 14 }} />

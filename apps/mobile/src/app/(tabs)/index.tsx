@@ -91,7 +91,7 @@ export default function Today() {
   const stat = (name: string, tint: string, value: string, of: string) => (
     <View>
       <T v="label" style={{ color: tint, fontFamily: font.semibold }}>{name}</T>
-      <T v="title" style={{ fontSize: 24, lineHeight: 28 }}>{value}<T v="muted" style={{ fontSize: 14 }}>{of}</T></T>
+      <T v="title" style={{ fontSize: 24, lineHeight: 31 }}>{value}<T v="muted" style={{ fontSize: 14 }}>{of}</T></T>
     </View>
   );
 

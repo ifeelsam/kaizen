@@ -1,5 +1,5 @@
 import type { SyncRecord } from '@fitness/api';
-import { localDate, type OverrideRow } from '@fitness/stats';
+import { localDate, plansByWeek, type OverrideRow, type PlanDay } from '@fitness/stats';
 
 // The dashboard's view of one person's data: the synced rows, with deleted rows and orphans dropped.
 // Nothing is calculated here (streaks, records and totals come from @fitness/stats in derive.ts).
@@ -61,6 +61,8 @@ export interface Model {
   units: 'metric' | 'imperial';
   program: Program | null;
   overrides: OverrideRow[];
+  /** The plan of each past week, from the program trained that week (plansByWeek). */
+  pastPlans: Record<string, PlanDay[]>;
   sessions: Session[];
   sets: SetRow[];
   meals: Meal[];
@@ -74,10 +76,10 @@ const num = (v: unknown, d = 0) => (typeof v === 'number' && Number.isFinite(v) 
 export function buildModel(records: SyncRecord[]): Model {
   const live = (table: SyncRecord['table']) => records.filter((r) => r.table === table && !r.deleted);
 
-  // Active program: the newest one if two phones each made one.
+  // Active program: the oldest one if there are several, the same choice the phone makes (UUIDv7 ids sort by creation).
   const prog = live('programs')
     .filter((r) => num((r.data as Data).active, 1) === 1)
-    .sort((a, b) => b.updated_at - a.updated_at)[0];
+    .sort((a, b) => (a.id < b.id ? -1 : 1))[0];
   const program: Program | null = prog
     ? {
         id: prog.id,
@@ -108,6 +110,14 @@ export function buildModel(records: SyncRecord[]): Model {
   const sessions: Session[] = live('sessions')
     .map((r) => ({ id: r.id, date: str(r.data.date), name: str(r.data.name), startedAt: num(r.data.started_at), endedAt: r.data.ended_at === null || r.data.ended_at === undefined ? null : num(r.data.ended_at), status: str(r.data.status) }))
     .sort((a, b) => a.startedAt - b.startedAt);
+  const dayProgram: Record<string, string> = {};
+  const plans: Record<string, PlanDay[]> = {};
+  for (const r of live('program_days')) {
+    const programId = str(r.data.program_id);
+    dayProgram[r.id] = programId;
+    (plans[programId] ??= []).push({ id: r.id, weekday: typeof r.data.weekday === 'number' ? r.data.weekday : null });
+  }
+  const pastPlans = plansByWeek(live('sessions').filter((r) => r.data.status === 'done').map((r) => ({ date: str(r.data.date), dayId: str(r.data.program_day_id) || null })), dayProgram, plans);
   const sessionIds = new Set(sessions.map((s) => s.id));
 
   const sets: SetRow[] = live('sets')
@@ -162,5 +172,5 @@ export function buildModel(records: SyncRecord[]): Model {
   const profile = live('profile').sort((a, b) => b.updated_at - a.updated_at)[0];
   const units = profile?.data.units === 'imperial' ? 'imperial' : 'metric';
 
-  return { units, program, overrides, sessions, sets, meals, weighIns };
+  return { units, program, overrides, pastPlans, sessions, sets, meals, weighIns };
 }

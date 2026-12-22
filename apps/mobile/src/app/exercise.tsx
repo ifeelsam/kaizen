@@ -45,7 +45,7 @@ export default function Exercise() {
           <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: color.surface1, alignItems: 'center', justifyContent: 'center' }}>
             <Glyph name="back" size={22} />
           </Pressable>
-          <T v="title" style={{ flex: 1, fontSize: 24, lineHeight: 28 }} numberOfLines={2}>{guide?.name ?? 'Exercise'}</T>
+          <T v="title" style={{ flex: 1, fontSize: 24, lineHeight: 31 }} numberOfLines={2}>{guide?.name ?? 'Exercise'}</T>
         </Rise>
 
         {!guide ? (
@@ -108,12 +108,12 @@ export default function Exercise() {
                 <View style={{ flexDirection: 'row', gap: 10 }}>
                   <View style={{ flex: 1, borderRadius: 20, backgroundColor: color.surface1, paddingVertical: 14, paddingHorizontal: 16 }}>
                     <T v="muted" style={{ fontSize: 13 }}>Best set</T>
-                    <T v="title" style={{ fontSize: 24, lineHeight: 30 }}>{h.best ? `${u.w(h.best.weightKg)} × ${h.best.reps}` : '–'}</T>
+                    <T v="title" style={{ fontSize: 24, lineHeight: 31 }}>{h.best ? `${u.w(h.best.weightKg)} × ${h.best.reps}` : '–'}</T>
                     <T v="muted" style={{ fontSize: 12 }}>{h.best ? shortDate(h.best.date) : ''}</T>
                   </View>
                   <View style={{ flex: 1, borderRadius: 20, backgroundColor: color.surface1, paddingVertical: 14, paddingHorizontal: 16 }}>
                     <T v="muted" style={{ fontSize: 13 }}>{h.change ? `Since ${monthDay(h.change.sinceDate)}` : 'So far'}</T>
-                    <T v="title" style={{ fontSize: 24, lineHeight: 30, color: h.change && h.change.kg > 0 ? color.lime : color.text }}>
+                    <T v="title" style={{ fontSize: 24, lineHeight: 31, color: h.change && h.change.kg > 0 ? color.lime : color.text }}>
                       {h.change ? `${h.change.kg > 0 ? '+' : ''}${u.w(h.change.kg)} ${u.label}` : '1 session'}
                     </T>
                     <T v="muted" style={{ fontSize: 12 }}>{h.change ? 'on your top set' : 'a second one shows the change'}</T>

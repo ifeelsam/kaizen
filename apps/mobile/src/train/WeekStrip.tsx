@@ -121,7 +121,7 @@ function DayCell({ i, cell, isToday, past, selected, shared, onSelect, onSwap }:
           <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: -1.5, left: -1.5, right: -1.5, bottom: -1.5, borderRadius: 16, borderWidth: 1.5 }, isTarget]} />
           <T v="label" style={{ color: fg, opacity: 0.75, fontSize: 11, fontFamily: font.bold }}>{dow.charAt(0)}</T>
           <T v="label" style={{ color: fg, fontSize: 17, fontFamily: font.extrabold, lineHeight: 18 }}>{dateNumber(cell.date)}</T>
-          <T v="label" numberOfLines={1} style={{ color: fg, fontSize: 10, fontFamily: font.bold }}>{cell.done ? 'Done' : cell.label}</T>
+          <T v="label" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ color: fg, fontSize: 10, fontFamily: font.bold }}>{cell.done ? 'Done' : cell.label}</T>
         </View>
       </Animated.View>
     </GestureDetector>

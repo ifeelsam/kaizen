@@ -218,6 +218,7 @@ Foods are searched on the server and cached on the phone; exercises and programs
 
 - **Templates** are versioned JSON on the server: days, exercises, sets, rep ranges and a progression rule, for example "top of the range on every set adds 2.5 kg next time".
 - **Your program** is a copy of a template, so a template update never changes your plan behind your back. The app offers the new version instead.
+- **Your own programs** are the same rows (`programs`, `program_days`, `program_day_exercises`) with no `template_id`, made in the app and carried by the normal sync, so they need no server. One program is active; switching makes the others inactive, clears moved days from today on, and takes over the start date. Past weeks are judged by the program trained that week (`plansByWeek`), so the streak survives a change. If several are active (setup done twice), every screen and the dashboard use the oldest.
 
 ## Streaks, history and records
 

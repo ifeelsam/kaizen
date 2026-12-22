@@ -1,4 +1,4 @@
-import { addDays, addMonths, localDate, mergeDuplicateActivities, type Nutrition, type OverrideRow, type PlanDay } from '@fitness/stats';
+import { addDays, addMonths, localDate, mergeDuplicateActivities, type Nutrition, type OverrideRow, type PlanDay, plansByWeek } from '@fitness/stats';
 import type { Db } from '../db/types';
 import { dayTotals, loadTargets } from '../food/db';
 import type { Slot } from '../food/portions';
@@ -82,6 +82,8 @@ export interface ProgressData {
   program: { startedOn: string; days: PlanDay[] } | null;
   overrides: OverrideRow[];
   doneDates: string[];
+  /** The plan of each past week, from the program trained that week, so changing program keeps the streak. */
+  pastPlans: Record<string, PlanDay[]>;
   /** Dates with at least one meal in the last 7 days. */
   mealDates: string[];
   /** Calories eaten each day for the last 35 days (days with food only), for the adaptive target. */
@@ -102,7 +104,15 @@ export async function loadProgress(db: Db, today: string): Promise<ProgressData>
 
   const [prog] = await db.all<{ id: string; started_on: string }>('SELECT id, started_on FROM programs WHERE deleted = 0 AND active = 1 ORDER BY id LIMIT 1');
   const days = prog ? await db.all<PlanDay>('SELECT id, weekday FROM program_days WHERE program_id = ? AND deleted = 0 ORDER BY position', [prog.id]) : [];
-  const doneDates = (await db.all<{ date: string }>("SELECT date FROM sessions WHERE deleted = 0 AND status = 'done' ORDER BY date")).map((r) => r.date);
+  const done = await db.all<{ date: string; dayId: string | null }>("SELECT date, program_day_id AS dayId FROM sessions WHERE deleted = 0 AND status = 'done' ORDER BY date");
+  const doneDates = done.map((r) => r.date);
+  const dayProgram: Record<string, string> = {};
+  const plans: Record<string, PlanDay[]> = {};
+  for (const d of await db.all<PlanDay & { programId: string }>('SELECT id, weekday, program_id AS programId FROM program_days WHERE deleted = 0 ORDER BY position')) {
+    dayProgram[d.id] = d.programId;
+    (plans[d.programId] ??= []).push({ id: d.id, weekday: d.weekday });
+  }
+  const pastPlans = plansByWeek(done, dayProgram, plans);
   const mealDates = (await db.all<{ date: string }>('SELECT DISTINCT m.date FROM meals m JOIN meal_items i ON i.meal_id = m.id AND i.deleted = 0 WHERE m.deleted = 0 AND m.date BETWEEN ? AND ? ORDER BY m.date', [addDays(today, -6), today])).map((r) => r.date);
 
   const foodDays = await db.all<{ date: string; kcal: number }>(
@@ -111,7 +121,7 @@ export async function loadProgress(db: Db, today: string): Promise<ProgressData>
     [addDays(today, -34), today],
   );
 
-  return { weighings, profile, program: prog ? { startedOn: prog.started_on, days } : null, overrides: await loadOverridesAll(db), doneDates, mealDates, foodDays };
+  return { weighings, profile, program: prog ? { startedOn: prog.started_on, days } : null, overrides: await loadOverridesAll(db), doneDates, pastPlans, mealDates, foodDays };
 }
 
 export interface HistoryMonth {

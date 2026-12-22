@@ -18,6 +18,7 @@ export interface TrainDay extends PlanDay {
 }
 
 export interface WeekData {
+  programName: string;
   weekStart: string;
   days: TrainDay[];
   overrides: OverrideRow[];
@@ -28,7 +29,7 @@ export interface WeekData {
 // Several active programs happen when onboarding is done again on a phone whose account already has one (the old data comes back from the server). The oldest (smallest UUIDv7 id) is the one the swaps and the history belong to, so every screen picks it.
 /** The active program and everything the Train tab needs for the week starting `weekStart`. Null if there is no program. */
 export async function loadWeek(db: Db, weekStart: string): Promise<WeekData | null> {
-  const [program] = await db.all<{ id: string }>('SELECT id FROM programs WHERE deleted = 0 AND active = 1 ORDER BY id LIMIT 1');
+  const [program] = await db.all<{ id: string; name: string }>('SELECT id, name FROM programs WHERE deleted = 0 AND active = 1 ORDER BY id LIMIT 1');
   if (!program) return null;
   const weekEnd = addDays(weekStart, 6);
 
@@ -79,7 +80,7 @@ export async function loadWeek(db: Db, weekStart: string): Promise<WeekData | nu
     const prev = done[s.date];
     done[s.date] = { sessionId: s.id, minutes: (prev?.minutes ?? 0) + minutes, volumeKg: (prev?.volumeKg ?? 0) + kg };
   }
-  return { weekStart, days, overrides, done };
+  return { programName: program.name, weekStart, days, overrides, done };
 }
 
 async function loadOverrides(db: Db, from: string, to: string): Promise<OverrideRow[]> {

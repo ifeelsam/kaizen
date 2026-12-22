@@ -117,7 +117,7 @@ export default function History() {
         <Rise key={sel} delay={0}>
           <View style={{ borderRadius: 26, backgroundColor: color.surface1, paddingVertical: 16, paddingHorizontal: 18 }}>
             <T v="label" style={{ color: color.pink, fontFamily: font.bold, letterSpacing: 1 }}>{`${dowName(sel)}, ${new Date(`${sel}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}`.toUpperCase()}</T>
-            <T v="title" style={{ fontSize: 24, lineHeight: 30, marginTop: 4 }}>{title}</T>
+            <T v="title" style={{ fontSize: 24, lineHeight: 31, marginTop: 4 }}>{title}</T>
             <T v="body" style={{ marginTop: 2, fontSize: 14 }}>{meta}</T>
             {done ? <Button kind="secondary" label="Open workout" onPress={() => router.push({ pathname: '/done', params: { sessionId: done.id } })} style={{ marginTop: 12, height: 46 }} /> : null}
           </View>

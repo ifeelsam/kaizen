@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OverrideRow, PlanDay } from './schedule';
-import { workoutStreak } from './streak';
+import { plansByWeek, workoutStreak } from './streak';
 
 // Program starts Mon 30 Nov 2026. Sessions A, B, C on Mon, Wed, Fri.
 // Weeks: W1 = 30 Nov, W2 = 7 Dec, W3 = 14 Dec, W4 = 21 Dec, W5 = 28 Dec.
@@ -120,5 +120,34 @@ describe('workoutsInRecentWeeks', () => {
 
   it('is zero before the program starts', () => {
     expect(input([], '2026-11-20')).toEqual({ planned: 0, done: 0 });
+  });
+});
+
+describe('after changing program', () => {
+  // W1 to W3 were trained on A, B, C (3 days). In W4 the person moved to a 5-day program.
+  const five: PlanDay[] = [0, 1, 2, 3, 4].map((weekday) => ({ id: `n${weekday}`, weekday }));
+  const programs = { old: days, new: five };
+  const dayProgram: Record<string, string> = { A: 'old', B: 'old', C: 'old', ...Object.fromEntries(five.map((d) => [d.id, 'new'])) };
+  const on = (dates: string[], ids: string[]) => dates.map((date, i) => ({ date, dayId: ids[i]! }));
+  const old = on([...W1, ...W2, ...W3], ['A', 'B', 'C', 'A', 'B', 'C', 'A', 'B', 'C']);
+
+  it('judges each past week by the program trained that week, so the streak survives', () => {
+    const plans = plansByWeek(old, dayProgram, programs);
+    const input = { today: '2026-12-22', programStart: START, days: five, overrides: [], doneDates: old.map((s) => s.date) };
+    expect(workoutStreak({ ...input, pastPlans: plans })).toEqual({ current: 3, best: 3 });
+    expect(workoutStreak(input).current).toBe(0); // what it would be without
+    expect(workoutsInRecentWeeks({ ...input, pastPlans: plans }, 3).planned).toBe(8); // 3 + 3, then Mon and Tue of the new one
+  });
+
+  it('uses the shorter plan for the week of the change, and the new plan while that week is still going', () => {
+    const mixed = [...old, ...on(W4, ['A', 'B', 'n4'])];
+    const plans = plansByWeek(mixed, dayProgram, programs);
+    const input = { programStart: START, days: five, overrides: [], doneDates: mixed.map((s) => s.date), pastPlans: plans };
+    expect(workoutStreak({ ...input, today: '2026-12-25' }).current).toBe(3);
+    expect(workoutStreak({ ...input, today: '2026-12-28' }).current).toBe(4);
+  });
+
+  it('leaves out sessions with no known program, and programs with no days', () => {
+    expect(plansByWeek([{ date: W1[0]!, dayId: null }, { date: W2[0]!, dayId: 'gone' }, { date: W3[0]!, dayId: 'E' }], { E: 'empty' }, { empty: [] })).toEqual({});
   });
 });

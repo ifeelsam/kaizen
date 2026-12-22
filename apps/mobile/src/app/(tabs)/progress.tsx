@@ -55,7 +55,7 @@ export default function Progress() {
     const p = data.profile;
     const pace = first && last && p ? paceStatus({ startKg: first.weightKg, startDate: first.date, goal: p.goal, goalKg: p.goalKg, paceKgPerWeek: p.paceKgPerWeek, trendKg: last.trendKg, today }) : null;
     const span = first && last ? Math.round((Date.parse(last.date) - Date.parse(first.date)) / 86_400_000) : 0;
-    const stats = data.program ? { today, programStart: data.program.startedOn, days: data.program.days, overrides: data.overrides, doneDates: data.doneDates } : null;
+    const stats = data.program ? { today, programStart: data.program.startedOn, days: data.program.days, overrides: data.overrides, doneDates: data.doneDates, pastPlans: data.pastPlans } : null;
     return {
       series, first, last, rate, pace, span,
       streak: stats ? workoutStreak(stats) : { current: 0, best: 0 },
@@ -112,7 +112,7 @@ export default function Progress() {
           {last ? (
             <>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
-                <T v="title" style={{ fontSize: 40, lineHeight: 44, letterSpacing: -1.2 }}>{u.fixed(last.trendKg, 1)}<T v="muted" style={{ fontSize: 16 }}> {u.label}</T></T>
+                <T v="title" style={{ fontSize: 40, lineHeight: 51, letterSpacing: -1.2 }}>{u.fixed(last.trendKg, 1)}<T v="muted" style={{ fontSize: 16 }}> {u.label}</T></T>
                 {series.length > 1 ? (
                   <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: color.surface2 }}>
                     <T v="strong" style={{ fontSize: 13 }}>{delta > 0 ? '+' : '−'}{u.fixed(Math.abs(delta), 1)} {u.label}</T>
@@ -156,7 +156,7 @@ export default function Progress() {
             <T v="label" style={{ fontFamily: 'PlusJakartaSans_700Bold', letterSpacing: 1, color: color.lime }}>WHAT YOU REALLY BURN</T>
             {maintenance ? (
               <>
-                <T v="title" style={{ fontSize: 30, lineHeight: 36 }}>{kcalText(maintenance.kcal)}<T v="muted" style={{ fontSize: 15 }}> kcal a day</T></T>
+                <T v="title" style={{ fontSize: 30, lineHeight: 38 }}>{kcalText(maintenance.kcal)}<T v="muted" style={{ fontSize: 15 }}> kcal a day</T></T>
                 <T v="muted">Worked out from {maintenance.loggedDays} days of food and how your trend weight moved.</T>
                 {suggestion && suggestion.kcal !== dismissed ? (
                   <View style={{ marginTop: 10, gap: 10 }}>
@@ -238,7 +238,7 @@ const Legend = ({ swatch, label }: { swatch: React.ReactNode; label: string }) =
 const Tile = ({ label, value, of, sub }: { label: string; value: string; of: string; sub: string }) => (
   <View style={{ flex: 1, borderRadius: 20, backgroundColor: color.surface1, paddingVertical: 14, paddingHorizontal: 16 }}>
     <T v="muted" style={{ fontSize: 13 }}>{label}</T>
-    <T v="title" style={{ fontSize: 26, lineHeight: 32 }}>{value}<T v="muted" style={{ fontSize: 15 }}>{of}</T></T>
+    <T v="title" style={{ fontSize: 26, lineHeight: 33 }}>{value}<T v="muted" style={{ fontSize: 15 }}>{of}</T></T>
     <T v="muted" style={{ fontSize: 12 }}>{sub}</T>
   </View>
 );

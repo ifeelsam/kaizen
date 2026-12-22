@@ -62,6 +62,9 @@ export default function RootLayout() {
             <Stack.Screen name="photos" />
             <Stack.Screen name="history" />
             <Stack.Screen name="settings" />
+            <Stack.Screen name="programs" />
+            {/* No swipe back: it would skip the question about unsaved changes. */}
+            <Stack.Screen name="program" options={{ gestureEnabled: false }} />
             <Stack.Screen name="done" options={{ gestureEnabled: false }} />
           </Stack.Protected>
           <Stack.Protected guard={!ready.onboarded}>

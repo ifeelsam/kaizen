@@ -58,7 +58,7 @@ export default function Preview() {
         </Rise>
         <Rise delay={60}>
           <T v="label" style={{ color: color.pink, fontFamily: font.bold, letterSpacing: 1 }}>{dayLabel(date, localDate(new Date()))}{isShort ? ' · SHORT' : ''}</T>
-          <T v="title" style={{ fontSize: 40, lineHeight: 42, marginTop: 4 }}>{day.name}</T>
+          <T v="title" style={{ fontSize: 40, lineHeight: 51, marginTop: 4 }}>{day.name}</T>
           <T v="body" style={{ color: color.muted, marginTop: 4 }}>{day.exercises.length} exercises · {sets} sets · about {sessionMinutes(day.exercises)} min</T>
         </Rise>
 

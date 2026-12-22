@@ -2,7 +2,7 @@ import { localDate, paceOptions } from '@fitness/stats';
 import Constants from 'expo-constants';
 import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Linking, Platform, Pressable, Switch, View } from 'react-native';
@@ -57,6 +57,8 @@ export default function SettingsScreen() {
     void reload();
     void app.db.all<{ weight_kg: number }>('SELECT weight_kg FROM weigh_ins WHERE deleted = 0 ORDER BY measured_at DESC LIMIT 1').then((r) => setLatestKg(r[0]?.weight_kg ?? null));
   }, [app, reload]);
+
+  useFocusEffect(useCallback(() => void reload(), [reload])); // back from Programs, the name may have changed
 
   /** Saves a change and shows the saved state; a rejected value shows its reason and nothing changes. */
   const setReminder = async (time: string | null) => {
@@ -142,10 +144,13 @@ export default function SettingsScreen() {
               </View>
               <T v="muted">One nudge on training days, at this time, following your plan and any swapped days.</T>
             </View>
-            <View>
-              <T v="strong" style={{ fontSize: 15 }}>Program</T>
-              <T v="muted">{s.programName ?? 'None'}</T>
-            </View>
+            <Pressable accessibilityRole="button" onPress={() => router.push('/programs')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, opacity: pressed ? 0.6 : 1 })}>
+              <View style={{ flex: 1 }}>
+                <T v="strong" style={{ fontSize: 15 }}>Program</T>
+                <T v="muted">{s.programName ?? 'None'}</T>
+              </View>
+              <Glyph name="next" size={18} stroke={color.muted} />
+            </Pressable>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <View style={{ flex: 1 }}>
                 <T v="strong" style={{ fontSize: 15 }}>Default rest</T>

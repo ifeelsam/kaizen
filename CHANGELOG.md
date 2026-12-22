@@ -5,7 +5,15 @@ All notable changes to Kaizen. The format follows [Keep a Changelog](https://kee
 ## [Unreleased]
 
 ### Added
+- **Your own programs.** Tap the program name on Train (or Program in Settings) to build one from scratch: pick your days, search the exercise library, set sets, reps and how much weight to add. Or start from any ready-made program and change it. It works with no server, and syncs to your other phones if you have one.
+- **Switch program** any time. Your history, records and streak stay: past weeks count against the program you trained then. Programs you no longer want can be removed.
 - **Ten program types to choose from** when you set up: Full body, Upper / Lower, Push / Pull / Legs, Body-part split, Strength A/B (5 sets of 5), Power & size, Push / Pull, Chest & back / Shoulders & arms / Legs, Torso / Limbs, and Main lifts (a day each for squat, bench, deadlift and press). The split step now lists every program that fits your days a week, with a line on what each is.
+
+### Fixed
+- The tails of letters such as g and y were cut off in large titles.
+
+### Server
+- The dashboard shows the same program as the phone when an account has more than one, and keeps past weeks as they were after a change of program.
 
 ## [0.12.2] - 2026-12-22
 
