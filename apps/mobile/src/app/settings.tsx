@@ -5,10 +5,10 @@ import { File, Paths } from 'expo-file-system';
 import { router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Linking, Pressable, Switch, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, Switch, View } from 'react-native';
 import { FormScroll, KeyboardFrame } from '../ui/Keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { HEALTH_OPTIONS } from '../health/options';
+import { HEALTH_NAME, HEALTH_OPTIONS } from '../health/options';
 import { appReturns } from '../health/appReturns';
 import { askPermissions } from '../health/permissions';
 import { getHealthBridge, lastHealthSyncReport, runHealthSync } from '../health/runtime';
@@ -295,9 +295,9 @@ function HealthSection({ delay }: { delay: number }) {
   };
 
   return (
-    <Section title="Health Connect" delay={delay}>
+    <Section title={HEALTH_NAME} delay={delay}>
       {status === 'unavailable' || status === 'update-required' ? (
-        <T v="body">{status === 'update-required' ? 'Health Connect needs an update from Google Play.' : 'Health Connect is not on this phone.'}</T>
+        <T v="body">{status === 'update-required' ? 'Health Connect needs an update from Google Play.' : `${HEALTH_NAME} is not available on this device.`}</T>
       ) : (
         <View style={{ gap: 12 }}>
           {HEALTH_OPTIONS.map((o) => (
@@ -315,7 +315,7 @@ function HealthSection({ delay }: { delay: number }) {
           ))}
           {wanted.size > 0 ? <Button label="Allow selected" onPress={() => void ask()} disabled={busy} /> : null}
           <Button kind="secondary" label={busy ? 'Working…' : 'Sync now'} onPress={() => void syncNow()} disabled={busy || granted.length === 0} />
-          <T v="muted">To take back a permission, use Health Connect's own settings: Android allows revoking only there.</T>
+          <T v="muted">{Platform.OS === 'ios' ? 'To change a permission, open Settings, Health, Data Access & Devices, Kaizen. Apple does not tell apps what was refused, so a refused permission shows as allowed and simply returns nothing.' : "To take back a permission, use Health Connect's own settings: Android allows revoking only there."}</T>
           {msg ? <T v="muted">{msg}</T> : null}
         </View>
       )}

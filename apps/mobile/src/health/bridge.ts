@@ -1,4 +1,5 @@
 import { requireOptionalNativeModule } from 'expo';
+import { Platform } from 'react-native';
 import type { Changes, HcRecord, HcWrite, HealthBridge, Permission, ReadType, WriteType } from './types';
 
 interface Native {
@@ -14,9 +15,9 @@ interface Native {
   deleteByClientIds(type: string, ids: string[]): Promise<void>;
 }
 
-/** The Android Health Connect module, or null where it does not exist (iPhone, web). Apple Health comes in phase 4. */
+/** The native health module: Health Connect on Android, Apple Health on iPhone (both have the same functions). Null where there is none, such as the web. */
 export function createNativeBridge(): HealthBridge | null {
-  const native = requireOptionalNativeModule<Native>('HealthConnect');
+  const native = requireOptionalNativeModule<Native>(Platform.OS === 'ios' ? 'HealthKit' : 'HealthConnect');
   if (!native) return null;
   return {
     ownPackage: () => native.ownPackage(),
