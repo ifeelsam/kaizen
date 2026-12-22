@@ -4,6 +4,8 @@ All notable changes to Kaizen. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-22
+
 ### Added
 - **Your own programs.** Tap the program name on Train (or Program in Settings) to build one from scratch: pick your days, search the exercise library, set sets, reps and how much weight to add. Or start from any ready-made program and change it. It works with no server, and syncs to your other phones if you have one.
 - **Switch program** any time. Your history, records and streak stay: past weeks count against the program you trained then. Programs you no longer want can be removed.
