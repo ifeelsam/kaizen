@@ -1,4 +1,4 @@
-import { assignWeekdays, firstSessionWeekday, templates, type Equipment } from '@fitness/data';
+import { assignWeekdays, firstSessionWeekday, programTypes, templates, type Equipment } from '@fitness/data';
 import { addDays, localDate, paceOptions, weekdayOf, type ActivityLevel, type Goal, type Sex } from '@fitness/stats';
 import { useEffect, useMemo, useState } from 'react';
 import { getHealthBridge, scheduleHealthSync } from '../health/runtime';
@@ -360,8 +360,9 @@ function Training({ d, patch }: P) {
 }
 
 function Program({ d, patch, forDays, template, weekdays, start }: P & { forDays: typeof templates; template: (typeof templates)[number] | null; weekdays: number[]; start: number }) {
-  // Recommended first, then the alternatives.
-  const options = [...forDays].sort((a, b) => Number(b.recommended) - Number(a.recommended)).slice(0, 3);
+  // Recommended first, then every other program type that fits this many days, in the order of programTypes.
+  const rank = (id: string) => programTypes.findIndex((p) => p.id === id);
+  const options = [...forDays].sort((a, b) => Number(b.recommended) - Number(a.recommended) || rank(a.type) - rank(b.type));
   const choose = (id: string) => {
     const t = templates.find((x) => x.id === id)!;
     patch({ templateId: id, weekdays: d.weekdays && d.weekdays.length === t.daysPerWeek ? d.weekdays : t.weekdays });
@@ -390,6 +391,7 @@ function Program({ d, patch, forDays, template, weekdays, start }: P & { forDays
               ) : null}
             </View>
             <T v="muted" style={{ marginTop: 4 }}>{t.days.map((x) => x.name).join(' · ')}</T>
+            <T v="muted" style={{ marginTop: 4, fontSize: 12 }}>{programTypes.find((p) => p.id === t.type)?.blurb}</T>
           </Card>
         ))}
       </View>

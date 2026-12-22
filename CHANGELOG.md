@@ -4,6 +4,9 @@ All notable changes to Kaizen. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Added
+- **Ten program types to choose from** when you set up: Full body, Upper / Lower, Push / Pull / Legs, Body-part split, Strength A/B (5 sets of 5), Power & size, Push / Pull, Chest & back / Shoulders & arms / Legs, Torso / Limbs, and Main lifts (a day each for squat, bench, deadlift and press). The split step now lists every program that fits your days a week, with a line on what each is.
+
 ## [0.12.2] - 2026-12-22
 
 ### Fixed

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exercises, foods, moves, templates, type Equipment } from './index';
+import { exercises, foods, moves, programTypes, templates, type Equipment } from './index';
 
 const EQUIPMENT: Equipment[] = ['gym', 'dumbbells', 'bodyweight'];
 const byId = new Map(exercises.map((e) => [e.id, e]));
@@ -54,6 +54,25 @@ describe('program templates', () => {
       expect(forDays.length, `${n} days: total`).toBeGreaterThanOrEqual(2);
     }
     expect(templates.every((t) => t.daysPerWeek === t.days.length && t.days.length === t.weekdays.length)).toBe(true);
+  });
+
+  it('offers the 10 program types, each with at least one template, and every template belongs to one', () => {
+    expect(programTypes.map((p) => p.id)).toEqual(['fullbody', 'upperlower', 'ppl', 'bodypart', 'strength', 'powersize', 'pushpull', 'chestback', 'torsolimbs', 'mainlifts']);
+    expect(programTypes.every((p) => p.name.length > 0 && p.blurb.length > 0)).toBe(true);
+    const known = new Set(programTypes.map((p) => p.id));
+    expect(templates.every((t) => known.has(t.type)), 'unknown type').toBe(true);
+    for (const p of programTypes) expect(templates.some((t) => t.type === p.id), `${p.id}: no template`).toBe(true);
+  });
+
+  it('has a template for each type at the day counts it is built for', () => {
+    const days = (type: string) => templates.filter((t) => t.type === type).map((t) => t.daysPerWeek).sort();
+    expect(days('bodypart')).toEqual([5]);
+    expect(days('strength')).toEqual([3, 4]);
+    expect(days('powersize')).toEqual([4]);
+    expect(days('pushpull')).toEqual([4]);
+    expect(days('torsolimbs')).toEqual([4]);
+    expect(days('mainlifts')).toEqual([4]);
+    expect(days('chestback')).toEqual([3, 6]);
   });
 
   it('puts each template on increasing weekdays inside Monday to Sunday', () => {

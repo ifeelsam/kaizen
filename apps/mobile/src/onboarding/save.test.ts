@@ -39,6 +39,25 @@ beforeEach(async () => {
   store = createStore(db, { now: () => NOW });
 });
 
+describe('every program template', () => {
+  it('saves as a program with its days and at least 3 exercises a day, for each equipment choice', async () => {
+    for (const tpl of templates) {
+      for (const equipment of ['gym', 'dumbbells', 'bodyweight'] as const) {
+        const d = memoryDb();
+        await migrate(d);
+        const s = createStore(d, { now: () => NOW });
+        await saveOnboarding(s, { ...answers, daysPerWeek: tpl.daysPerWeek, templateId: tpl.id, weekdays: tpl.weekdays, startWeekday: tpl.weekdays[0]!, equipment }, '2026-12-14', NOW);
+        const days = await d.all<{ id: string; name: string }>('SELECT id, name FROM program_days ORDER BY position');
+        expect(days.map((x) => x.name), `${tpl.id} ${equipment}`).toEqual(tpl.days.map((x) => x.name));
+        for (const day of days) {
+          const [n] = await d.all<{ n: number }>('SELECT COUNT(*) AS n FROM program_day_exercises WHERE program_day_id = ? AND deleted = 0', [day.id]);
+          expect(n!.n, `${tpl.id} ${equipment} ${day.name}`).toBeGreaterThanOrEqual(3);
+        }
+      }
+    }
+  });
+});
+
 describe('isOnboarded', () => {
   it('is false on a fresh database and true after saving', async () => {
     expect(await isOnboarded(db)).toBe(false);

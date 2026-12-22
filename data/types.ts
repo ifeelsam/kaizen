@@ -49,8 +49,17 @@ export interface Slot {
   stepKg: number;
 }
 
+/** A kind of program, such as Push / Pull / Legs. Each has templates for the day counts it suits. */
+export interface ProgramType {
+  id: string;
+  name: string;
+  blurb: string;
+}
+
 export interface Template {
   id: string;
+  /** The ProgramType this template belongs to. */
+  type: string;
   version: number;
   name: string;
   daysPerWeek: number;

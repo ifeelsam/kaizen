@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ifctFoods, indbFoods, mergeCatalog } from './sources/convert.mjs';
-import { moves, templates } from './templates.src.mjs';
+import { moves, programTypes, templates } from './templates.src.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const out = (name, value) => writeFileSync(join(here, name), JSON.stringify(value) + '\n');
@@ -63,6 +63,6 @@ const foods = mergeCatalog(handWritten, ifct, indb);
 
 out('exercises.json', exercises);
 out('foods.json', foods);
-out('templates.json', { moves, templates });
+out('templates.json', { moves, templates, programTypes });
 out('version.json', { catalog: createHash('sha1').update(JSON.stringify([exercises, foods])).digest('hex').slice(0, 12) });
 console.log(`${exercises.length} exercises, ${foods.length} foods (${handWritten.length} by hand, ${ifct.length} IFCT, ${indb.length} INDB, before merging), ${templates.length} templates`);
