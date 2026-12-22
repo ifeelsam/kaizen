@@ -25,9 +25,10 @@ export interface WeekData {
   done: Record<string, { sessionId: string; minutes: number; volumeKg: number }>;
 }
 
+// Several active programs happen when onboarding is done again on a phone whose account already has one (the old data comes back from the server). The oldest (smallest UUIDv7 id) is the one the swaps and the history belong to, so every screen picks it.
 /** The active program and everything the Train tab needs for the week starting `weekStart`. Null if there is no program. */
 export async function loadWeek(db: Db, weekStart: string): Promise<WeekData | null> {
-  const [program] = await db.all<{ id: string }>('SELECT id FROM programs WHERE deleted = 0 AND active = 1 ORDER BY updated_at DESC, id DESC LIMIT 1');
+  const [program] = await db.all<{ id: string }>('SELECT id FROM programs WHERE deleted = 0 AND active = 1 ORDER BY id LIMIT 1');
   if (!program) return null;
   const weekEnd = addDays(weekStart, 6);
 
@@ -96,7 +97,7 @@ async function loadOverrides(db: Db, from: string, to: string): Promise<Override
 export async function commitSlots(db: Db, store: Store, changed: Slot[]): Promise<void> {
   if (changed.length === 0) return;
   const dates = changed.map((c) => c.date).sort();
-  const [program] = await db.all<{ id: string }>('SELECT id FROM programs WHERE deleted = 0 AND active = 1 ORDER BY updated_at DESC, id DESC LIMIT 1');
+  const [program] = await db.all<{ id: string }>('SELECT id FROM programs WHERE deleted = 0 AND active = 1 ORDER BY id LIMIT 1');
   if (!program) throw new Error('no active program');
   const plan = await db.all<{ id: string; weekday: number | null }>('SELECT id, weekday FROM program_days WHERE program_id = ? AND deleted = 0 ORDER BY position', [program.id]);
   const existing = await loadOverrides(db, dates[0]!, dates[dates.length - 1]!);

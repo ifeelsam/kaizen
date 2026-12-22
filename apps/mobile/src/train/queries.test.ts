@@ -47,6 +47,19 @@ describe('loadWeek', () => {
     expect(w.done).toEqual({});
   });
 
+  it('keeps the original program when onboarding was done again and left a second active one, so swaps and history still match', async () => {
+    await saveOnboarding(store, answers, MON, NOW);
+    const first = await all<{ id: string }>("SELECT id FROM program_days ORDER BY position");
+    await store.insert('schedule_overrides', { date: '2026-12-15', program_day_id: first[0]!.id, is_rest: 0, short: 0 });
+    const later = createStore(db, { now: () => NOW + 3_600_000 });
+    await saveOnboarding(later, answers, MON, NOW + 3_600_000);
+    expect((await all("SELECT id FROM programs WHERE active = 1")).length).toBe(2);
+    const w = (await loadWeek(db, WEEK))!;
+    expect(w.days.map((d) => d.id)).toEqual(first.map((d) => d.id));
+    const week = resolveWeek(WEEK, w.days, w.overrides);
+    expect(week[1]!.dayId).toBe(first[0]!.id); // the day swapped onto Tuesday is still on Tuesday
+  });
+
   it('ignores an inactive program, a deleted program day and a deleted exercise row', async () => {
     await saveOnboarding(store, answers, MON, NOW);
     const other = await store.insert('programs', { name: 'Old', started_on: '2026-01-01', active: 0 });

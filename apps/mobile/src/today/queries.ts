@@ -100,7 +100,7 @@ export async function loadProgress(db: Db, today: string): Promise<ProgressData>
   const targets = await loadTargets(db);
   const profile = p ? { id: p.id, sex: (p.sex === 'male' || p.sex === 'female' ? p.sex : null) as 'male' | 'female' | null, goal: (p.goal ?? 'maintain') as 'lose' | 'maintain' | 'gain', paceKgPerWeek: p.pace_kg_per_week ?? 0, goalKg: p.goal_weight_kg, kcal: targets.kcal, protein: targets.protein, stepsTarget: targets.steps } : null;
 
-  const [prog] = await db.all<{ id: string; started_on: string }>('SELECT id, started_on FROM programs WHERE deleted = 0 AND active = 1 ORDER BY updated_at DESC, id DESC LIMIT 1');
+  const [prog] = await db.all<{ id: string; started_on: string }>('SELECT id, started_on FROM programs WHERE deleted = 0 AND active = 1 ORDER BY id LIMIT 1');
   const days = prog ? await db.all<PlanDay>('SELECT id, weekday FROM program_days WHERE program_id = ? AND deleted = 0 ORDER BY position', [prog.id]) : [];
   const doneDates = (await db.all<{ date: string }>("SELECT date FROM sessions WHERE deleted = 0 AND status = 'done' ORDER BY date")).map((r) => r.date);
   const mealDates = (await db.all<{ date: string }>('SELECT DISTINCT m.date FROM meals m JOIN meal_items i ON i.meal_id = m.id AND i.deleted = 0 WHERE m.deleted = 0 AND m.date BETWEEN ? AND ? ORDER BY m.date', [addDays(today, -6), today])).map((r) => r.date);
@@ -132,7 +132,7 @@ export async function loadHistoryMonth(db: Db, monthStart: string): Promise<Hist
       WHERE s.deleted = 0 AND s.done_at IS NOT NULL AND s.is_warmup = 0 GROUP BY s.session_id`,
     [monthStart, last],
   );
-  const [prog] = await db.all<{ id: string }>('SELECT id FROM programs WHERE deleted = 0 AND active = 1 ORDER BY updated_at DESC, id DESC LIMIT 1');
+  const [prog] = await db.all<{ id: string }>('SELECT id FROM programs WHERE deleted = 0 AND active = 1 ORDER BY id LIMIT 1');
   const days = prog ? await db.all<PlanDay & { name: string }>('SELECT id, weekday, name FROM program_days WHERE program_id = ? AND deleted = 0 ORDER BY position', [prog.id]) : [];
   return {
     sessions: rows.map((r) => ({ id: r.id, date: r.date, name: r.name, minutes: r.ended_at ? Math.round((r.ended_at - r.started_at) / 60_000) : 0, volumeKg: vol.find((v) => v.session_id === r.id)?.kg ?? 0 })),

@@ -46,7 +46,7 @@ export async function loadSettings(db: Db): Promise<Settings | null> {
        FROM profile WHERE deleted = 0 AND onboarded_at IS NOT NULL LIMIT 1`,
   );
   if (!p) return null;
-  const [prog] = await db.all<{ name: string }>('SELECT name FROM programs WHERE deleted = 0 AND active = 1 ORDER BY updated_at DESC, id DESC LIMIT 1');
+  const [prog] = await db.all<{ name: string }>('SELECT name FROM programs WHERE deleted = 0 AND active = 1 ORDER BY id LIMIT 1');
   return {
     id: p.id,
     goal: (p.goal ?? 'maintain') as Settings['goal'],
