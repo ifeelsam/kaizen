@@ -12,3 +12,5 @@ export * from './exercise-history';
 export * from './activities';
 export * from './adaptive';
 export * from './measurements';
+export * from './program';
+export * from './uuid';

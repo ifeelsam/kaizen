@@ -1,5 +1,5 @@
 import { catalogVersion, exercises, foods, templates } from '@fitness/data';
-import { resolveWeek, workoutStreak } from '@fitness/stats';
+import { draftProblem, resolveWeek, searchLibrary, workoutStreak, type ProgramDraft } from '@fitness/stats';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { migrate } from '../db/migrate';
 import { seedCatalog } from '../db/seed';
@@ -9,8 +9,8 @@ import type { Db } from '../db/types';
 import { saveOnboarding, type Answers } from '../onboarding/save';
 import { loadProgress } from '../today/queries';
 import { commitSlots, loadWeek } from '../train/queries';
-import { draftFromTemplate, draftProblem, listPrograms, loadDraft, removeProgram, saveProgram, switchProgram, type ProgramDraft } from './db';
-import { loadLibrary, searchLibrary } from './library';
+import { draftFromTemplate, listPrograms, loadDraft, removeProgram, saveProgram, switchProgram } from './db';
+import { loadLibrary, WELL_KNOWN } from './library';
 
 const MON = '2026-12-14';
 const WED = '2026-12-16';
@@ -150,9 +150,9 @@ describe('the exercise picker', () => {
   it('finds by name, equipment and muscle, well-known exercises first', async () => {
     const lib = await loadLibrary(db);
     expect(lib.length).toBeGreaterThan(500);
-    expect(searchLibrary(lib, 'bench', 'chest')[0]!.name).toMatch(/Bench Press/);
-    expect(searchLibrary(lib, 'dumb curl', null).every((e) => e.equipment === 'dumbbell' || /dumb/i.test(e.name))).toBe(true);
-    expect(searchLibrary(lib, '', 'legs').every((e) => !e.primary.includes('chest'))).toBe(true);
-    expect(searchLibrary(lib, 'zzzz', null)).toEqual([]);
+    expect(searchLibrary(lib, 'bench', 'chest', WELL_KNOWN)[0]!.name).toMatch(/Bench Press/);
+    expect(searchLibrary(lib, 'dumb curl', null, WELL_KNOWN).every((e) => e.equipment === 'dumbbell' || /dumb/i.test(e.name))).toBe(true);
+    expect(searchLibrary(lib, '', 'legs', WELL_KNOWN).every((e) => !e.primary.includes('chest'))).toBe(true);
+    expect(searchLibrary(lib, 'zzzz', null, WELL_KNOWN)).toEqual([]);
   });
 });

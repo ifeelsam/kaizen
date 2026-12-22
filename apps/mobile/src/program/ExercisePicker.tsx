@@ -1,3 +1,4 @@
+import { MUSCLE_GROUPS, searchLibrary, type LibraryExercise } from '@fitness/stats';
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,7 +10,7 @@ import { Chip } from '../ui/Chip';
 import { ExercisePicture } from '../ui/ExercisePicture';
 import { Glyph } from '../ui/Glyphs';
 import { T } from '../ui/Text';
-import { loadLibrary, MUSCLE_GROUPS, searchLibrary, type LibraryExercise } from './library';
+import { loadLibrary, WELL_KNOWN } from './library';
 
 /** Search the exercise library and tick as many as you want. Mounted only while open, so it always starts fresh. */
 export function ExercisePicker({ dayName, already, room, onAdd, onClose }: { dayName: string; already: string[]; room: number; onAdd: (picked: LibraryExercise[]) => void; onClose: () => void }) {
@@ -20,7 +21,7 @@ export function ExercisePicker({ dayName, already, room, onAdd, onClose }: { day
   const [group, setGroup] = useState<string | null>(null);
   const [picked, setPicked] = useState<LibraryExercise[]>([]);
   useEffect(() => void loadLibrary(app.db).then(setAll), [app]);
-  const found = useMemo(() => (all ? searchLibrary(all, query, group) : []), [all, query, group]);
+  const found = useMemo(() => (all ? searchLibrary(all, query, group, WELL_KNOWN) : []), [all, query, group]);
   const full = picked.length >= room;
   const toggle = (e: LibraryExercise) => setPicked((p) => (p.some((x) => x.id === e.id) ? p.filter((x) => x.id !== e.id) : p.length < room ? [...p, e] : p));
 

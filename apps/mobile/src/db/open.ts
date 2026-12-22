@@ -6,7 +6,7 @@ import { seedCatalog } from './seed';
 import { scheduleServerSync } from '../sync/runtime';
 import { createStore, type Store } from './store';
 import type { Db } from './types';
-import { createUuidv7 } from './uuid';
+import { createUuidv7 } from '@fitness/stats';
 
 export interface App {
   db: Db;

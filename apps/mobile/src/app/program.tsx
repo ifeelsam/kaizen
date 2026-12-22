@@ -1,11 +1,11 @@
 import { sessionMinutes } from '@fitness/data';
-import { localDate, topMuscleShares, weightedSets } from '@fitness/stats';
+import { draftProblem, LIMITS, localDate, topMuscleShares, weightedSets, type DraftDay, type DraftExercise, type ProgramDraft } from '@fitness/stats';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Alert, BackHandler, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { syncWorkoutReminders } from '../notifications/schedule';
-import { draftFromTemplate, draftProblem, LIMITS, listPrograms, loadDraft, removeProgram, saveProgram, switchProgram, type DraftDay, type DraftExercise, type ProgramDraft } from '../program/db';
+import { draftFromTemplate, listPrograms, loadDraft, removeProgram, saveProgram, switchProgram } from '../program/db';
 import { ExercisePicker } from '../program/ExercisePicker';
 import { useAppState } from '../state';
 import { color, font } from '../theme';
@@ -27,7 +27,7 @@ const STEPS = { metric: [1, 1.25, 2, 2.5, 5, 10], imperial: [2.5, 5, 10, 20] } a
 /** "Day A", then B, C: the first letter this program does not use yet. */
 const nextName = (days: DraftDay[]) => `Day ${[...'ABCDEFG'].find((l) => !days.some((d) => d.name === `Day ${l}`)) ?? 'A'}`;
 
-/** Make or change a program: its name, which weekdays it trains, and the exercises of each day. Nothing is saved until Save. */
+/** Change a program, or a copy of a ready-made one (building from nothing is done on the web dashboard): its name, which weekdays it trains, and the exercises of each day. Nothing is saved until Save. */
 export default function ProgramEditor() {
   const { id, template } = useLocalSearchParams<{ id?: string; template?: string }>();
   const { app } = useAppState();
@@ -44,7 +44,7 @@ export default function ProgramEditor() {
   useEffect(() => {
     void (async () => {
       try {
-        const d = id ? await loadDraft(app.db, id) : template ? await draftFromTemplate(app.db, template) : { templateId: null, name: '', days: [] };
+        const d = id ? await loadDraft(app.db, id) : await draftFromTemplate(app.db, template ?? '');
         if (id) setIsCurrent((await listPrograms(app.db)).some((p) => p.id === id && p.current));
         saved.current = JSON.stringify(d);
         setDraft(d);

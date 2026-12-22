@@ -1,5 +1,5 @@
 import { SYNCED_TABLES } from './migrations';
-import { createUuidv7 } from './uuid';
+import { createUuidv7 } from '@fitness/stats';
 import type { Db, Value } from './types';
 
 type Row = Record<string, Value>;

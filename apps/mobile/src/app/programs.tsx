@@ -106,17 +106,7 @@ export default function Programs() {
 
         <Rise delay={180} style={{ gap: 10 }}>
           <T v="h2" style={{ fontSize: 19 }}>Start a new one</T>
-          <Pressable accessibilityRole="button" onPress={() => router.push('/program')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18, borderRadius: 24, backgroundColor: color.pinkTrack, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
-            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: color.pink, alignItems: 'center', justifyContent: 'center' }}>
-              <Glyph name="plus" size={22} stroke="#000000" width={3} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <T v="strong" style={{ fontSize: 17 }}>Build your own</T>
-              <T v="muted" style={{ color: color.muted2 }}>Pick your days, then fill them with exercises.</T>
-            </View>
-          </Pressable>
-
-          <T v="body" style={{ marginTop: 10, fontSize: 14 }}>Or take a ready-made one and change what you like. Days a week:</T>
+          <T v="body" style={{ fontSize: 14 }}>Take a ready-made one and change what you like. Days a week:</T>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {[2, 3, 4, 5, 6].map((x) => <Chip key={x} label={`${x}`} selected={x === n} onPress={() => setPerWeek(x)} />)}
           </View>
@@ -132,6 +122,7 @@ export default function Programs() {
               </Pressable>
             ))}
           </View>
+          <T v="muted" style={{ marginTop: 6 }}>To build one from scratch, open your server's address in a browser and go to Programs. It shows up here after the next sync.</T>
         </Rise>
       </ScrollView>
     </View>

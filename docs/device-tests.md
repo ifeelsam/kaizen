@@ -441,8 +441,8 @@ Not built yet in this step: background delivery, and the Lock Screen rest timer 
 
 ## Your own programs
 
-Checked on an emulator: building, editing, the unsaved-changes question, switching. Still to check on a real phone:
+Checked on an emulator with a test server: a program built on the dashboard arrives, can be used, and a later dashboard edit reaches the phone; editing, the unsaved-changes question, switching. Still to check on a real phone:
 
-- [ ] Make a program with a server connected: it appears under Programs on a second phone after it syncs.
+- [ ] Build a program on your own server's dashboard: it appears under Programs on the phone after it syncs.
 - [ ] After switching, the workout reminder comes on the new program's days.
 - [ ] Remove the extra copies of Push / Pull / Legs: they do not come back after a sync.

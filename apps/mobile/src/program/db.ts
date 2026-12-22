@@ -1,35 +1,9 @@
 // Your programs: the list, the editor's draft, and switching between them. A program is ordinary synced rows
 // (programs, program_days, program_day_exercises), so one made on any phone reaches the others through the server.
 import { buildProgram, moves, templates, type Equipment } from '@fitness/data';
-import { DOW } from '../train/format';
+import { draftProblem, LIMITS, type DraftDay, type ProgramDraft } from '@fitness/stats';
 import type { Store, Tx } from '../db/store';
 import type { Db } from '../db/types';
-
-export interface DraftExercise {
-  /** Row id once saved. */
-  id?: string;
-  exerciseId: string;
-  name: string;
-  primary: string[];
-  secondary: string[];
-  sets: number;
-  repMin: number;
-  repMax: number;
-  stepKg: number;
-}
-export interface DraftDay {
-  id?: string;
-  name: string;
-  /** 0 = Monday. Each day of a program has its own weekday. */
-  weekday: number;
-  exercises: DraftExercise[];
-}
-export interface ProgramDraft {
-  id?: string;
-  templateId: string | null;
-  name: string;
-  days: DraftDay[];
-}
 
 export interface ProgramSummary {
   id: string;
@@ -40,8 +14,6 @@ export interface ProgramSummary {
   /** Finished workouts done on this program. */
   workouts: number;
 }
-
-export const LIMITS = { name: 40, exercises: 15, sets: 10, reps: 50 } as const;
 
 const list = (json: string | null): string[] => (json ? (JSON.parse(json) as string[]) : []);
 
@@ -114,29 +86,6 @@ export async function draftFromTemplate(db: Db, templateId: string): Promise<Pro
       }),
     })),
   };
-}
-
-/** What stops this draft being saved, in words for the person, or null when it is fine. */
-export function draftProblem(d: ProgramDraft): string | null {
-  const whole = (n: number, lo: number, hi: number) => Number.isInteger(n) && n >= lo && n <= hi;
-  if (!d.name.trim()) return 'Give your program a name.';
-  if (d.name.trim().length > LIMITS.name) return `Keep the name to ${LIMITS.name} letters.`;
-  if (d.days.length === 0) return 'Pick at least one training day.';
-  if (d.days.some((x) => !whole(x.weekday, 0, 6)) || new Set(d.days.map((x) => x.weekday)).size !== d.days.length) return 'Each training day needs its own weekday.';
-  for (const day of d.days) {
-    const where = DOW[day.weekday]!;
-    if (!day.name.trim()) return `Give ${where} a name.`;
-    if (day.name.trim().length > LIMITS.name) return `Keep the name of ${where} to ${LIMITS.name} letters.`;
-    if (day.exercises.length === 0) return `Add an exercise to ${day.name.trim()} (${where}).`;
-    if (day.exercises.length > LIMITS.exercises) return `${day.name.trim()} has more than ${LIMITS.exercises} exercises.`;
-    if (new Set(day.exercises.map((e) => e.exerciseId)).size !== day.exercises.length) return `${day.name.trim()} has the same exercise twice.`;
-    for (const e of day.exercises) {
-      if (!whole(e.sets, 1, LIMITS.sets)) return `${e.name}: use 1 to ${LIMITS.sets} sets.`;
-      if (!whole(e.repMin, 1, LIMITS.reps) || !whole(e.repMax, 1, LIMITS.reps) || e.repMin > e.repMax) return `${e.name}: check the reps.`;
-      if (!Number.isFinite(e.stepKg) || e.stepKg <= 0 || e.stepKg > 50) return `${e.name}: check the weight step.`;
-    }
-  }
-  return null;
 }
 
 /** Moved days are tied to the plan they were made on, so a new plan starts clean from today. Earlier ones are history. */

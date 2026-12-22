@@ -57,6 +57,8 @@ export interface WeighIn {
   weightKg: number;
 }
 export interface Model {
+  /** The rows as pulled, for the program editor, which writes rows back. */
+  records: SyncRecord[];
   /** How weights are shown. Stored weights are always kg. */
   units: 'metric' | 'imperial';
   program: Program | null;
@@ -172,5 +174,5 @@ export function buildModel(records: SyncRecord[]): Model {
   const profile = live('profile').sort((a, b) => b.updated_at - a.updated_at)[0];
   const units = profile?.data.units === 'imperial' ? 'imperial' : 'metric';
 
-  return { units, program, overrides, pastPlans, sessions, sets, meals, weighIns };
+  return { records, units, program, overrides, pastPlans, sessions, sets, meals, weighIns };
 }

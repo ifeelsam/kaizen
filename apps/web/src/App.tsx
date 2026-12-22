@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { call, clearLogin, client, loadExerciseNames, loadLogin, loadModel, saveLogin, type ApiProblem, type Login } from './api';
+import { call, clearLogin, client, loadLibrary, loadLogin, loadModel, pushRecords, saveLogin, type ApiProblem, type Library, type Login } from './api';
 import { AuthScreen } from './pages/Auth';
 import { Account } from './pages/Account';
 import { History } from './pages/History';
 import { People } from './pages/People';
+import { leaveOk, Programs } from './pages/Programs';
 import { Streaks } from './pages/Streaks';
 import type { Model } from './model';
 
@@ -35,15 +36,15 @@ export function App() {
 
 function Signed({ login, page, signOut, onExpired }: { login: Login; page: string; signOut: () => void; onExpired: () => void }) {
   const [model, setModel] = useState<Model | null>(null);
-  const [names, setNames] = useState<Map<string, string>>(new Map());
+  const [library, setLibrary] = useState<Library | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
     try {
-      const [m, n] = await Promise.all([loadModel(login.token), loadExerciseNames(login.token)]);
+      const [m, n] = await Promise.all([loadModel(login.token), loadLibrary(login.token)]);
       setModel(m);
-      setNames(n);
+      setLibrary(n);
     } catch (e) {
       if ((e as ApiProblem).status === 401) return onExpired();
       setError((e as Error).message);
@@ -51,7 +52,7 @@ function Signed({ login, page, signOut, onExpired }: { login: Login; page: strin
   }, [login.token, onExpired]);
   useEffect(() => void load(), [load]);
 
-  const tabs: [string, string][] = [['history', 'History'], ['streaks', 'Streaks'], ['account', 'Account'], ...(login.user.is_admin ? ([['people', 'People']] as [string, string][]) : [])];
+  const tabs: [string, string][] = [['history', 'History'], ['streaks', 'Streaks'], ['programs', 'Programs'], ['account', 'Account'], ...(login.user.is_admin ? ([['people', 'People']] as [string, string][]) : [])];
   const active = tabs.some(([id]) => id === page) ? page : 'history';
 
   return (
@@ -60,11 +61,11 @@ function Signed({ login, page, signOut, onExpired }: { login: Login; page: strin
         <span className="brand">Kaizen</span>
         <nav className="nav">
           {tabs.map(([id, label]) => (
-            <a key={id} href={`#/${id}`} className={id === active ? 'on' : ''}>{label}</a>
+            <a key={id} href={`#/${id}`} className={id === active ? 'on' : ''} onClick={(e) => id !== active && !leaveOk() && e.preventDefault()}>{label}</a>
           ))}
         </nav>
         <span className="muted">{login.user.name}</span>
-        <button className="secondary" onClick={signOut}>Sign out</button>
+        <button className="secondary" onClick={() => leaveOk() && signOut()}>Sign out</button>
       </div>
       {error ? (
         <div className="card stack">
@@ -75,12 +76,22 @@ function Signed({ login, page, signOut, onExpired }: { login: Login; page: strin
         <Account login={login} onExpired={onExpired} />
       ) : active === 'people' && login.user.is_admin ? (
         <People login={login} onExpired={onExpired} />
-      ) : !model ? (
+      ) : !model || !library ? (
         <p className="muted">Loading…</p>
       ) : active === 'streaks' ? (
-        <Streaks model={model} names={names} />
+        <Streaks model={model} names={library.names} />
+      ) : active === 'programs' ? (
+        <Programs
+          records={model.records}
+          library={library}
+          units={model.units}
+          push={async (rows) => {
+            await pushRecords(login.token, rows);
+            setModel(await loadModel(login.token));
+          }}
+        />
       ) : (
-        <History model={model} names={names} />
+        <History model={model} names={library.names} />
       )}
     </div>
   );
