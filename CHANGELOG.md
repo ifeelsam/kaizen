@@ -4,6 +4,11 @@ All notable changes to Kaizen. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-22
+
+### Fixed
+- **The Train tab could crash** when a day you had moved pointed at a session that is no longer in your program (after changing programs, or a sync from another phone). Those moves are now ignored and the week follows your plan.
+
 ## [0.12.0] - 2026-12-21
 
 ### Added
