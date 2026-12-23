@@ -48,6 +48,7 @@
       "expo-sqlite",
       "./plugins/withHealthConnect",
       "./plugins/withHealthKit",
+      "./plugins/withWorkoutActivity",
       "./plugins/withUploadSigning",
       [
         "expo-build-properties",

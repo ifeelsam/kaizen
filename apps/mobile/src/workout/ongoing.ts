@@ -12,8 +12,10 @@ interface Native {
   hide(): void;
 }
 
-// Android only; elsewhere (iPhone, web, Expo Go) there is no module and nothing happens.
-const native = Platform.OS === 'android' ? requireOptionalNativeModule<Native>('WorkoutNotification') : null;
+// Android: an ongoing notification. iPhone: a Live Activity on the Lock Screen. Elsewhere there is no module and nothing happens.
+const native = requireOptionalNativeModule<Native>('WorkoutNotification');
+// iOS only lets an app start a Live Activity while it is open, and hides it itself while the app is in front, so there it stays up.
+const whileOpen = Platform.OS === 'ios';
 let asked = false;
 
 /**
@@ -36,7 +38,7 @@ export function useOngoingNotification() {
       native.requestPermission();
     }
     const apply = (state: string) => {
-      if (n && state !== 'active') native.show(n.title, n.text, n.chronometer?.atMs ?? -1, n.chronometer?.countDown ?? false);
+      if (n && (whileOpen || state !== 'active')) native.show(n.title, n.text, n.chronometer?.atMs ?? -1, n.chronometer?.countDown ?? false);
       else native.hide();
     };
     apply(AppState.currentState ?? 'active');

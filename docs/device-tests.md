@@ -437,7 +437,12 @@ Checked on the iOS Simulator (Xcode 27.3): the app builds, launches, and opens p
 - [ ] Deny every permission: the app does not crash and Today shows no steps (a refused read permission still shows "Allowed" in Settings, because Apple does not tell apps)
 - [ ] Real iPhone only: steps that arrive while the app is closed (background delivery is not built yet, so for now they appear when the app is opened)
 
-Not built yet in this step: background delivery, and the Lock Screen rest timer (Live Activity).
+Lock Screen rest timer (Live Activity), checked on the simulator: the running workout and a rest countdown show on the Lock Screen, the workout clock shows in the Dynamic Island, and the countdown turns into "Rest is over" by itself while the app sleeps. Still to check on a real iPhone:
+
+- [ ] Log a set and lock the phone: the countdown matches the app; +15 s and Skip in the app change it at once
+- [ ] Finish the workout: it leaves the Lock Screen
+
+Background: the shared job in "Syncing with the app closed" also runs on iPhone, but the simulator cannot run it, so it has never run there. Apple health data cannot be read while the iPhone is locked, so some runs will find nothing. HealthKit's own background delivery (iOS waking the app for new data) is not built.
 
 ## Your own programs
 
