@@ -4,6 +4,8 @@ All notable changes to Kaizen. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-23
+
 ### Added
 - **Syncs with the app closed.** About every 15 minutes, when there is a network, the app reads new steps, weight and workouts from Health Connect, syncs with your server and updates your workout reminders. Reading health data this way needs "Update with the app closed" in Settings; until now that switch did nothing. The phone picks the exact moment and may wait longer to save battery.
 
