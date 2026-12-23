@@ -17,5 +17,6 @@ export async function loadConnection(): Promise<Connection | null> {
   }
 }
 
-export const saveConnection = (c: Connection) => SecureStore.setItemAsync(KEY, JSON.stringify(c));
+// iPhone: readable while the phone is locked (once unlocked after a restart), or a background sync would find no server.
+export const saveConnection = (c: Connection) => SecureStore.setItemAsync(KEY, JSON.stringify(c), { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK });
 export const clearConnection = () => SecureStore.deleteItemAsync(KEY);

@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { startBackgroundSync } from '../background/task';
 import { getApp, type App } from '../db/open';
 import { runHealthSync } from '../health/runtime';
 import { isOnboarded } from '../onboarding/save';
@@ -27,6 +28,7 @@ export default function RootLayout() {
   useEffect(() => {
     if (!ready) return;
     void runHealthSync(ready.app);
+    void startBackgroundSync(); // the same syncs, now and then, with the app closed
     const sub = AppState.addEventListener('change', (s) => s === 'active' && void runHealthSync(ready.app));
     return () => sub.remove();
   }, [ready?.app]); // eslint-disable-line react-hooks/exhaustive-deps -- once per opened database

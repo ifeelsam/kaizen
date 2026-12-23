@@ -164,7 +164,7 @@ On your phone (Android 14 or newer has Health Connect built in; older versions n
 - [ ] Not tested anywhere yet, so please watch for it: a token that expires (leave the app unopened for over 30 days: it should re-read the last 30 days with no duplicates)
 
 Known gaps, by design for this step:
-- **No periodic background sync.** The app syncs when it opens, when it returns to the front, and 2 seconds after you save a meal, workout or weigh-in. The "every 15 minutes with the app closed" job needs a background task and belongs with the other background work; the background-read permission is requested so Health Connect will allow it. Until then steps update when you open the app.
+- **Background sync** was missing here; it is built now, see "Syncing with the app closed" below.
 - **Height is not read** (only weight prefills); that needs one more permission.
 - **The first weigh-in from onboarding is written to Health Connect** as a manual entry. If its weight was filled in from Health Connect you will see that reading twice there.
 - **Outside workouts show on Today only**, not yet on Train.
@@ -446,3 +446,12 @@ Checked on an emulator with a test server: a program built on the dashboard arri
 - [ ] Build a program on your own server's dashboard: it appears under Programs on the phone after it syncs.
 - [ ] After switching, the workout reminder comes on the new program's days.
 - [ ] Remove the extra copies of Push / Pull / Legs: they do not come back after a sync.
+
+## Syncing with the app closed
+
+Checked on an emulator with a test server: with the app killed, the scheduled job started it without a screen, downloaded a weigh-in added elsewhere, read Health Connect again and scheduled the next run; opening the app afterwards showed the new weigh-in. The job was started by hand with the clock moved forward, so **the phone's own timing is not checked**, and there were no real steps to read.
+
+- [ ] Settings, Health Connect: "Update with the app closed" is allowed
+- [ ] Walk with the app closed for an hour or more, then look at your server's dashboard without opening the app: steps have gone up
+- [ ] Xiaomi/Redmi: if nothing arrives, set Battery saver for Kaizen to "No restrictions" and allow Autostart; MIUI stops background work otherwise
+- [ ] Battery use over a day looks normal
