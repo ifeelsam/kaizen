@@ -467,7 +467,9 @@ Checked on an emulator with a test server: with the app killed, the scheduled jo
 
 **Checked on a scratch Android 17 emulator (release build):** a whole workout logged from a PIN-locked screen with the app killed, ending as a finished workout with every set in the outbox; a double tap on Done logs one set; the rest buzz about on time with the app killed and alarms allowed; +1 rep and +15 s from the shade showing the same on the workout screen, and back; opening the workout from the notification with the app killed; finishing from the island; a notification swiped away staying away; Live Updates off giving an ordinary notification; both Settings rows opening the right page.
 
-**Not checked:** a real phone, how the buzz feels, a long rest in deep sleep, and anything on HyperOS. The Xiaomi island is written but has never run: Xiaomi shows it only for apps it has approved for focus notifications. Without that you get the normal notification.
+**Checked on a scratch Android 16 emulator:** Done and +15 s with the app killed, and the buzz within a second of the end of the rest. That first Android 16 has no Live Updates, so the app does not ask for them there.
+
+**Not checked:** a real phone, Android 15 and older, how the buzz feels, a long rest in deep sleep, and anything on HyperOS. The Xiaomi island is written but has never run: Xiaomi shows it only for apps it has approved for focus notifications. Without that you get the normal notification.
 
 **Known limits:** with "Alarms and reminders" off and the app closed, Android may deliver the buzz late. On Xiaomi, Autostart and battery limits can stop it.
 

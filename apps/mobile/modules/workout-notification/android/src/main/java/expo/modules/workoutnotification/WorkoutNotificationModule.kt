@@ -64,7 +64,8 @@ class WorkoutNotificationModule : Module() {
     // What the phone still keeps switched off, and the settings page where it is switched on.
     Function("access") {
       mapOf(
-        "liveUpdates" to (Build.VERSION.SDK_INT < 36 || manager.canPostPromotedNotifications()),
+        // The first Android 16 has the API but neither Live Updates nor a page to allow them: nothing to ask for there.
+        "liveUpdates" to (Build.VERSION.SDK_INT < 36 || manager.canPostPromotedNotifications() || Intent(LIVE_UPDATES_PAGE).resolveActivity(context.packageManager) == null),
         "exactAlarms" to (Build.VERSION.SDK_INT < 31 || context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()),
       )
     }
@@ -72,7 +73,7 @@ class WorkoutNotificationModule : Module() {
     Function("openAccess") { which: String ->
       val app = Uri.parse("package:${context.packageName}")
       val page = when {
-        which == "liveUpdates" && Build.VERSION.SDK_INT >= 36 -> Intent("android.settings.APP_NOTIFICATION_PROMOTION_SETTINGS")
+        which == "liveUpdates" && Build.VERSION.SDK_INT >= 36 -> Intent(LIVE_UPDATES_PAGE)
         which == "exactAlarms" && Build.VERSION.SDK_INT >= 31 -> Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, app)
         else -> return@Function
       }
@@ -93,3 +94,5 @@ class WorkoutNotificationModule : Module() {
     private const val REQUEST_CODE = 4712
   }
 }
+
+private const val LIVE_UPDATES_PAGE = "android.settings.APP_NOTIFICATION_PROMOTION_SETTINGS" // Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS
