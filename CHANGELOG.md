@@ -4,6 +4,8 @@ All notable changes to Kaizen. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-25
+
 ### Added
 - **Log your workout without opening the app (Android).** The workout notification now has three buttons: take off a rep, add a rep, Done; and during a rest −15 s, +15 s, Skip. They work from the shade and the lock screen, without unlocking and even after Android has closed the app. The last Done finishes the workout and shows its time, sets and new bests.
 - **Status bar countdown** on Android 16 and newer, where the phone supports Live Updates.
