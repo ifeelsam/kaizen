@@ -190,6 +190,34 @@ export async function setRest(db: Db, rest: Rest | null): Promise<void> {
   else await db.run("INSERT INTO local_state (key, value) VALUES ('rest', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", [JSON.stringify(rest)]);
 }
 
+/**
+ * The set being worked on and the numbers in its steppers, before it is logged. Kept in the database so the live screen, the
+ * island and the notification are always on the same set with the same numbers. `at` says which change is the newest.
+ */
+export interface Draft {
+  setId: string;
+  weightKg: number;
+  reps: number;
+  at: number;
+}
+
+async function readState<T>(db: Db, key: string): Promise<T | null> {
+  const [r] = await db.all<{ value: string }>('SELECT value FROM local_state WHERE key = ?', [key]);
+  return r ? (JSON.parse(r.value) as T) : null;
+}
+const writeState = (db: Db, key: string, value: unknown) =>
+  db.run('INSERT INTO local_state (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', [key, JSON.stringify(value)]);
+
+export const getDraft = (db: Db) => readState<Draft>(db, 'draft');
+export const setDraft = (db: Db, draft: Draft) => writeState(db, 'draft', draft);
+
+/** The rest length for this workout, when it was changed from the default on the live screen. */
+export async function getRestLength(db: Db, sessionId: string): Promise<number | null> {
+  const r = await readState<{ sessionId: string; ms: number }>(db, 'rest_length');
+  return r?.sessionId === sessionId ? r.ms : null;
+}
+export const setRestLength = (db: Db, sessionId: string, ms: number) => writeState(db, 'rest_length', { sessionId, ms });
+
 export interface PreviewExercise {
   exerciseId: string;
   name: string;

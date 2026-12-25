@@ -20,7 +20,7 @@ function ensureChannels() {
   if (Platform.OS !== 'android') return Promise.resolve();
   channels ??= Promise.all([
     Notifications.setNotificationChannelAsync('reminders', { name: 'Workout reminder', importance: Notifications.AndroidImportance.DEFAULT }),
-    Notifications.setNotificationChannelAsync('rest', { name: 'Rest is over', importance: Notifications.AndroidImportance.HIGH, vibrationPattern: [0, 250, 150, 250] }),
+    Notifications.deleteNotificationChannelAsync('rest'), // until 0.15
   ]);
   return channels;
 }
@@ -67,8 +67,12 @@ export async function syncWorkoutReminders(db: Db, now: number = Date.now()): Pr
   }
 }
 
-/** Alerts when a rest ends, for when the screen is off. The saved end time is the truth; this only mirrors it. */
+/**
+ * Alerts when a rest ends, for when the screen is off. The saved end time is the truth; this only mirrors it. iPhone only: on
+ * Android the live workout buzzes by itself (LiveSurface.kt).
+ */
 export async function scheduleRestEnd(rest: Rest | null, now: number = Date.now()): Promise<void> {
+  if (Platform.OS === 'android') return;
   await Notifications.cancelScheduledNotificationAsync(REST_ID).catch(() => undefined);
   const at = restEndsAt(rest, now);
   if (at === null || !(await notificationsAllowed())) return;
@@ -76,7 +80,7 @@ export async function scheduleRestEnd(rest: Rest | null, now: number = Date.now(
   await Notifications.scheduleNotificationAsync({
     identifier: REST_ID,
     content: { title: 'Rest is over', body: 'Ready for the next set.' },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(at), channelId: 'rest' },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(at) },
   });
 }
 

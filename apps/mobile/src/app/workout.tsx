@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, Vibration, View, useWindowDimensions } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, Vibration, View, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -14,12 +14,13 @@ import { ExercisePicture } from '../ui/ExercisePicture';
 import { Rise } from '../ui/Rise';
 import { T } from '../ui/Text';
 import { StatusBarShield } from '../ui/StatusBarShield';
-import { clock, currentPosition, currentSetIndex, nextPosition, restLeftMs, totals } from '../workout/cursor';
-import { addSet, discardWorkout, finishWorkout, getRest, loadSession, logSet, removeSet, setRest, swapExercise, type Rest, type SessionData } from '../workout/db';
+import { clock, currentPosition, currentSetIndex, draftTarget, nextPosition, restLeftMs, startFrom, totals } from '../workout/cursor';
+import { addSet, discardWorkout, finishWorkout, getDraft, getRest, getRestLength, loadSession, logSet, removeSet, setDraft, setRest, setRestLength, swapExercise, type Rest, type SessionData } from '../workout/db';
 import { swapCandidates, type SwapExercise } from '../exercise/swap';
 import { cancelRestEnd, scheduleRestEnd, syncWorkoutReminders } from '../notifications/schedule';
 import { SwapSheet } from '../ui/SwapSheet';
 import { useUnits } from '../units/useUnits';
+import { refreshActiveWorkout, useActiveWorkout } from '../workout/useActive';
 import { Glyph } from '../ui/Glyphs';
 
 const CIRCUMFERENCE = 2 * Math.PI * 34;
@@ -77,12 +78,49 @@ export default function Workout() {
     return s;
   }, [app, sessionId]);
 
-  // Load the session, the saved rest timer and the default rest length. Everything is in the database, so this is also how a running workout comes back after the app was closed.
+  const leaving = useRef(false); // finishing or discarding from here: this screen is already on its way out
+  const draftAt = useRef(0); // the newest stepper change this screen knows of
+  const seeded = useRef<string | null>(null); // the set whose numbers came from the draft
+
+  // Reads everything back from the database: when the screen opens (which is also how a running workout comes back after the app
+  // was closed), and whenever the workout changes somewhere else, on the island, the notification or the lock screen.
+  const pull = useCallback(async () => {
+    if (leaving.current) return;
+    const [s, r, draft] = await Promise.all([loadSession(app.db, sessionId), getRest(app.db), getDraft(app.db)]);
+    if (leaving.current) return;
+    if (s.status === 'done') {
+      leaving.current = true;
+      router.replace({ pathname: '/done', params: { sessionId } });
+      return;
+    }
+    const target = draftTarget(s.exercises, draft);
+    if (target && draft && draft.at > draftAt.current) {
+      draftAt.current = draft.at;
+      seeded.current = draft.setId;
+      setChosen(target.exercise.position);
+      setSelectedSet(draft.setId);
+      setKg(draft.weightKg);
+      setReps(draft.reps);
+    } else if (s.exercises.every((e) => e.sets.every((x) => x.done))) {
+      setSelectedSet(null);
+    }
+    setSession(s);
+    setRestState(r);
+  }, [app, sessionId]);
+
+  const { active } = useActiveWorkout();
+  const shot = active?.snapshot;
+  const outside = shot ? `${shot.id}:${shot.setsDone}:${shot.setsTotal}:${shot.rest?.endAt}:${shot.draftAt}` : '';
   useEffect(() => {
-    void reload();
-    void getRest(app.db).then(setRestState);
-    void app.db.all<{ default_rest_s: number }>('SELECT default_rest_s FROM profile WHERE deleted = 0 LIMIT 1').then((r) => r[0] && setRestLen(r[0].default_rest_s * 1000));
-  }, [app, reload]);
+    void pull().catch(() => undefined); // thrown away meanwhile: whoever did that is leaving this screen
+  }, [pull, outside]);
+
+  useEffect(() => {
+    void Promise.all([getRestLength(app.db, sessionId), app.db.all<{ default_rest_s: number }>('SELECT default_rest_s FROM profile WHERE deleted = 0 LIMIT 1')]).then(([own, p]) => {
+      const ms = own ?? (p[0] ? p[0].default_rest_s * 1000 : null);
+      if (ms) setRestLen(ms);
+    });
+  }, [app, sessionId]);
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -94,14 +132,22 @@ export default function Workout() {
   const setIdx = ex ? currentSetIndex(ex.sets, selectedSet) : -1;
   const set = ex && setIdx >= 0 ? ex.sets[setIdx]! : null;
 
-  // Steppers start from the planned numbers; later sets start from the weight you just lifted.
-  const draftKey = `${session?.id}:${pos}:${set?.id}`;
+  // What the steppers show is saved as it changes, so the island and the notification are on the same set with the same numbers.
+  const share = (weightKg: number, r: number) => {
+    setKg(weightKg);
+    setReps(r);
+    if (!set || set.done) return; // correcting a logged set is this screen's own business
+    draftAt.current = Math.max(Date.now(), draftAt.current + 1);
+    void setDraft(app.db, { setId: set.id, weightKg, reps: r, at: draftAt.current }).then(refreshActiveWorkout);
+  };
+  const draftKey = `${session?.id}:${pos}:${set?.id}:${ex?.exerciseId}`; // a swapped exercise keeps its sets but not its weight
   useEffect(() => {
     if (!ex || !set) return;
-    const prev = setIdx > 0 ? ex.sets[setIdx - 1] : undefined;
-    // A set already logged shows what was logged; a new one starts from the weight just lifted.
-    setKg(!set.done && prev?.done ? prev.weightKg : set.weightKg);
-    setReps(set.reps);
+    const fromDraft = seeded.current === set.id;
+    seeded.current = null;
+    if (fromDraft) return;
+    const from = startFrom(ex, set);
+    share(from.weightKg, from.reps);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the current set changes, not on every reload
   }, [draftKey]);
 
@@ -111,23 +157,24 @@ export default function Workout() {
   useEffect(() => {
     if (rest && left === 0 && !rang.current) {
       rang.current = true;
-      Vibration.vibrate(300); // with the app open; a notification (notifications/schedule.ts) covers the screen being off
-      void setRest(app.db, null);
-      setRestState(null);
+      // Android buzzes from native code, screen on or off. A rest that ended while this screen was closed says nothing.
+      if (Platform.OS !== 'android' && now - rest.endAt < 3000) Vibration.vibrate(300);
     }
     if (left > 0) rang.current = false;
-  }, [rest, left, app]);
+  }, [rest, left, now]);
 
   const startRest = async (ms: number) => {
     const r = { endAt: Date.now() + ms, totalMs: ms };
     await setRest(app.db, r);
     setRestState(r);
     setNow(Date.now());
+    void refreshActiveWorkout();
     void scheduleRestEnd(r).catch(() => undefined);
   };
   const stopRest = async () => {
     await setRest(app.db, null);
     setRestState(null);
+    void refreshActiveWorkout();
     void cancelRestEnd().catch(() => undefined);
   };
   const nudgeRest = async (delta: number) => {
@@ -137,8 +184,13 @@ export default function Workout() {
       const r = { endAt, totalMs: Math.max(rest.totalMs, endAt - Date.now()) };
       await setRest(app.db, r);
       setRestState(r);
+      void refreshActiveWorkout();
       void scheduleRestEnd(r).catch(() => undefined);
-    } else setRestLen((l) => Math.max(15_000, l + delta));
+    } else {
+      const ms = Math.max(15_000, restLen + delta);
+      setRestLen(ms);
+      await setRestLength(app.db, sessionId, ms);
+    }
   };
 
   if (!session) return <View style={{ flex: 1, backgroundColor: color.bg }} />;
@@ -161,7 +213,7 @@ export default function Workout() {
       if (n.done < n.total) await startRest(restLen);
       else await stopRest();
       // that exercise is finished: move on to the next one that has sets left
-      if (s.exercises.find((e) => e.position === ex.position)?.sets.every((x) => x.done)) setChosen(null);
+      setChosen(s.exercises.find((e) => e.position === ex.position)?.sets.every((x) => x.done) ? null : ex.position);
     } finally {
       setBusy(false);
     }
@@ -204,11 +256,18 @@ export default function Workout() {
   };
 
   const finish = async () => {
+    leaving.current = true;
     await finishWorkout(app.db, app.store, session.id);
     scheduleHealthSync(app);
     void syncWorkoutReminders(app.db).catch(() => undefined); // today is done: no reminder for it
     await stopRest();
     router.replace({ pathname: '/done', params: { sessionId: session.id } });
+  };
+  const discard = async () => {
+    leaving.current = true;
+    await discardWorkout(app.db, app.store, session.id);
+    await stopRest();
+    router.replace('/(tabs)/train');
   };
   const confirmFinish = () => {
     if (allDone) return void finish();
@@ -216,7 +275,7 @@ export default function Workout() {
     const fresh = session.endedAt === null;
     Alert.alert('Finish workout?', `${t.total - t.done} sets are not done.`, [
       { text: 'Keep going', style: 'cancel' },
-      ...(fresh ? [{ text: 'Discard workout', style: 'destructive' as const, onPress: () => void discardWorkout(app.db, app.store, session.id).then(stopRest).then(() => router.replace('/(tabs)/train')) }] : []),
+      ...(fresh ? [{ text: 'Discard workout', style: 'destructive' as const, onPress: () => void discard() }] : []),
       { text: 'Finish', onPress: () => void finish() },
     ]);
   };
@@ -292,8 +351,8 @@ export default function Workout() {
             {s?.kind === 'first' ? <Pill tone="down" text={`First time: find a weight you can do ${ex.repMin}+ reps with`} /> : null}
 
             <View style={{ marginTop: 12, flexDirection: 'row', gap: 10 }}>
-              {stepper('Weight', u.w(kg), u.label, () => setKg((v) => Math.max(0, Number((v - u.step).toFixed(3)))), () => setKg((v) => Number((v + u.step).toFixed(3))))}
-              {stepper('Reps', String(reps), '', () => setReps((v) => Math.max(0, v - 1)), () => setReps((v) => v + 1))}
+              {stepper('Weight', u.w(kg), u.label, () => share(Math.max(0, Number((kg - u.step).toFixed(3))), reps), () => share(Number((kg + u.step).toFixed(3)), reps))}
+              {stepper('Reps', String(reps), '', () => share(kg, Math.max(0, reps - 1)), () => share(kg, reps + 1))}
             </View>
 
             <Button label={set.done ? `Update set ${setIdx + 1}` : `Done · set ${setIdx + 1}`} onPress={() => void logCurrent()} disabled={busy} style={{ marginTop: 10, height: 54, borderRadius: 27 }} />

@@ -19,17 +19,23 @@ let opened: Promise<App> | undefined;
 export function getApp(): Promise<App> {
   opened ??= (async () => {
     const sqlite = await openDatabaseAsync('kaizen.db');
-    await sqlite.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+    await sqlite.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 3000;');
     const db: Db = {
       exec: (sql) => sqlite.execAsync(sql),
       run: async (sql, params = []) => void (await sqlite.runAsync(sql, params)),
       all: (sql, params = []) => sqlite.getAllAsync(sql, params),
       async transaction(fn) {
-        let result!: Awaited<ReturnType<typeof fn>>;
-        await sqlite.withTransactionAsync(async () => {
-          result = await fn();
-        });
-        return result;
+        // IMMEDIATE, not a plain BEGIN: the workout notification's buttons write from Kotlin on their own connection. Taking the
+        // write lock first means one waits for the other; a plain BEGIN that reads and then writes would fail instead.
+        await sqlite.execAsync('BEGIN IMMEDIATE');
+        try {
+          const result = await fn();
+          await sqlite.execAsync('COMMIT');
+          return result;
+        } catch (e) {
+          await sqlite.execAsync('ROLLBACK').catch(() => undefined);
+          throw e;
+        }
       },
     };
     await migrate(db);

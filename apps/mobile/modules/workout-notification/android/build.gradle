@@ -13,3 +13,21 @@ android {
     versionName "0.1.0"
   }
 }
+
+dependencies {
+  // For its SQLite library only: two different SQLite libraries on one database file can corrupt it (see AppDatabase.java).
+  def sqlite = findProject(':expo-sqlite')
+  compileOnly(sqlite ?: "host.exp.exponent:expo.modules.sqlite:${expoSqliteVersion()}")
+
+  testImplementation 'junit:junit:4.13.2'
+  testImplementation 'org.json:json:20261213'
+  testImplementation 'org.xerial:sqlite-jdbc:3.55.0.0'
+}
+
+def expoSqliteVersion() {
+  def out = providers.exec {
+    workingDir(rootDir)
+    commandLine('node', '--print', "require('expo-sqlite/package.json').version")
+  }.standardOutput.asText.get().trim()
+  return out
+}

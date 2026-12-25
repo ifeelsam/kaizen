@@ -1,5 +1,5 @@
 import type { Db } from '../db/types';
-import { activeSession, getRest, loadSession } from './db';
+import { activeSession, getDraft, getRest, loadSession } from './db';
 import { activeSnapshot, type ActiveSnapshot } from './snapshot';
 
 export interface ActiveWorkout {
@@ -14,5 +14,5 @@ export async function loadActiveWorkout(db: Db, now: number): Promise<ActiveWork
   if (!running) return null;
   const session = await loadSession(db, running.id);
   const [last] = await db.all<{ at: number | null }>('SELECT MAX(updated_at) AS at FROM sets WHERE session_id = ?', [running.id]);
-  return { snapshot: activeSnapshot(session, await getRest(db), now), lastActivityAt: Math.max(session.startedAt, last?.at ?? 0) };
+  return { snapshot: activeSnapshot(session, await getRest(db), now, await getDraft(db)), lastActivityAt: Math.max(session.startedAt, last?.at ?? 0) };
 }

@@ -41,6 +41,14 @@ async function ensureCached(path: string): Promise<string | null> {
   return job;
 }
 
+/** The local file for picture `index` of an exercise, fetched if it is not here yet. Null if it cannot be had. */
+export async function cachedPicture(db: Db, exerciseId: string, index = 0): Promise<string | null> {
+  let list = paths.get(exerciseId);
+  if (!list) paths.set(exerciseId, (list = await loadExerciseImages(db, exerciseId)));
+  const path = list[index] ?? list[0];
+  return path ? ensureCached(path) : null;
+}
+
 /** The local file for picture `index` of an exercise, or null while it is on its way (or if it cannot be had). */
 export function useExercisePicture(db: Db, exerciseId: string | null | undefined, index = 0): string | null {
   const [uri, setUri] = useState<string | null>(null);
@@ -49,11 +57,7 @@ export function useExercisePicture(db: Db, exerciseId: string | null | undefined
     setUri(null);
     if (!exerciseId) return;
     void (async () => {
-      let list = paths.get(exerciseId);
-      if (!list) paths.set(exerciseId, (list = await loadExerciseImages(db, exerciseId)));
-      const path = list[index] ?? list[0];
-      if (!path) return;
-      const local = await ensureCached(path);
+      const local = await cachedPicture(db, exerciseId, index);
       if (live && local) setUri(local);
     })();
     return () => {

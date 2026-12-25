@@ -6,6 +6,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { color, font } from '../../theme';
 import { ActiveWorkoutBar } from '../../ui/ActiveWorkoutBar';
 import { Stationary, TabSwiper } from '../../ui/TabSwiper';
+import { useLiveWorkout } from '../../workout/live';
 import { useOngoingNotification } from '../../workout/ongoing';
 import { useReminders } from '../../notifications/useReminders';
 import { useActiveWorkout } from '../../workout/useActive';
@@ -44,6 +45,7 @@ const label = (text: string, runningTint = false) =>
 
 export default function TabsLayout() {
   useOngoingNotification();
+  useLiveWorkout();
   useReminders();
   return (
     <TabSwiper>

@@ -1,4 +1,4 @@
-import type { Rest, SessionExercise } from './db';
+import type { Draft, Rest, SessionExercise, SessionSet } from './db';
 
 const hasLeft = (e: SessionExercise) => e.sets.some((s) => !s.done);
 
@@ -18,6 +18,28 @@ export function currentSetIndex(sets: { id: string; done: boolean }[], selectedI
   if (picked >= 0) return picked;
   const next = sets.findIndex((s) => !s.done);
   return next >= 0 ? next : sets.length - 1;
+}
+
+/**
+ * The numbers a set starts from: what you just lifted, else what you lifted in this set last time, else the plan. Last time only
+ * counts at the same weight: when the plan has moved the weight, its reps go with it. A set already logged shows what was logged.
+ * The Android notification works this out for itself with the app closed (LiveWorkout.kt): keep the two the same.
+ */
+export function startFrom(e: SessionExercise, set: SessionSet): { weightKg: number; reps: number } {
+  if (set.done) return { weightKg: set.weightKg, reps: set.reps };
+  const lifted = [...e.sets].reverse().find((s) => s.done);
+  if (lifted) return { weightKg: lifted.weightKg, reps: lifted.reps };
+  const before = e.last?.[e.sets.indexOf(set)] ?? e.last?.[e.last.length - 1];
+  return { weightKg: set.weightKg, reps: before && before.weightKg === set.weightKg && before.reps > 0 ? before.reps : set.reps };
+}
+
+/** Where the saved draft points: its exercise and set, if that set is in this workout and still to do. */
+export function draftTarget(exercises: SessionExercise[], draft: Draft | null) {
+  for (const e of exercises) {
+    const i = draft ? e.sets.findIndex((s) => s.id === draft.setId && !s.done) : -1;
+    if (i >= 0) return { exercise: e, setIndex: i };
+  }
+  return null;
 }
 
 /** The next exercise after `from` that has sets left, wrapping round to the start. Null if there is none besides this one. */
@@ -53,7 +75,8 @@ export function volumeChange(previousKg: number | null, currentKg: number): numb
   return previousKg === null || previousKg <= 0 ? null : Math.round(((currentKg - previousKg) / previousKg) * 100);
 }
 
-export const restLeftMs = (rest: Rest | null, now: number) => (rest ? Math.max(0, rest.endAt - now) : 0);
+/** Rest left, in whole seconds rounded up as Android's own countdown shows it: every surface reads the same, and 0 only when it is over. */
+export const restLeftMs = (rest: { endAt: number; totalMs: number } | null, now: number) => (rest ? Math.max(0, Math.ceil((rest.endAt - now) / 1000)) * 1000 : 0);
 
 /** m:ss, or h:mm:ss from an hour up. */
 export function clock(ms: number): string {

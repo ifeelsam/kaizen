@@ -9,7 +9,7 @@ function snap(over: Partial<ActiveSnapshot> = {}): ActiveSnapshot {
   return {
     id: 's', name: 'Legs', programDayId: 'd', startedAt: NOW - 7 * 60_000, endedAt: null, elapsedMs: 7 * 60_000,
     exerciseNumber: 2, exerciseCount: 6, segments: [], currentExerciseId: 'rdl', currentExerciseName: 'Romanian Deadlift',
-    setNumber: 2, setCount: 3, setsDone: 4, setsTotal: 17, rest: null, next: { setNumber: 2, weightKg: 60, reps: 8 }, ...over,
+    setNumber: 2, setCount: 3, setsDone: 4, setsTotal: 17, rest: null, draftAt: 0, next: { setNumber: 2, weightKg: 60, reps: 8 }, ...over,
   };
 }
 

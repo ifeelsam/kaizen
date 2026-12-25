@@ -5,7 +5,7 @@ import { File, Paths } from 'expo-file-system';
 import { router, useFocusEffect } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Linking, Platform, Pressable, Switch, View } from 'react-native';
+import { Alert, AppState, Linking, Platform, Pressable, Switch, View } from 'react-native';
 import { FormScroll, KeyboardFrame } from '../ui/Keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HEALTH_NAME, HEALTH_OPTIONS } from '../health/options';
@@ -34,6 +34,7 @@ import { Segmented } from '../ui/Segmented';
 import { T } from '../ui/Text';
 import { StatusBarShield } from '../ui/StatusBarShield';
 import { clock } from '../workout/cursor';
+import { liveNative, type Access } from '../workout/live';
 import { Glyph } from '../ui/Glyphs';
 
 /** One address for the policy, in app.json: the Health Connect rationale screen opens the same one. */
@@ -162,6 +163,7 @@ export default function SettingsScreen() {
                 <Stepper label="15 seconds more" sign="+" onPress={() => void save({ defaultRestS: Math.min(600, s.defaultRestS + 15) })} />
               </View>
             </View>
+            <LiveAccess />
           </View>
         </Section>
 
@@ -258,6 +260,29 @@ const Stepper = ({ label, sign, onPress }: { label: string; sign: string; onPres
     <T v="strong" style={{ fontSize: 20 }}>{sign}</T>
   </Pressable>
 );
+
+const ACCESS: { which: Access; label: string; hint: string }[] = [
+  { which: 'liveUpdates', label: 'Workout in the status bar', hint: 'Turn on Live Updates for Kaizen in your phone settings' },
+  { which: 'exactAlarms', label: 'Rest buzz on the second', hint: 'Allow alarms and reminders, or the buzz can be late with Kaizen closed' },
+];
+
+/** What Android keeps switched off for the live workout, each with the way to its setting. Nothing shows once both are on. */
+function LiveAccess() {
+  const [access, setAccess] = useState(() => liveNative?.access());
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', () => setAccess(liveNative?.access()));
+    return () => sub.remove();
+  }, []);
+  return ACCESS.filter((a) => access && !access[a.which]).map((a) => (
+    <Pressable key={a.which} accessibilityRole="button" onPress={() => liveNative?.openAccess(a.which)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, opacity: pressed ? 0.6 : 1 })}>
+      <View style={{ flex: 1 }}>
+        <T v="strong" style={{ fontSize: 15 }}>{a.label}</T>
+        <T v="muted">{a.hint}</T>
+      </View>
+      <Glyph name="next" size={18} stroke={color.muted} />
+    </Pressable>
+  ));
+}
 
 function HealthSection({ delay }: { delay: number }) {
   const bridge = getHealthBridge();

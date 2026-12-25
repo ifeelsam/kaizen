@@ -1,6 +1,6 @@
 import type { ActiveSnapshot } from './snapshot';
 
-/** What the Android "workout running" notification says. The clock ticks on the phone's side, so nothing here needs updating each second. */
+/** What the iPhone Live Activity says. The clock ticks on the phone's side, so nothing here needs updating each second. */
 export interface OngoingNotification {
   sessionId: string;
   title: string;

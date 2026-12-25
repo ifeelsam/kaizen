@@ -1,5 +1,5 @@
-import { currentPosition, currentSetIndex } from './cursor';
-import type { Rest, SessionData } from './db';
+import { currentPosition, currentSetIndex, draftTarget, restLeftMs, startFrom } from './cursor';
+import type { Draft, Rest, SessionData } from './db';
 
 /** A workout left running with nothing logged for this long gets a "finish or discard?" question on the next open. */
 export const STALE_AFTER_MS = 3 * 3600_000;
@@ -28,7 +28,9 @@ export interface ActiveSnapshot {
   setsTotal: number;
   /** Set while resting. `endAt` lets a screen count down on its own clock between reloads. */
   rest: { endAt: number; leftMs: number; totalMs: number } | null;
-  /** The set after the rest: what you just lifted, or the plan if nothing is logged yet. */
+  /** When the draft was last changed, on any surface. */
+  draftAt: number;
+  /** The set to do now (or after the rest) and its numbers. */
   next: { setNumber: number; weightKg: number; reps: number } | null;
 }
 
@@ -36,15 +38,17 @@ export interface ActiveSnapshot {
  * What every screen shows about a running workout. It is worked out from the session as stored (and the rest end time),
  * so Today, the workout bar and the Train tab always agree, and a workout that was left while the app was closed is right on return.
  */
-export function activeSnapshot(session: SessionData, rest: Rest | null, now: number): ActiveSnapshot {
+export function activeSnapshot(session: SessionData, rest: Rest | null, now: number, draft: Draft | null = null): ActiveSnapshot {
   const exs = session.exercises;
-  const pos = currentPosition(exs, null);
+  const target = draftTarget(exs, draft);
+  const pos = target?.exercise.position ?? currentPosition(exs, null);
   const current = (pos !== null ? exs.find((e) => e.position === pos) : undefined) ?? exs[exs.length - 1];
-  const setIdx = current ? currentSetIndex(current.sets, null) : -1;
+  const setIdx = target?.setIndex ?? (current ? currentSetIndex(current.sets, null) : -1);
   const resting = rest !== null && rest.endAt > now;
 
-  const lastDone = current ? [...current.sets].reverse().find((s) => s.done) : undefined;
   const nextSet = current && setIdx >= 0 ? current.sets[setIdx] : undefined;
+
+  const from = target ? draft! : current && nextSet ? startFrom(current, nextSet) : null;
 
   const setsTotal = exs.reduce((n, e) => n + e.sets.length, 0);
   const setsDone = exs.reduce((n, e) => n + e.sets.filter((s) => s.done).length, 0);
@@ -66,7 +70,8 @@ export function activeSnapshot(session: SessionData, rest: Rest | null, now: num
     setsDone,
     setsTotal,
     rest: resting ? { endAt: rest.endAt, leftMs: rest.endAt - now, totalMs: rest.totalMs } : null,
-    next: nextSet ? { setNumber: setIdx + 1, weightKg: lastDone?.weightKg ?? nextSet.weightKg, reps: lastDone?.reps ?? nextSet.reps } : null,
+    draftAt: target ? draft!.at : 0,
+    next: from ? { setNumber: setIdx + 1, weightKg: from.weightKg, reps: from.reps } : null,
   };
 }
 
@@ -74,4 +79,4 @@ export function activeSnapshot(session: SessionData, rest: Rest | null, now: num
 export const elapsedAt = (s: ActiveSnapshot, now: number) => Math.max(0, (s.endedAt ?? now) - s.startedAt);
 
 /** Rest left at `now`, or 0 once it has run out. */
-export const restLeftAt = (s: ActiveSnapshot, now: number) => (s.rest ? Math.max(0, s.rest.endAt - now) : 0);
+export const restLeftAt = (s: ActiveSnapshot, now: number) => restLeftMs(s.rest, now);

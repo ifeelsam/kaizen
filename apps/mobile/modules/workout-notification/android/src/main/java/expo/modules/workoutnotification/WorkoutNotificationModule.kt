@@ -1,37 +1,36 @@
 package expo.modules.workoutnotification
 
 import android.Manifest
-import android.app.Notification
-import android.app.NotificationChannel
+import android.app.AlarmManager
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
-/**
- * The "workout running" notification. Thin on purpose: TypeScript (apps/mobile/src/workout/notification.ts) decides what it
- * says; this only shows it. The clock is the notification's own chronometer, so it keeps ticking, up for the workout or down
- * for a rest, while the app is in the background and JavaScript is not running.
- */
+/** What the app's JavaScript can ask of the live workout. Everything it shows and does is in LiveWorkout and LiveSurface. */
 class WorkoutNotificationModule : Module() {
   private val context: Context
-    get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
+    get() = appContext.reactContext?.applicationContext ?: throw Exceptions.ReactContextLost()
 
   private val manager: NotificationManager
-    get() = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    get() = context.getSystemService(NotificationManager::class.java)
+
+  private val listener: (Live?) -> Unit = { sendEvent("change", mapOf("live" to it?.toMap())) }
 
   override fun definition() = ModuleDefinition {
     Name("WorkoutNotification")
+    Events("change")
 
-    Function("canPost") {
-      manager.areNotificationsEnabled()
-    }
+    OnCreate { LiveSurface.onChange = listener }
+    OnDestroy { if (LiveSurface.onChange === listener) LiveSurface.onChange = null }
 
-    // Asks once on Android 13+; the answer is read later with canPost, so nothing waits on it.
+    // Asks once on Android 13+; nothing waits on the answer.
     Function("requestPermission") {
       val activity = appContext.currentActivity
       if (Build.VERSION.SDK_INT >= 33 && activity != null &&
@@ -41,44 +40,56 @@ class WorkoutNotificationModule : Module() {
       }
     }
 
-    // atMs < 0 means no clock.
-    Function("show") { title: String, text: String, atMs: Double, countDown: Boolean ->
-      if (!manager.areNotificationsEnabled()) return@Function false
-      val channel = NotificationChannel(CHANNEL, "Workout in progress", NotificationManager.IMPORTANCE_LOW).apply {
-        description = "Shows your running workout and rest timer."
-        setShowBadge(false)
-      }
-      manager.createNotificationChannel(channel)
+    // The app changed the workout: redraw the notification from the database.
+    AsyncFunction("refresh") { LiveSurface.refresh(context)?.toMap() }
 
-      val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
-      val open = PendingIntent.getActivity(context, 0, launch, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-      val builder = Notification.Builder(context, CHANNEL)
-        .setSmallIcon(R.drawable.ic_workout)
-        .setContentTitle(title)
-        .setContentText(text)
-        .setContentIntent(open)
-        .setOngoing(true)
-        .setOnlyAlertOnce(true)
-        .setCategory(Notification.CATEGORY_WORKOUT)
-        .setVisibility(Notification.VISIBILITY_PUBLIC)
-        .setColor(0xFFFF5C8A.toInt())
-      if (atMs >= 0) {
-        builder.setShowWhen(true).setWhen(atMs.toLong()).setUsesChronometer(true).setChronometerCountDown(countDown)
-      } else {
-        builder.setShowWhen(false)
-      }
-      manager.notify(ID, builder.build())
-      true
+    AsyncFunction("live") { LiveSurface.read(context)?.toMap() }
+
+    AsyncFunction("press") { button: String, buttons: String, setId: String? ->
+      LiveSurface.press(context, Button.valueOf(button), buttons, setId)?.toMap()
     }
 
-    Function("hide") {
-      manager.cancel(ID)
+    Function("setPhotos") { photos: Map<String, String> -> LiveSurface.setPhotos(context, photos) }
+
+    // The camera hole, in dp from the top left of the window. Null when the phone has none at the top.
+    Function("cutout") {
+      val window = appContext.currentActivity?.window ?: return@Function null
+      if (Build.VERSION.SDK_INT < 29) return@Function null
+      val hole = window.decorView.rootWindowInsets?.displayCutout?.boundingRectTop ?: return@Function null
+      if (hole.isEmpty) return@Function null
+      val dp = context.resources.displayMetrics.density
+      mapOf("x" to hole.exactCenterX() / dp, "y" to hole.exactCenterY() / dp, "width" to hole.width() / dp, "screen" to window.decorView.width / dp)
+    }
+
+    // What the phone still keeps switched off, and the settings page where it is switched on.
+    Function("access") {
+      mapOf(
+        "liveUpdates" to (Build.VERSION.SDK_INT < 36 || manager.canPostPromotedNotifications()),
+        "exactAlarms" to (Build.VERSION.SDK_INT < 31 || context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()),
+      )
+    }
+
+    Function("openAccess") { which: String ->
+      val app = Uri.parse("package:${context.packageName}")
+      val page = when {
+        which == "liveUpdates" && Build.VERSION.SDK_INT >= 36 -> Intent("android.settings.APP_NOTIFICATION_PROMOTION_SETTINGS")
+        which == "exactAlarms" && Build.VERSION.SDK_INT >= 31 -> Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, app)
+        else -> return@Function
+      }
+      val open = { i: Intent -> context.startActivity(i.putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+      // Not every maker ships these pages.
+      runCatching { open(page) }.onFailure { runCatching { open(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)) } }
+      Unit
     }
   }
 
+  private fun Live.toMap() = mapOf(
+    "phase" to phase.name, "buttons" to buttons, "sessionId" to sessionId, "setId" to setId, "exerciseId" to exerciseId, "title" to title, "detail" to detail, "lime" to lime,
+    "setNumber" to setNumber, "setCount" to setCount, "setsDoneHere" to setsDoneHere, "weight" to weight, "unit" to unit, "reps" to reps, "bodyweight" to bodyweight, "compact" to compact,
+    "restEndsAt" to restEndsAt.toDouble(), "restTotalMs" to restTotalMs.toDouble(), "minutes" to minutes,
+  )
+
   companion object {
-    private const val CHANNEL = "workout"
-    private const val ID = 4711
     private const val REQUEST_CODE = 4712
   }
 }

@@ -15,8 +15,12 @@ import { startServerSync } from '../sync/runtime';
 import type { Units } from '../units/convert';
 import { AppContext } from '../state';
 import { color } from '../theme';
+import { LiveIsland } from '../ui/LiveIsland';
 
 SplashScreen.preventAutoHideAsync();
+
+// A page opened from the workout notification with the app closed still has the tabs under it to go back to.
+export const unstable_settings = { initialRouteName: '(tabs)' };
 
 export default function RootLayout() {
   const [loaded] = useFonts({ PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold });
@@ -73,6 +77,7 @@ export default function RootLayout() {
             <Stack.Screen name="onboarding" />
           </Stack.Protected>
         </Stack>
+        {ready.onboarded ? <LiveIsland /> : null}
       </AppContext.Provider>
     </SafeAreaProvider>
     </GestureHandlerRootView>
