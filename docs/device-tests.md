@@ -293,6 +293,8 @@ The app draws edge to edge, where Android no longer resizes the window for the o
 
 ## Workout notification (0.2.4)
 
+**Replaced on Android** by "Live workout: island, notification, lock screen" at the end of this file. The checks here no longer apply.
+
 **Checked on the emulator (a fresh install on a scratch Android 37 emulator):** starting a workout and leaving the app posts an ongoing, silent notification (dumbbell icon, title "Barbell Squat", text "Full body A · set 1 of 3", the system's own counting-up clock); coming back to the app removes it.
 
 **Not checked:** the expanded look of the notification on a real phone's shade, the countdown during a rest, what happens when you finish the workout while the app is in the background (there is no way to from the app), and the permission prompt on first workout (granted by command on the emulator).
@@ -460,3 +462,19 @@ Checked on an emulator with a test server: with the app killed, the scheduled jo
 - [ ] Walk with the app closed for an hour or more, then look at your server's dashboard without opening the app: steps have gone up
 - [ ] Xiaomi/Redmi: if nothing arrives, set Battery saver for Kaizen to "No restrictions" and allow Autostart; MIUI stops background work otherwise
 - [ ] Battery use over a day looks normal
+
+## Live workout: island, notification, lock screen
+
+**Checked on a scratch Android 17 emulator (release build):** a whole workout logged from a PIN-locked screen with the app killed, ending as a finished workout with every set in the outbox; a double tap on Done logs one set; the rest buzz about on time with the app killed and alarms allowed; +1 rep and +15 s from the shade showing the same on the workout screen, and back; opening the workout from the notification with the app killed; finishing from the island; a notification swiped away staying away; Live Updates off giving an ordinary notification; both Settings rows opening the right page.
+
+**Not checked:** a real phone, how the buzz feels, a long rest in deep sleep, and anything on HyperOS. The Xiaomi island is written but has never run: Xiaomi shows it only for apps it has approved for focus notifications. Without that you get the normal notification.
+
+**Known limits:** with "Alarms and reminders" off and the app closed, Android may deliver the buzz late. On Xiaomi, Autostart and battery limits can stop it.
+
+- [ ] Start a workout, lock the phone and log all of it from the lock screen. Open the app: History has every set
+- [ ] Log a set, swipe the app from recents during the rest: the countdown goes on, it buzzes at the end, and the buttons still work
+- [ ] Press +15 s in the shade, open the workout: the same time is left
+- [ ] Turn Live Updates off for Kaizen: an ordinary notification with the same buttons
+- [ ] Swipe the notification away: it does not come back in this workout, and does in the next
+- [ ] The island sits evenly around your camera hole, opens and closes smoothly, and hides on the workout screen
+- [ ] A 3 minute rest with the screen off: the buzz is on time

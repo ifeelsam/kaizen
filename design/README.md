@@ -57,7 +57,8 @@ Added after the first build (not in the mockups, decided with Sam):
 
 - **Font:** Plus Jakarta Sans, weights 400 to 800. Large numbers use tabular figures.
 - **Primary button:** a white pill with black text. Secondary buttons are `surface-2` pills.
-- **Corners:** 20 to 28 on cards, full pills on buttons and chips.
+- **Corners:** 20 to 28 on cards, full pills on buttons and chips. The workout island opens to a 40 corner.
+- **Running workout** (island, notification, lock screen): the same three buttons in the same places, less, more, go. Pink is rest. Lime means only "your move" or a new best.
 
 ## Motion
 
