@@ -12,10 +12,12 @@ p { margin: 0; color: var(--muted2); }
 .muted { color: var(--muted); }
 .shell { max-width: 1040px; margin: 0 auto; padding: 24px 20px 64px; }
 .top { display: flex; align-items: center; gap: 16px; margin-bottom: 28px; flex-wrap: wrap; }
-.brand { font-weight: 800; font-size: 20px; margin-right: 8px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; margin-right: 8px; }
+.brand img { width: 36px; height: 36px; }
 .nav { display: flex; gap: 6px; flex: 1; flex-wrap: wrap; }
 .nav a { padding: 8px 16px; border-radius: 999px; color: var(--muted2); text-decoration: none; font-weight: 700; }
 .nav a.on { background: var(--text); color: #000; }
+@media (max-width: 760px) { .brand { flex: 1; } .nav { order: 1; flex: 1 0 100%; gap: 2px; } .nav a { padding: 8px 12px; } }
 .card { background: var(--surface1); border-radius: 24px; padding: 20px; }
 .grid { display: grid; gap: 16px; }
 .cols { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }

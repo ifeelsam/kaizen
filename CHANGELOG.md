@@ -4,6 +4,9 @@ All notable changes to Kaizen. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Server
+- The dashboard has the Kaizen logo, on its pages and in the browser tab. On a phone its menu sits under the logo instead of stacking in a column. This needs the new server image.
+
 ## [0.16.0] - 2026-12-25
 
 ### Added

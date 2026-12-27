@@ -39,6 +39,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (l: Login) => void }) {
   const sub = mode === 'setup' ? 'Create the admin account. You can invite family and friends afterwards.' : mode === 'invite' ? 'Pick a name and a password to join.' : 'Use the name and password from the app.';
   return (
     <form className="auth card stack" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+      <span className="brand"><img src="/icon.svg" alt="" />Kaizen</span>
       <div><h1>{title}</h1><p>{sub}</p></div>
       <label>{mode === 'login' ? 'Name' : 'Pick a name'}<input value={name} onChange={(e) => setName(e.target.value)} autoComplete="username" autoCapitalize="none" /></label>
       <label>Password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} placeholder={mode === 'login' ? '' : 'At least 8 characters'} /></label>

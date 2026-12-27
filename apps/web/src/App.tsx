@@ -58,7 +58,7 @@ function Signed({ login, page, signOut, onExpired }: { login: Login; page: strin
   return (
     <div className="shell">
       <div className="top">
-        <span className="brand">Kaizen</span>
+        <span className="brand"><img src="/icon.svg" alt="" />Kaizen</span>
         <nav className="nav">
           {tabs.map(([id, label]) => (
             <a key={id} href={`#/${id}`} className={id === active ? 'on' : ''} onClick={(e) => id !== active && !leaveOk() && e.preventDefault()}>{label}</a>
