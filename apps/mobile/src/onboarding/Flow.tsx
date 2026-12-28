@@ -254,7 +254,7 @@ function Welcome({ onStart, onRestore }: { onStart: () => void; onRestore: () =>
           <Tx size={13} color="#BBBCC0" numberOfLines={1}>{sync.state === 'off' ? 'On this device by default' : `Signed in as ${sync.userName ?? 'you'}`}</Tx>
         </View>
         <Cta label="Build my plan" icon="arrow" onPress={onStart} />
-        <Tap onPress={onRestore} style={{ padding: s.tiny ? 9 : 12, marginTop: 2, alignItems: 'center' }}><Tx bold size={14}>Restore from my server</Tx></Tap>
+        <Tap onPress={onRestore} style={{ padding: s.tiny ? 9 : 12, marginTop: 2, alignItems: 'center' }}><Tx bold size={14}>Connect my server</Tx></Tap>
       </Foot>
     </>
   );
@@ -265,7 +265,7 @@ function Restore({ onClose, onConnected }: { onClose: () => void; onConnected: (
   // Signed in earlier with an account that had no plan. Read once: signing in here must not swap the form away mid-sync.
   const [already] = useState(sync.state !== 'off');
   return (
-    <Sheet title="Restore your plan" onClose={onClose}>
+    <Sheet title="Connect your server" onClose={onClose}>
       {already ? (
         <>
           <SheetText>You are signed in as {sync.userName} on {sync.server}. If your plan is there it comes back; if not, build one now and it is saved there too.</SheetText>
@@ -273,7 +273,7 @@ function Restore({ onClose, onConnected }: { onClose: () => void; onConnected: (
         </>
       ) : (
         <>
-          <SheetText>Sign in to your Kaizen server and your plan, workouts and food come back to this phone.</SheetText>
+          <SheetText>Sign in or join with an invite. If your account already has a plan, it comes back to this phone; if not, you build one next.</SheetText>
           <ServerForm look="onboarding" onConnected={onConnected} />
         </>
       )}

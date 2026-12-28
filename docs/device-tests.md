@@ -38,7 +38,7 @@ I checked: 11 data tests (ids exist, templates cover 2 to 6 days, food numbers a
 - [ ] The keyboard does not cover the field you are typing in on "Your targets"
 - [ ] "Open Today" shows the Health Connect sheet once; the types you switch on are the ones Android asks about
 - [ ] Turn the reminder on: Android asks for permission, and the reminder arrives on the next training day
-- [ ] "Restore from my server" on a wiped phone brings your plan and history back
+- [ ] "Connect my server" on a wiped phone brings your plan and history back
 - [ ] Update from 0.16.0 without uninstalling: no onboarding, and everything is still there
 
 ## Step 5: Train tab

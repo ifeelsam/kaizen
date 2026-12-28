@@ -245,7 +245,7 @@ Onboarding, goal setting and the program picker are the biggest gaps; they decid
 
 Rebuilt from Sam's screens in December 2026. The first step used to be connecting a server, and sex, age, height and activity used to be asked.
 
-1. **Welcome:** build a plan on this phone, or restore one from your server (sign in or use an invite).
+1. **Welcome:** build a plan on this phone, or connect your server (sign in or use an invite), which brings back an existing plan.
 2. **Goal:** build muscle, lose fat or stay fit, and whether to track nutrition. Without nutrition, step 5 is skipped.
 3. **Training setup:** equipment, experience and minutes per session.
 4. **Your week:** pick 2 to 6 days and see the dated workouts. Change the split, the first workout and the reminder here. Training days before the first workout are saved as rest days.
