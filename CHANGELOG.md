@@ -4,9 +4,13 @@ All notable changes to Kaizen. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-28
+
 ### Added
 - **New screens for connecting a server**, in setup and in Settings. The app checks the address, then you sign in, use an invite link, or set up a new server. You see the plan and history on the server before anything syncs.
 - If the phone and the server each have a plan, you choose which one to train on. Logs from both are kept, and the other plan stays in Programs.
+- **No waiting on a new phone.** Your plan opens right away and your history syncs in the background, with its progress on Today. If it is cut off, or the app is closed, it carries on by itself.
+- "Paste invite" joins a server from the link you were sent.
 - A sync that gets cut off can be resumed or cancelled.
 - Settings has a page for your server: last sync, changes waiting to upload, a switch for automatic sync, a link to the web dashboard, and disconnect.
 - "Allow all" for Health Connect.
