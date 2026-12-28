@@ -39,6 +39,10 @@ I checked: 11 data tests (ids exist, templates cover 2 to 6 days, food numbers a
 - [ ] "Open Today" shows the Health Connect sheet once; the types you switch on are the ones Android asks about
 - [ ] Turn the reminder on: Android asks for permission, and the reminder arrives on the next training day
 - [ ] "Connect my server" on a wiped phone brings your plan and history back
+- [ ] Paste an invite link as the server address: the code is filled in and the account is made
+- [ ] Turn off Wi-Fi during a sync, then turn it on and tap "Resume sync": it completes
+- [ ] Settings, Manage: with automatic sync off nothing uploads until "Sync now"
+- [ ] Health Connect, "Allow all": Android's own screen still asks, and the switches show what you allowed
 - [ ] Update from 0.16.0 without uninstalling: no onboarding, and everything is still there
 
 ## Step 5: Train tab

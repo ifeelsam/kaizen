@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { BackHandler, Pressable, Text, useWindowDimensions, View, type PressableProps, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import { BackHandler, Image, Keyboard, Pressable, Text, useWindowDimensions, View, type PressableProps, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { Easing, FadeIn, FadeOut, SlideInDown, SlideOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { FormScroll, KeyboardFrame } from '../ui/Keyboard';
+import { Mark } from '../ui/Mark';
 
 // The look of onboarding: DM Sans, a slightly brighter lime and softer blacks than the tabs (see design/README.md).
 export const C = {
@@ -25,6 +26,18 @@ const ICONS = {
   calendar: 'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M8 14h2m4 0h2m-8 3h2',
   edit: 'M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4',
   target: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M18 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0M13 12a1 1 0 1 1-2 0 1 1 0 1 1 2 0',
+  health: 'M12 21 3 12C-3 3 8-1 12 6c4-7 15-3 9 6ZM3 12h5l2-4 4 8 2-4h5',
+  server: 'M3 4h18v6H3zM3 14h18v6H3zM7 7h1M7 17h1',
+  link: 'M10 14a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 10a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2',
+  user: 'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2c0-7 16-7 16 0v2',
+  eye: 'M2 12Q12-3 22 12 12 27 2 12M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  eyeOff: 'M2 12Q12-3 22 12 12 27 2 12M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M4 20 20 4',
+  sync: 'M4 11a8 8 0 0 1 14-5l2 2M20 3v5h-5M20 13a8 8 0 0 1-14 5l-2-2M4 21v-5h5',
+  phone: 'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M11 18h2',
+  info: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v5m0-9v.1',
+  alert: 'M12 3 2 21h20ZM12 10v4m0 3v.1',
+  scale: 'M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2M7 8q5-4 10 0l-2 4H9zM12 12l2-4',
+  up: 'M12 20V4m-7 7 7-7 7 7',
 } as const;
 export type IconName = keyof typeof ICONS;
 
@@ -35,10 +48,8 @@ export const Icon = ({ name, size = 21, color = C.text, width = 1.85 }: { name: 
 );
 
 export const Logo = ({ size = 25 }: { size?: number }) => (
-  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-    <Svg width={32} height={26} viewBox="0 0 34 26" fill={C.green}>
-      <Path d="M7 1h8L8 25H0ZM17 1h8l-9 10h-4ZM27 1h7L22 13l7 12H19l-7-12z" />
-    </Svg>
+  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+    <Mark size={size * 1.28} />
     <Tx bold size={size} ls={-1.1}>Kaizen</Tx>
   </View>
 );
@@ -192,11 +203,13 @@ export const Pair = ({ first, height = 54, children, ...rest }: { first?: boolea
   return rest.onPress ? <Tap {...rest} style={style}>{children}</Tap> : <View style={style}>{children}</View>;
 };
 
-/** A panel that slides up over the screen. Tap outside, ✕ or the back button closes it; swiping its content scrolls. */
+/** A panel that slides up over the screen, with an optional button that stays in view under the scrolling part. Tap outside, ✕ or the back button closes it; swiping its content scrolls. */
 export function Sheet({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
   const s = useSizes();
   const insets = useSafeAreaInsets();
+  const bottom = Math.max(28, insets.bottom + 4);
   const [enter] = useState(() => SlideInDown.duration(280).easing(Easing.out(Easing.cubic)));
+  useEffect(() => Keyboard.dismiss(), []); // a sheet that opens under an open keyboard stays hidden behind it
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       onClose();
@@ -211,17 +224,38 @@ export function Sheet({ title, onClose, children, footer }: { title: string; onC
       </Animated.View>
       <KeyboardFrame transparent>
         <Animated.View entering={enter} exiting={SlideOutDown.duration(200)} style={{ marginTop: 'auto', maxHeight: '94%', backgroundColor: '#171719', borderTopLeftRadius: 27, borderTopRightRadius: 27, borderTopWidth: 1, borderColor: '#49494A' }}>
-          <FormScroll style={{ flexGrow: 0 }} contentContainerStyle={{ paddingTop: 9, paddingHorizontal: s.pad, paddingBottom: Math.max(28, insets.bottom + 4) }} bounces={false}>
+          <FormScroll style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ paddingTop: 9, paddingHorizontal: s.pad, paddingBottom: footer ? 0 : bottom }} bounces={false}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6, marginBottom: 12, gap: 10 }}>
               <Title size={25} style={{ flex: 1 }}>{title}</Title>
               <Round icon="close" label="Close" onPress={onClose} />
             </View>
             {children}
-            {footer}
           </FormScroll>
+          {footer ? <View style={{ paddingHorizontal: s.pad, paddingBottom: bottom }}>{footer}</View> : null}
         </Animated.View>
       </KeyboardFrame>
     </View>
   );
 }
 export const SheetText = ({ children }: { children: ReactNode }) => <Tx size={14} lh={1.46} ls={-0.2} color={C.grey} style={{ marginBottom: 16 } as TextStyle}>{children}</Tx>;
+
+/** The bottom of every screen: content scrolls under its soft top edge. */
+export function Foot({ children }: { children: ReactNode }) {
+  const s = useSizes();
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ paddingTop: s.short ? 7 : 12, paddingHorizontal: s.pad, paddingBottom: Math.max(insets.bottom, 15) + 9, gap: 6, experimental_backgroundImage: 'linear-gradient(rgba(11,11,12,0) 0px, rgb(11,11,12) 10px)' }}>
+      {children}
+    </View>
+  );
+}
+
+const fill: ViewStyle = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 };
+
+/** A photo that fades into the card on its left: `fade` is a gradient of the card's own colour over it. */
+export const CardPhoto = ({ image, fade }: { image: number; fade: string }) => (
+  <>
+    <View style={fill}><Image source={image} accessible={false} fadeDuration={0} resizeMode="stretch" style={{ width: '100%', height: '100%' }} /></View>
+    <View style={{ ...fill, experimental_backgroundImage: fade }} />
+  </>
+);

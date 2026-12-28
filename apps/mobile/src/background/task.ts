@@ -4,7 +4,7 @@ import { getApp } from '../db/open';
 import { getHealthBridge, runHealthSync } from '../health/runtime';
 import { syncWorkoutReminders } from '../notifications/schedule';
 import { isOnboarded } from '../onboarding/save';
-import { runServerSync } from '../sync/runtime';
+import { autoSync } from '../sync/runtime';
 import { runInBackground } from './run';
 
 const TASK = 'kaizen-sync';
@@ -21,7 +21,7 @@ TaskManager.defineTask(TASK, async () => {
         return bridge && (await bridge.status()) === 'available' ? bridge.granted() : [];
       },
       health: () => runHealthSync(app),
-      server: () => runServerSync(app),
+      server: () => autoSync(app),
       reminders: () => syncWorkoutReminders(app.db),
     });
     return ok ? BackgroundTask.BackgroundTaskResult.Success : BackgroundTask.BackgroundTaskResult.Failed;

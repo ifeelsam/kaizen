@@ -71,6 +71,8 @@ export default function RootLayout() {
             <Stack.Screen name="photos" />
             <Stack.Screen name="history" />
             <Stack.Screen name="settings" />
+            {/* No swipe back: a sync in progress must not be left half seen. */}
+            <Stack.Screen name="server" options={{ gestureEnabled: false }} />
             <Stack.Screen name="programs" />
             {/* No swipe back: it would skip the question about unsaved changes. */}
             <Stack.Screen name="program" options={{ gestureEnabled: false }} />

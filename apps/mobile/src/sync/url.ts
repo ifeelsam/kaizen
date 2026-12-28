@@ -37,6 +37,12 @@ export function isHomeNetworkAddress(url: string): boolean {
   return isLocalHost(h);
 }
 
+/** An invite link pasted as the server address: the server's part of it, and the code. */
+export function splitInvite(typed: string): { address: string; invite: string } | null {
+  const m = /^(.+?)\/invite\/([^/?#\s]+)/.exec(typed.trim());
+  return m ? { address: m[1]!, invite: m[2]! } : null;
+}
+
 /** True for an address that sends everything unencrypted (only ever a home network or Tailscale address, see checkServerUrl). */
 export const usesPlainHttp = (url: string) => /^http:\/\//i.test(url);
 

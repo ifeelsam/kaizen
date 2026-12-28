@@ -1,7 +1,7 @@
 import { exercises, type Equipment } from '@fitness/data';
 import { addDays, localDate, weekdayOf, type Goal } from '@fitness/stats';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { BackHandler, Image, TextInput, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { BackHandler, Image, TextInput, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, Ellipse, LinearGradient, Path, Stop } from 'react-native-svg';
@@ -16,16 +16,16 @@ import { scheduleHealthSync } from '../health/runtime';
 import { notificationsAllowed } from '../notifications/schedule';
 import { loadSettings } from '../settings/db';
 import { useAppState } from '../state';
-import { ServerForm } from '../sync/ServerForm';
 import { useSyncStatus } from '../sync/useSync';
 import { FormScroll, KeyboardFrame, useScrollIntoViewOnFocus } from '../ui/Keyboard';
 import { fmtWeight, kgToLb, toKg, weightLabel } from '../units/convert';
 import { chosenTemplate, goalWeightFor, initial, PACES, problem, sessions, splitBlurb, splitName, splitOptions, startDay, targets, toAnswers, weeksToGoal, type Draft } from './plan';
-import { isOnboarded, saveOnboarding, type Experience } from './save';
-import { C, Check, Cta, Head, Icon, Label, Link, Logo, Option, Pair, Round, Sheet, SheetText, Small, SwitchCell, Tabs, Tap, Title, Tx, useSizes, type IconName } from './ui';
+import { saveOnboarding, type Experience } from './save';
+import { ServerFlow } from './Server';
+import { C, CardPhoto, Check, Cta, Foot, Head, Icon, Label, Link, Logo, Option, Pair, Round, Sheet, SheetText, Small, SwitchCell, Tabs, Tap, Title, Tx, useSizes, type IconName } from './ui';
 
-type Step = 'welcome' | 'goal' | 'training' | 'week' | 'targets' | 'review';
-type SheetName = { is: 'split' | 'start' | 'time' | 'restore' } | { is: 'workout'; index: number };
+type Step = 'welcome' | 'server' | 'goal' | 'training' | 'week' | 'targets' | 'review';
+type SheetName = { is: 'split' | 'start' | 'time' } | { is: 'workout'; index: number };
 
 const GOALS: { id: Goal; name: string; sub: string; image: number }[] = [
   { id: 'gain', name: 'Build muscle', sub: 'Build size and strength', image: goalGain },
@@ -91,7 +91,7 @@ export function Flow() {
     } else go(at > 0 ? steps[at - 1]! : 'welcome');
   };
   useEffect(() => {
-    if (step === 'welcome') return; // the phone's back button leaves the app from here, as it should
+    if (step === 'welcome' || step === 'server') return; // back leaves the app from the first; the server screens have their own
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (!saving) back();
       return true;
@@ -125,23 +125,21 @@ export function Flow() {
   if (step === 'welcome') {
     return (
       <View style={{ flex: 1, backgroundColor: C.bg }}>
-        <Welcome onStart={() => go('goal')} onRestore={() => setSheet({ is: 'restore' })} />
-        {sheet?.is === 'restore' ? (
-          <Restore
-            onClose={closeSheet}
-            onConnected={async () => {
-              // The server already holds the plan: nothing to ask. A new account has none yet, so carry on building one.
-              if (await isOnboarded(app.db)) {
-                setUnits((await loadSettings(app.db))?.units ?? 'metric');
-                finishOnboarding();
-              } else {
-                closeSheet();
-                go('goal');
-              }
-            }}
-          />
-        ) : null}
+        <Welcome onStart={() => go('goal')} onServer={() => go('server')} />
       </View>
+    );
+  }
+  if (step === 'server') {
+    return (
+      <ServerFlow
+        fresh
+        onExit={() => go('welcome')}
+        onBuild={() => go('goal')}
+        onDone={async () => {
+          setUnits((await loadSettings(app.db))?.units ?? 'metric');
+          finishOnboarding();
+        }}
+      />
     );
   }
 
@@ -216,18 +214,7 @@ export function Flow() {
   );
 }
 
-/** The bottom of every screen: content scrolls under its soft top edge. */
-function Foot({ children }: { children: ReactNode }) {
-  const s = useSizes();
-  const insets = useSafeAreaInsets();
-  return (
-    <View style={{ paddingTop: s.short ? 7 : 12, paddingHorizontal: s.pad, paddingBottom: Math.max(insets.bottom, 15) + 9, gap: 6, experimental_backgroundImage: 'linear-gradient(rgba(11,11,12,0) 0px, rgb(11,11,12) 10px)' }}>
-      {children}
-    </View>
-  );
-}
-
-function Welcome({ onStart, onRestore }: { onStart: () => void; onRestore: () => void }) {
+function Welcome({ onStart, onServer }: { onStart: () => void; onServer: () => void }) {
   const s = useSizes();
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
@@ -254,42 +241,11 @@ function Welcome({ onStart, onRestore }: { onStart: () => void; onRestore: () =>
           <Tx size={13} color="#BBBCC0" numberOfLines={1}>{sync.state === 'off' ? 'On this device by default' : `Signed in as ${sync.userName ?? 'you'}`}</Tx>
         </View>
         <Cta label="Build my plan" icon="arrow" onPress={onStart} />
-        <Tap onPress={onRestore} style={{ padding: s.tiny ? 9 : 12, marginTop: 2, alignItems: 'center' }}><Tx bold size={14}>Connect my server</Tx></Tap>
+        <Tap onPress={onServer} style={{ padding: s.tiny ? 9 : 12, marginTop: 2, alignItems: 'center' }}><Tx bold size={14}>Connect my server</Tx></Tap>
       </Foot>
     </>
   );
 }
-
-function Restore({ onClose, onConnected }: { onClose: () => void; onConnected: () => void }) {
-  const sync = useSyncStatus();
-  // Signed in earlier with an account that had no plan. Read once: signing in here must not swap the form away mid-sync.
-  const [already] = useState(sync.state !== 'off');
-  return (
-    <Sheet title="Connect your server" onClose={onClose}>
-      {already ? (
-        <>
-          <SheetText>You are signed in as {sync.userName} on {sync.server}. If your plan is there it comes back; if not, build one now and it is saved there too.</SheetText>
-          <Cta label="Continue" onPress={onConnected} />
-        </>
-      ) : (
-        <>
-          <SheetText>Sign in or join with an invite. If your account already has a plan, it comes back to this phone; if not, you build one next.</SheetText>
-          <ServerForm look="onboarding" onConnected={onConnected} />
-        </>
-      )}
-    </Sheet>
-  );
-}
-
-const fill: ViewStyle = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 };
-
-/** A photo that fades into the card on its left: `fade` is a gradient of the card's own colour over it. */
-const CardPhoto = ({ image, fade }: { image: number; fade: string }) => (
-  <>
-    <View style={fill}><Image source={image} accessible={false} fadeDuration={0} resizeMode="stretch" style={{ width: '100%', height: '100%' }} /></View>
-    <View style={{ ...fill, experimental_backgroundImage: fade }} />
-  </>
-);
 
 function GoalStep({ d, patch }: P) {
   const s = useSizes();

@@ -10,6 +10,7 @@ const RESERVED = new Set(['id', 'updated_at', 'deleted', 'seq']);
 
 const CURSOR = 'sync_cursor';
 const LAST_SYNC = 'sync_last_at';
+const PAUSED = 'sync_paused';
 
 async function getState(db: Db, key: string) {
   return (await db.all<{ value: string }>('SELECT value FROM local_state WHERE key = ?', [key]))[0]?.value ?? null;
@@ -23,13 +24,17 @@ export async function lastSyncAt(db: Db): Promise<number | null> {
   return v === null ? null : Number(v);
 }
 
+/** "Automatic sync" switched off: only "Sync now" syncs. Kept with the connection, so a new one starts switched on. */
+export const isPaused = async (db: Db) => (await getState(db, PAUSED)) === '1';
+export const setPaused = (db: Db, on: boolean) => setState(db, PAUSED, on ? '1' : '0');
+
 /**
  * Call when the phone is connected to a server account (a new one, or a different one). Forgets the pull position and
  * queues every row, so what is already on the phone goes up and what is on the server comes down.
  */
 export async function connectAccount(db: Db, now: number): Promise<void> {
   await db.transaction(async () => {
-    await db.run('DELETE FROM local_state WHERE key IN (?, ?)', [CURSOR, LAST_SYNC]);
+    await db.run('DELETE FROM local_state WHERE key IN (?, ?, ?)', [CURSOR, LAST_SYNC, PAUSED]);
     for (const table of SYNCED_TABLES) {
       await db.run(`INSERT INTO outbox (table_name, row_id, queued_at) SELECT '${table}', id, ? FROM ${table} WHERE 1 ON CONFLICT (table_name, row_id) DO UPDATE SET queued_at = excluded.queued_at`, [now]);
     }
@@ -38,15 +43,15 @@ export async function connectAccount(db: Db, now: number): Promise<void> {
 
 /** Forgets the server: stops syncing and clears the position. The data stays on the phone. */
 export async function disconnectAccount(db: Db): Promise<void> {
-  await db.run('DELETE FROM local_state WHERE key IN (?, ?)', [CURSOR, LAST_SYNC]);
+  await db.run('DELETE FROM local_state WHERE key IN (?, ?, ?)', [CURSOR, LAST_SYNC, PAUSED]);
 }
 
-/** One sync round: push what changed here, then pull what changed elsewhere. Safe to run again at any point. */
-export async function syncOnce(db: Db, transport: Transport, opts: { now?: () => number } = {}): Promise<SyncReport> {
+/** One sync round: push what changed here, then pull what changed elsewhere. Safe to run again at any point. `onRows` hears the table of every row sent or received. */
+export async function syncOnce(db: Db, transport: Transport, opts: { now?: () => number; onRows?: (tables: string[]) => void } = {}): Promise<SyncReport> {
   const now = opts.now ?? Date.now;
   const report: SyncReport = { pushed: 0, pulled: 0, applied: 0, conflicts: 0, at: 0 };
-  report.pushed = await push(db, transport);
-  await pull(db, transport, report, now);
+  report.pushed = await push(db, transport, opts.onRows);
+  await pull(db, transport, report, now, opts.onRows);
   report.at = now();
   await setState(db, LAST_SYNC, String(report.at));
   return report;
@@ -60,7 +65,7 @@ async function readRecord(db: Db, table: string, id: string): Promise<SyncRecord
   return { table: table as SyncRecord['table'], id, updated_at: row.updated_at as number, deleted: row.deleted === 1, data };
 }
 
-async function push(db: Db, transport: Transport): Promise<number> {
+async function push(db: Db, transport: Transport, onRows?: (tables: string[]) => void): Promise<number> {
   const entries = await db.all<{ table_name: string; row_id: string; queued_at: number }>('SELECT table_name, row_id, queued_at FROM outbox ORDER BY queued_at, rowid');
   let pushed = 0;
   for (let i = 0; i < entries.length; i += PUSH_BATCH) {
@@ -83,11 +88,12 @@ async function push(db: Db, transport: Transport): Promise<number> {
       for (const e of sent) await db.run('DELETE FROM outbox WHERE table_name = ? AND row_id = ? AND queued_at <= ?', [e.table_name, e.row_id, e.queued_at]);
     });
     pushed += records.length;
+    onRows?.(records.map((r) => r.table));
   }
   return pushed;
 }
 
-async function pull(db: Db, transport: Transport, report: SyncReport, now: () => number): Promise<void> {
+async function pull(db: Db, transport: Transport, report: SyncReport, now: () => number, onRows?: (tables: string[]) => void): Promise<void> {
   let since = Number((await getState(db, CURSOR)) ?? 0);
   // A set can arrive before the session it belongs to, so foreign keys are off while rows are applied.
   await db.exec('PRAGMA foreign_keys = OFF');
@@ -103,6 +109,7 @@ async function pull(db: Db, transport: Transport, report: SyncReport, now: () =>
       report.pulled += page.records.length;
       report.applied += r.applied;
       report.conflicts += r.conflicts;
+      onRows?.(page.records.map((x) => x.table));
       if (!page.has_more) break;
       if (page.next_seq <= since) throw new Error('The server says there is more but the sync position is not advancing.');
       since = page.next_seq;

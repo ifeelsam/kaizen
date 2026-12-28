@@ -6,11 +6,13 @@ export interface SyncStatus {
   userName: string | null;
   lastAt: number | null;
   error: { code: string; message: string } | null;
+  /** "Automatic sync" is off: only "Sync now" syncs. */
+  paused: boolean;
   /** Goes up whenever a sync changed local data, so screens know to reload. */
   dataVersion: number;
 }
 
-let status: SyncStatus = { state: 'off', server: null, userName: null, lastAt: null, error: null, dataVersion: 0 };
+let status: SyncStatus = { state: 'off', server: null, userName: null, lastAt: null, error: null, paused: false, dataVersion: 0 };
 const listeners = new Set<() => void>();
 
 export const getSyncStatus = () => status;

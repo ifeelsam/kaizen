@@ -6,7 +6,7 @@ import { askPermissions } from '../health/permissions';
 import { getHealthBridge, runHealthSync } from '../health/runtime';
 import type { Permission } from '../health/types';
 import { useAppState } from '../state';
-import { C, Cta, Label, Pair, Sheet, SheetText, Small, Toggle, Tx } from './ui';
+import { C, Cta, Label, Pair, Sheet, SheetText, Small, SwitchCell, Toggle, Tx } from './ui';
 
 const GROUPS: { title: string; rows: [Permission, string][] }[] = [
   { title: `Read from ${HEALTH_NAME}`, rows: [['read:steps', 'Steps'], ['read:weight', 'Weight'], ['read:exercise', 'Workouts']] },
@@ -51,9 +51,12 @@ export function HealthOffer({ onClose }: { onClose: () => void }) {
   };
 
   const offered = new Set(HEALTH_OPTIONS.map((o) => o.perm));
+  const left = [...offered].filter((p) => !granted.includes(p));
+  const all = left.every((p) => wanted.includes(p));
   return (
     <Sheet title={HEALTH_NAME} onClose={onClose} footer={<Cta label={busy ? 'Asking…' : 'Save preferences'} disabled={busy} onPress={() => void save()} style={{ marginTop: 20 }} />}>
       <SheetText>Choose what Kaizen can access. {Platform.OS === 'ios' ? 'Your iPhone' : 'Android'} asks you to confirm, and you can change it later in Settings.</SheetText>
+      <SwitchCell icon="health" title="Allow all" sub="Everything below, both ways" on={all} onPress={() => setWanted(all ? [] : left)} style={{ backgroundColor: '#242427' }} />
       {GROUPS.map((g) => {
         const rows = g.rows.filter(([p]) => offered.has(p));
         return rows.length === 0 ? null : (

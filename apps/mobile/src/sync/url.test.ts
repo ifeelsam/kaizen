@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkServerUrl, isHomeNetworkAddress, usesPlainHttp } from './url';
+import { checkServerUrl, isHomeNetworkAddress, usesPlainHttp, splitInvite } from './url';
 
 const ok = (input: string) => {
   const r = checkServerUrl(input);
@@ -82,5 +82,16 @@ describe('usesPlainHttp', () => {
   });
   it('an http address on the internet never gets as far as a warning: it is refused', () => {
     expect(checkServerUrl('http://fit.example.com').ok).toBe(false);
+  });
+});
+
+describe('splitInvite', () => {
+  it('takes an invite link apart, with a port or a path', () => {
+    expect(splitInvite(' https://fit.example.com/invite/abc-123?x=1 ')).toEqual({ address: 'https://fit.example.com', invite: 'abc-123' });
+    expect(splitInvite('192.168.1.5:8420/kaizen/invite/t0k')).toEqual({ address: '192.168.1.5:8420/kaizen', invite: 't0k' });
+  });
+  it('leaves a plain address alone', () => {
+    expect(splitInvite('https://fit.example.com')).toBeNull();
+    expect(splitInvite('https://fit.example.com/invite/')).toBeNull();
   });
 });

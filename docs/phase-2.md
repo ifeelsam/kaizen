@@ -27,7 +27,7 @@ Done when: **a wiped phone restores fully** from the server (see `docs/architect
 
 ## Sync rules as built (app side)
 
-- `apps/mobile/src/sync/`: `merge.ts` (same rule as the server, both tested against `api/merge-cases.json`), `apply.ts` (rows from the server, no outbox entry), `engine.ts` (push the outbox, then pull pages), `http.ts` and `account.ts` (the generated client), `runtime.ts` (when it runs), `ServerForm.tsx` (connect screen).
+- `apps/mobile/src/sync/`: `merge.ts` (same rule as the server, both tested against `api/merge-cases.json`), `apply.ts` (rows from the server, no outbox entry), `engine.ts` (push the outbox, then pull pages), `http.ts` and `account.ts` (the generated client), `runtime.ts` (when it runs), `preview.ts` (what an account holds, before connecting). The connect screens are in `src/onboarding/Server.tsx`.
 - Pulled rows are applied with foreign keys off (a set can arrive before its session) and a page and the cursor move together in one transaction.
 - **One live row per slot.** Two phones can each create a row for the same day (`schedule_overrides`, `daily_steps`), food (`food_favourites`) or the profile. Newest wins (ties: larger id), and the loser becomes a tombstone that is sent to the server, so every phone ends with the same row.
 - **Connecting** (`connectAccount`) forgets the pull position and queues every local row, so data made before connecting goes up and the server's data comes down. **Signing out** only stops syncing; nothing is deleted from the phone.
