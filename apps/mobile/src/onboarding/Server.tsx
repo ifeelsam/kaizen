@@ -12,8 +12,8 @@ import { useAppState } from '../state';
 import { probeServer, signIn, signOutRemote } from '../sync/account';
 import { agoText, hostOf } from '../sync/format';
 import { httpTransport, type Connection } from '../sync/http';
-import { groupOf, keepPlan, localSummary, previewServer, type Group, type Summary } from '../sync/preview';
-import { APP_SCHEMA_VERSION, connectToServer, disconnectFromServer, runServerSync, setAutoSync, syncWithProgress } from '../sync/runtime';
+import { groupOf, keepPlan, localSummary, previewServer, type Found, type Group, type Summary } from '../sync/preview';
+import { APP_SCHEMA_VERSION, connectToServer, disconnectFromServer, openAccount, runServerSync, setAutoSync, syncWithProgress } from '../sync/runtime';
 import { getSyncStatus } from '../sync/status';
 import { SyncError } from '../sync/types';
 import { checkServerUrl, isHomeNetworkAddress, LOCAL_NETWORK_HINT, splitInvite, usesPlainHttp } from '../sync/url';
@@ -55,7 +55,7 @@ export function ServerFlow({ fresh, onExit, onDone, onBuild }: { fresh?: boolean
   const [password, setPassword] = useState('');
   const [invite, setInvite] = useState('');
   const [conn, setConn] = useState<Connection | null>(null);
-  const [there, setThere] = useState<Summary | null>(null);
+  const [there, setThere] = useState<Found | null>(null);
   const [here, setHere] = useState<Summary | null>(null);
   const [pick, setPick] = useState<'server' | 'phone'>('server');
   const [moved, setMoved] = useState(NONE);
@@ -81,13 +81,13 @@ export function ServerFlow({ fresh, onExit, onDone, onBuild }: { fresh?: boolean
     }
   };
 
-  const probe = (to: string) =>
+  const probe = (to: string, code = invite) =>
     run(async () => {
       setSheet(null);
       setUrl(to);
       try {
         const info = await probeServer(to);
-        setStage(info.needsSetup ? 'setup' : invite ? 'join' : 'login');
+        setStage(info.needsSetup ? 'setup' : code ? 'join' : 'login');
       } catch (e) {
         if (!(e instanceof SyncError) || !['offline', 'server_error'].includes(e.code)) {
           setStage('address');
@@ -97,15 +97,21 @@ export function ServerFlow({ fresh, onExit, onDone, onBuild }: { fresh?: boolean
         if (e.code === 'server_error') throw e; // it answered: say what it said
       }
     });
-  const check = () => {
-    const link = splitInvite(address);
-    const r = checkServerUrl(link?.address ?? address);
+  const paste = async () => {
+    // Loaded here, so a development build made before this was added still opens.
+    const text = await import('expo-clipboard').then((c) => c.getStringAsync()).catch(() => '');
+    if (!splitInvite(text)) return setError('There is no invite link to paste. Copy the link you were sent, then try again.');
+    check(text);
+  };
+  const check = (from = address) => {
+    const link = splitInvite(from);
+    const r = checkServerUrl(link?.address ?? from);
     if (!r.ok) return setError(r.reason);
     setAddress(r.url);
     setUrl(r.url);
     if (link) setInvite(link.invite);
     if (usesPlainHttp(r.url)) return setSheet('plain');
-    void probe(r.url);
+    void probe(r.url, link?.invite);
   };
 
   const enter = (mode: 'login' | 'invite' | 'setup') =>
@@ -161,7 +167,7 @@ export function ServerFlow({ fresh, onExit, onDone, onBuild }: { fresh?: boolean
         return next;
       });
     try {
-      if (conn && getSyncStatus().state === 'off') await connectToServer(app, conn, hear);
+      if (conn && getSyncStatus().state === 'off') await connectToServer(app, conn, there!, hear);
       else await syncWithProgress(app, hear);
       setMoved({ plan: Infinity, logs: Infinity, body: Infinity });
       await finish();
@@ -183,6 +189,13 @@ export function ServerFlow({ fresh, onExit, onDone, onBuild }: { fresh?: boolean
   useEffect(() => {
     if (stage === 'manage') void app.db.all<{ n: number }>('SELECT COUNT(*) AS n FROM outbox').then((r) => setWaiting(r[0]?.n ?? 0));
   }, [app, stage, status]);
+
+  /** A new phone does not wait: the plan is already here from the review, and the history follows behind the app. */
+  const open = () =>
+    run(async () => {
+      await openAccount(app, conn!, there!);
+      await onDone();
+    });
 
   const cancel = () =>
     run(async () => {
@@ -237,13 +250,21 @@ export function ServerFlow({ fresh, onExit, onDone, onBuild }: { fresh?: boolean
       <>
         <ServerArt height={art} />
         <Head title="Connect your server" sub="Enter the address of your self-hosted Kaizen server to find your account." />
-        <Field label="Server address" icon="link" value={address} onChangeText={(t) => { setAddress(t); setInvite(''); setError(null); }} placeholder="https://fit.example.com" keyboardType="url" returnKeyType="go" onSubmitEditing={check} />
+        <Field label="Server address" icon="link" value={address} onChangeText={(t) => { setAddress(t); setInvite(''); setError(null); }} placeholder="https://fit.example.com" keyboardType="url" returnKeyType="go" onSubmitEditing={() => check()} />
         {error ? <Tx accessibilityLiveRegion="polite" size={14} color="#FFB297" style={{ marginTop: 10 }}>{error}</Tx> : null}
-        <Tx size={14} lh={1.5} color={C.grey} style={{ marginTop: 12 }}>Include the port or path, if there is one. An invite link works too.</Tx>
+        <Tx size={14} lh={1.5} color={C.grey} style={{ marginTop: 12 }}>Include the port or path, if there is one.</Tx>
+        <Tap onPress={() => void paste()} style={{ marginTop: 16, minHeight: 66, borderRadius: 19, backgroundColor: C.card, paddingHorizontal: s.cellH, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <Icon name="paste" size={22} color={C.green} />
+          <View style={{ flex: 1 }}>
+            <Tx bold size={16}>Paste invite</Tx>
+            <Small>Copied a link from a friend? Join in one tap</Small>
+          </View>
+          <Icon name="next" size={18} color={C.grey} />
+        </Tap>
         <View style={{ alignItems: 'flex-start', marginTop: 4 }}><Link label="Where do I find this?" onPress={() => setSheet('address')} /></View>
       </>
     );
-    main = { label: busy ? 'Checking…' : 'Check server', press: check, off: address.trim() === '' };
+    main = { label: busy ? 'Checking…' : 'Check server', press: () => check(), off: address.trim() === '' };
     other = { label: 'Continue on this device', press: fresh && onBuild ? onBuild : onExit };
   } else if (stage === 'offline') {
     body = (
@@ -289,7 +310,7 @@ export function ServerFlow({ fresh, onExit, onDone, onBuild }: { fresh?: boolean
         {error ? <Note bad>{error}</Note> : null}
       </>
     );
-    main = { label: busy ? 'One moment…' : newAccount ? 'Create account' : error ? 'Try sign-in again' : 'Sign in', press: submit, off: !ready };
+    main = { label: busy ? (conn ? 'Reading your account…' : 'Signing in…') : newAccount ? 'Create account' : error ? 'Try sign-in again' : 'Sign in', press: submit, off: !ready };
     other = stage === 'login' ? { label: 'Have an invitation? Create account', press: () => go('join') } : stage === 'join' ? { label: 'Already a member? Sign in', press: () => go('login') } : null;
   } else if (stage === 'review' && there?.plan) {
     body = (
@@ -299,10 +320,10 @@ export function ServerFlow({ fresh, onExit, onDone, onBuild }: { fresh?: boolean
         <PlanCard tag="Saved routine" plan={there.plan} />
         <Label title="On your server"><Small style={{ marginTop: 0 }}>Updated {agoText(there.changedAt, Date.now())}</Small></Label>
         <Counts of={there} />
-        <Note>{two ? 'This phone already has a plan. Choose which one to use on the next screen.' : fresh ? 'Your plan and logs will sync to this phone. You choose Health Connect access next.' : 'Your plan and logs will sync with this phone.'}</Note>
+        <Note>{two ? 'This phone already has a plan. Choose which one to use on the next screen.' : fresh ? 'Your plan opens right away, and your history keeps syncing while you look around.' : 'Your plan and logs will sync with this phone.'}</Note>
       </>
     );
-    main = two ? { label: 'Choose a plan', press: () => go('choose') } : { label: 'Sync to this phone', press: () => void sync() };
+    main = two ? { label: 'Choose a plan', press: () => go('choose') } : { label: 'Sync to this phone', press: () => void (fresh ? open() : sync()) };
     other = { label: 'Back to sign in', press: leave };
   } else if (stage === 'choose' && there?.plan && here?.plan) {
     body = (
@@ -381,6 +402,8 @@ export function ServerFlow({ fresh, onExit, onDone, onBuild }: { fresh?: boolean
     if (bad) {
       main = { label: 'Resume sync', press: () => void sync() };
       other = { label: 'Cancel sync', press: () => void cancel() };
+    } else if (!fresh && !two) {
+      other = { label: 'Continue in background', press: onExit }; // with two plans the choice is made at the end, so that one waits
     }
   } else if (stage === 'manage') {
     const state = signedOut ? 'Signed out' : status.state === 'syncing' ? 'Syncing…' : status.error ? 'Not reached' : status.paused ? 'Paused' : 'Connected';

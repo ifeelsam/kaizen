@@ -11,6 +11,7 @@ const RESERVED = new Set(['id', 'updated_at', 'deleted', 'seq']);
 const CURSOR = 'sync_cursor';
 const LAST_SYNC = 'sync_last_at';
 const PAUSED = 'sync_paused';
+const CATCHING_UP = 'sync_catching_up';
 
 async function getState(db: Db, key: string) {
   return (await db.all<{ value: string }>('SELECT value FROM local_state WHERE key = ?', [key]))[0]?.value ?? null;
@@ -28,13 +29,32 @@ export async function lastSyncAt(db: Db): Promise<number | null> {
 export const isPaused = async (db: Db) => (await getState(db, PAUSED)) === '1';
 export const setPaused = (db: Db, on: boolean) => setState(db, PAUSED, on ? '1' : '0');
 
+/** The plan is here but the history of this account has not all arrived yet. Survives a restart. */
+export const isCatchingUp = async (db: Db) => (await getState(db, CATCHING_UP)) === '1';
+
+/**
+ * Puts an account's plan on a new phone before anything else, so it can be used while the first sync brings the rest.
+ * The pull position stays at the start: that sync meets these rows again and leaves them as they are.
+ */
+export async function receivePlan(db: Db, records: SyncRecord[], now: number): Promise<void> {
+  await db.exec('PRAGMA foreign_keys = OFF');
+  try {
+    await db.transaction(async () => {
+      await applyRecords(db, records, now);
+      await setState(db, CATCHING_UP, '1');
+    });
+  } finally {
+    await db.exec('PRAGMA foreign_keys = ON');
+  }
+}
+
 /**
  * Call when the phone is connected to a server account (a new one, or a different one). Forgets the pull position and
  * queues every row, so what is already on the phone goes up and what is on the server comes down.
  */
 export async function connectAccount(db: Db, now: number): Promise<void> {
   await db.transaction(async () => {
-    await db.run('DELETE FROM local_state WHERE key IN (?, ?, ?)', [CURSOR, LAST_SYNC, PAUSED]);
+    await db.run('DELETE FROM local_state WHERE key IN (?, ?, ?, ?)', [CURSOR, LAST_SYNC, PAUSED, CATCHING_UP]);
     for (const table of SYNCED_TABLES) {
       await db.run(`INSERT INTO outbox (table_name, row_id, queued_at) SELECT '${table}', id, ? FROM ${table} WHERE 1 ON CONFLICT (table_name, row_id) DO UPDATE SET queued_at = excluded.queued_at`, [now]);
     }
@@ -43,7 +63,7 @@ export async function connectAccount(db: Db, now: number): Promise<void> {
 
 /** Forgets the server: stops syncing and clears the position. The data stays on the phone. */
 export async function disconnectAccount(db: Db): Promise<void> {
-  await db.run('DELETE FROM local_state WHERE key IN (?, ?, ?)', [CURSOR, LAST_SYNC, PAUSED]);
+  await db.run('DELETE FROM local_state WHERE key IN (?, ?, ?, ?)', [CURSOR, LAST_SYNC, PAUSED, CATCHING_UP]);
 }
 
 /** One sync round: push what changed here, then pull what changed elsewhere. Safe to run again at any point. `onRows` hears the table of every row sent or received. */
@@ -54,6 +74,7 @@ export async function syncOnce(db: Db, transport: Transport, opts: { now?: () =>
   await pull(db, transport, report, now, opts.onRows);
   report.at = now();
   await setState(db, LAST_SYNC, String(report.at));
+  await db.run('DELETE FROM local_state WHERE key = ?', [CATCHING_UP]);
   return report;
 }
 

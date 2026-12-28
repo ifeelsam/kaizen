@@ -14,6 +14,7 @@ import { HealthOffer } from '../onboarding/HealthOffer';
 import { isOnboarded } from '../onboarding/save';
 import { loadSettings } from '../settings/db';
 import { startServerSync } from '../sync/runtime';
+import { useSyncStatus } from '../sync/useSync';
 import type { Units } from '../units/convert';
 import { AppContext } from '../state';
 import { color } from '../theme';
@@ -39,6 +40,10 @@ export default function RootLayout() {
     const sub = AppState.addEventListener('change', (s) => s === 'active' && void runHealthSync(ready.app));
     return () => sub.remove();
   }, [ready?.app]); // eslint-disable-line react-hooks/exhaustive-deps -- once per opened database
+  const catchingUp = useSyncStatus().catchingUp !== null;
+  useEffect(() => {
+    if (ready && !catchingUp) void runHealthSync(ready.app); // it waits while an account's history is on its way
+  }, [catchingUp]); // eslint-disable-line react-hooks/exhaustive-deps -- only when that ends
   // The server: sync when the app opens, comes back to the front, and every 15 minutes (does nothing until one is connected).
   useEffect(() => {
     if (!ready) return;

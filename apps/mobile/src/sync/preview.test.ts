@@ -3,9 +3,9 @@ import { migrate } from '../db/migrate';
 import { createStore, type Store } from '../db/store';
 import { memoryDb } from '../db/testDb';
 import type { Db } from '../db/types';
-import { connectAccount, disconnectAccount, isPaused, setPaused, syncOnce } from './engine';
+import { connectAccount, disconnectAccount, isCatchingUp, isPaused, receivePlan, setPaused, syncOnce } from './engine';
 import { FakeServer } from './fakeServer';
-import { groupOf, keepPlan, localSummary, previewServer } from './preview';
+import { groupOf, keepPlan, localSummary, previewServer, replay } from './preview';
 
 const T0 = 1_797_300_000_000;
 let server: FakeServer;
@@ -43,7 +43,7 @@ describe('looking at an account before syncing', () => {
 
     const found = await previewServer(server.transport());
     expect(found).toMatchObject({ plan: { id, name: 'Push / Pull / Legs', days: 3, minutes: 45, goal: 'lose' }, workouts: 1, meals: 1, weighIns: 1, changedAt: T0 + 5000 });
-    expect(found).toEqual(local); // both sides are described the same way
+    expect(found).toMatchObject(local); // both sides are described the same way
   });
 
   it('reads every page, and counts a row once when it changes between pages', async () => {
@@ -132,5 +132,60 @@ describe('progress and pausing', () => {
     await setPaused(db, true);
     await connectAccount(db, T0);
     expect(await isPaused(db)).toBe(false);
+  });
+});
+
+describe('the plan first, the history behind it', () => {
+  async function account() {
+    const old = await phone();
+    const { id } = await plan(old.store, 'Full body', 'gain', [0, 2]);
+    for (let i = 0; i < 700; i++) await old.store.insert('weigh_ins', { measured_at: T0 + i, weight_kg: 80 });
+    await syncOnce(old.db, server.transport());
+    const fresh = await phone(T0 + 9000);
+    await connectAccount(fresh.db, T0 + 9000);
+    await receivePlan(fresh.db, (await previewServer(server.transport())).planRecords, T0 + 9000);
+    return { id, fresh };
+  }
+
+  it('the plan can be used at once, and nothing is queued to go back up', async () => {
+    const { id, fresh } = await account();
+    expect((await localSummary(fresh.db)).plan).toMatchObject({ id, name: 'Full body', days: 2 });
+    expect((await localSummary(fresh.db)).weighIns).toBe(0);
+    expect(await isCatchingUp(fresh.db)).toBe(true);
+    expect(await fresh.db.all('SELECT * FROM outbox')).toEqual([]);
+  });
+
+  it('a sync that is cut off is still catching up; the next one finishes and keeps what was changed meanwhile', async () => {
+    const { id, fresh } = await account();
+    await fresh.store.update('programs', id, { name: 'Mine now' });
+    await fresh.store.insert('weigh_ins', { measured_at: T0 + 9999, weight_kg: 81 });
+    const t = server.transport();
+    let pages = 0;
+    await expect(syncOnce(fresh.db, { ...t, pull: (since, limit) => (pages++ ? Promise.reject(new Error('offline')) : t.pull(since, limit)) })).rejects.toThrow('offline');
+    expect(await isCatchingUp(fresh.db)).toBe(true);
+    await syncOnce(fresh.db, t);
+    expect(await isCatchingUp(fresh.db)).toBe(false);
+    expect(await localSummary(fresh.db)).toMatchObject({ plan: { name: 'Mine now' }, weighIns: 701 });
+    expect(await fresh.db.all('SELECT * FROM outbox')).toEqual([]);
+  });
+
+  it('does not download again what the review read, and still picks up what changed since', async () => {
+    const { fresh } = await account();
+    const t = server.transport();
+    const { pages } = await previewServer(t);
+    const other = await phone(T0 + 20_000);
+    await syncOnce(other.db, t);
+    await other.store.insert('weigh_ins', { measured_at: T0 + 20_000, weight_kg: 82 });
+    await syncOnce(other.db, t);
+    const asked: number[] = [];
+    await syncOnce(fresh.db, replay(pages, { ...t, pull: (since, limit) => (asked.push(since), t.pull(since, limit)) }));
+    expect(asked).toEqual([Math.max(...[...pages.values()].map((p) => p.next_seq))]);
+    expect((await localSummary(fresh.db)).weighIns).toBe(701);
+  });
+
+  it('disconnecting ends it', async () => {
+    const { fresh } = await account();
+    await disconnectAccount(fresh.db);
+    expect(await isCatchingUp(fresh.db)).toBe(false);
   });
 });

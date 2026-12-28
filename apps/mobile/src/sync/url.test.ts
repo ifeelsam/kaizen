@@ -90,6 +90,9 @@ describe('splitInvite', () => {
     expect(splitInvite(' https://fit.example.com/invite/abc-123?x=1 ')).toEqual({ address: 'https://fit.example.com', invite: 'abc-123' });
     expect(splitInvite('192.168.1.5:8420/kaizen/invite/t0k')).toEqual({ address: '192.168.1.5:8420/kaizen', invite: 't0k' });
   });
+  it('finds the link inside the message it was sent in', () => {
+    expect(splitInvite('Join me on Kaizen!\nhttps://fit.example.com/invite/abc_1-Z. See you there')).toEqual({ address: 'https://fit.example.com', invite: 'abc_1-Z' });
+  });
   it('leaves a plain address alone', () => {
     expect(splitInvite('https://fit.example.com')).toBeNull();
     expect(splitInvite('https://fit.example.com/invite/')).toBeNull();

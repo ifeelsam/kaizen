@@ -39,7 +39,9 @@ I checked: 11 data tests (ids exist, templates cover 2 to 6 days, food numbers a
 - [ ] "Open Today" shows the Health Connect sheet once; the types you switch on are the ones Android asks about
 - [ ] Turn the reminder on: Android asks for permission, and the reminder arrives on the next training day
 - [ ] "Connect my server" on a wiped phone brings your plan and history back
-- [ ] Paste an invite link as the server address: the code is filled in and the account is made
+- [ ] Copy an invite message from a chat app, tap "Paste invite": the code is filled in and the account is made
+- [ ] Sign in on a wiped phone: Today opens at once with your plan, and the history arrives while you use it
+- [ ] With Health Connect allowed right after that, no weigh-in or workout shows up twice
 - [ ] Turn off Wi-Fi during a sync, then turn it on and tap "Resume sync": it completes
 - [ ] Settings, Manage: with automatic sync off nothing uploads until "Sync now"
 - [ ] Health Connect, "Allow all": Android's own screen still asks, and the switches show what you allowed

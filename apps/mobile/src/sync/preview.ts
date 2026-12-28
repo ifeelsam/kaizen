@@ -59,18 +59,33 @@ function summarise(all: Row[]): Summary {
   };
 }
 
+type Page = Awaited<ReturnType<Transport['pull']>>;
+/** An account as it was read for the review. The pages are kept so the sync after it does not download them again. */
+export type Found = Summary & { planRecords: SyncRecord[]; pages: Map<number, Page> };
+
+/** Pulls from pages already read, then asks the server for whatever came after them. */
+export const replay = (pages: Found['pages'], transport: Transport): Transport => ({
+  ...transport,
+  pull: async (since, limit) => {
+    const page = pages.get(since);
+    return page ? { ...page, has_more: true } : transport.pull(since, limit);
+  },
+});
+
 /** Reads an account without changing anything here or there. */
-export async function previewServer(transport: Transport): Promise<Summary> {
-  // ponytail: downloads the account once to look and once more to sync; a summary endpoint would save that for very long histories
-  const all = new Map<string, Row>();
+export async function previewServer(transport: Transport): Promise<Found> {
+  const pages: Found['pages'] = new Map();
+  const all = new Map<string, SyncRecord>();
   for (let since = 0; ; ) {
     const page = await transport.pull(since, 500);
     for (const r of page.records) all.set(`${r.table}/${r.id}`, r); // a row changed meanwhile comes twice: the later one counts
+    if (page.next_seq > since) pages.set(since, page);
     if (!page.has_more) break;
     if (page.next_seq <= since) throw new Error('The server says there is more but the sync position is not advancing.');
     since = page.next_seq;
   }
-  return summarise([...all.values()]);
+  const found = [...all.values()];
+  return { ...summarise(found), planRecords: found.filter((r) => groupOf(r.table) === 'plan'), pages };
 }
 
 export async function localSummary(db: Db): Promise<Summary> {

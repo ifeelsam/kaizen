@@ -58,7 +58,7 @@ export default function Today() {
     setPlanned({ dayId: d.id, name: muscles.length ? `${d.name} · ${muscles.join(' and ')}` : d.name, sub: `${d.exercises.length} exercises · ${sessionMinutes(d.exercises)} min${slot.short ? ' (short)' : ''}`, short: slot.short, date });
   }, [app]);
   // Load when the tab opens (the first screen after onboarding is never "focused" afresh) and each time it gains focus.
-  const { dataVersion } = useSyncStatus(); // a sync that brought in rows reloads the screen
+  const { dataVersion, catchingUp, error: syncError } = useSyncStatus(); // a sync that brought in rows reloads the screen
   useEffect(() => void load(), [load, dataVersion]);
   useFocusEffect(useCallback(() => void load(), [load]));
 
@@ -110,6 +110,22 @@ export default function Today() {
             </Pressable>
           </View>
         </Rise>
+
+        {catchingUp ? (
+          <Pressable accessibilityRole="button" onPress={() => router.push('/server')} style={{ marginTop: 14, borderRadius: 18, backgroundColor: color.surface1, paddingHorizontal: 16, paddingVertical: 12, gap: 9 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+              <T v="strong" style={{ flexShrink: 1 }}>{syncError ? 'Your history is still on the server' : 'Bringing your history over'}</T>
+              {!syncError && catchingUp.percent !== null ? <T v="muted" style={{ fontVariant: ['tabular-nums'] }}>{catchingUp.percent}%</T> : null}
+            </View>
+            {syncError ? (
+              <T v="muted">{syncError.code === 'unauthorized' ? 'Sign in again to bring it over.' : 'Kaizen keeps trying. You can use the app meanwhile.'}</T>
+            ) : catchingUp.percent === null ? null : (
+              <View style={{ height: 4, borderRadius: 2, backgroundColor: color.surface2, overflow: 'hidden' }}>
+                <View style={{ width: `${catchingUp.percent}%`, height: '100%', backgroundColor: color.lime }} />
+              </View>
+            )}
+          </Pressable>
+        ) : null}
 
         <View style={{ marginTop: 20, flexDirection: 'row', alignItems: 'center', gap: 22 }}>
           <Rings size={168} fractions={fr} label={`Calories ${pct(fr[0])} percent, protein ${pct(fr[1])} percent, steps ${pct(fr[2])} percent of today's targets`} />

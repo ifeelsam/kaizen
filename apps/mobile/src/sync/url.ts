@@ -39,7 +39,7 @@ export function isHomeNetworkAddress(url: string): boolean {
 
 /** An invite link pasted as the server address: the server's part of it, and the code. */
 export function splitInvite(typed: string): { address: string; invite: string } | null {
-  const m = /^(.+?)\/invite\/([^/?#\s]+)/.exec(typed.trim());
+  const m = /(\S+?)\/invite\/([\w-]+)/.exec(typed);
   return m ? { address: m[1]!, invite: m[2]! } : null;
 }
 
