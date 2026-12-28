@@ -28,6 +28,12 @@ export function maintenanceKcal(body: Body, activity: ActivityLevel): number {
   return Math.round(bmr(body) * ACTIVITY_FACTOR[activity]);
 }
 
+/**
+ * Maintenance from body weight alone, 32 kcal per kg: the starting guess when sex, age and height were not asked.
+ * What people eat and weigh soon gives a better number (adaptiveMaintenance), and they can edit it.
+ */
+export const maintenanceFromWeight = (weightKg: number) => Math.round(weightKg * 32);
+
 /** Weekly paces (kg) offered for a goal. Losing is capped at 1% of body weight a week; the slowest pace is always offered. */
 export function paceOptions(goal: Goal, weightKg: number): number[] {
   if (goal === 'maintain') return [0];

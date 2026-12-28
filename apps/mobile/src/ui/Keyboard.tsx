@@ -6,9 +6,9 @@ import { color } from '../theme';
  * Lifts a screen above the on-screen keyboard. The app draws edge to edge, where Android no longer resizes the window for
  * the keyboard, so every screen with text fields needs this (on both Android and iPhone, hence `padding` on both).
  */
-export function KeyboardFrame({ children }: { children: ReactNode }) {
+export function KeyboardFrame({ children, transparent }: { children: ReactNode; transparent?: boolean }) {
   return (
-    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: color.bg }}>
+    <KeyboardAvoidingView behavior="padding" pointerEvents={transparent ? 'box-none' : 'auto'} style={{ flex: 1, backgroundColor: transparent ? 'transparent' : color.bg }}>
       {children}
     </KeyboardAvoidingView>
   );

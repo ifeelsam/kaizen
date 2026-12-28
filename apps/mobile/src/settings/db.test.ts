@@ -10,8 +10,8 @@ import { dismissedSuggestion, dismissSuggestion, loadSettings, saveSettings } fr
 
 const NOW = new Date(2026, 11, 14, 9).getTime();
 const answers: Answers = {
-  sex: 'male', ageYears: 30, heightCm: 180, weightKg: 80, goal: 'lose', goalWeightKg: 74, paceKgPerWeek: 0.5, activity: 'moderate',
-  kcalTarget: 2210, proteinG: 160, experience: 'beginner', daysPerWeek: 3, minutesPerSession: 60, equipment: 'gym', templateId: 'fullbody-3', weekdays: [0, 2, 4], startWeekday: 0, reminderTime: null,
+  weightKg: 80, goal: 'lose', goalWeightKg: 74, paceKgPerWeek: 0.5,
+  kcalTarget: 2210, proteinG: 160, stepsTarget: 5000, units: 'metric', experience: 'beginner', daysPerWeek: 3, minutesPerSession: 60, equipment: 'gym', templateId: 'fullbody-3', weekdays: [0, 2, 4], startWeekday: 0, reminderTime: null,
 };
 
 let db: Db;
@@ -34,7 +34,7 @@ describe('loadSettings', () => {
     await saveOnboarding(store, answers, '2026-12-14', NOW);
     expect(await loadSettings(db)).toMatchObject({
       goal: 'lose', paceKgPerWeek: 0.5, goalKg: 74, kcal: 2210, protein: 160, stepsTarget: 5000, defaultRestS: 90, units: 'metric',
-      activity: 'moderate', sex: 'male', heightCm: 180, birthDate: '1996-07-01', programName: 'Full body × 3',
+      activity: null, sex: null, heightCm: null, birthDate: null, programName: 'Full body × 3',
     });
   });
 });

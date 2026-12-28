@@ -243,16 +243,15 @@ Onboarding, goal setting and the program picker are the biggest gaps; they decid
 
 ### Onboarding, in order
 
-1. **Where your data lives:** connect to a server (type the address or scan a QR code from the web dashboard) or use this phone only and connect later.
-2. **Sign in** or accept an invite link.
-3. **About you:** sex, age, height and weight. Weight and height prefill from Health Connect when you allow it.
-4. **Goal:** lose fat, maintain or build muscle, then a pace shown in kg per week and an estimated date.
-5. **Targets:** calories from the Mifflin–St Jeor formula times an activity level (taken from your average steps when Health Connect is on), plus a protein target. Every number is editable.
-6. **Training:** experience, days per week, minutes per session, equipment (full gym, home dumbbells, bodyweight).
-7. **Program:** one recommended split and two alternatives, with a preview of the week. Pick a start day and drag days around right there.
-8. **Health Connect:** permissions per data type, background reads and an optional history import.
-9. **Reminders:** a workout reminder time; meal nudges off by default.
-10. **Land on Today**, with the first workout ready.
+Rebuilt from Sam's screens in December 2026. The first step used to be connecting a server, and sex, age, height and activity used to be asked.
+
+1. **Welcome:** build a plan on this phone, or restore one from your server (sign in or use an invite).
+2. **Goal:** build muscle, lose fat or stay fit, and whether to track nutrition. Without nutrition, step 5 is skipped.
+3. **Training setup:** equipment, experience and minutes per session.
+4. **Your week:** pick 2 to 6 days and see the dated workouts. Change the split, the first workout and the reminder here. Training days before the first workout are saved as rest days.
+5. **Targets:** current and goal weight, pace, calories, protein and steps, all editable. Calories start from 32 kcal per kg, adjusted for the pace; adaptive targets correct them from real logs later.
+6. **Review:** every choice, each with an edit button.
+7. **Today**, with Health Connect offered once in a sheet: one switch per data type, all off to start.
 
 ### Program picker
 

@@ -141,7 +141,7 @@ export default function SettingsScreen() {
               <T v="strong" style={{ fontSize: 15 }}>Workout reminder</T>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 <Chip label="Off" selected={s.reminderTime === null} onPress={() => void setReminder(null)} />
-                {REMINDER_TIMES.map((t) => <Chip key={t} label={t} selected={s.reminderTime === t} onPress={() => void setReminder(t)} />)}
+                {(s.reminderTime && !REMINDER_TIMES.includes(s.reminderTime) ? [...REMINDER_TIMES, s.reminderTime].sort() : REMINDER_TIMES).map((t) => <Chip key={t} label={t} selected={s.reminderTime === t} onPress={() => void setReminder(t)} />)}
               </View>
               <T v="muted">One nudge on training days, at this time, following your plan and any swapped days.</T>
             </View>

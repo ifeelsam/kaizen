@@ -13,8 +13,7 @@ const T0 = Date.UTC(2026, 11, 14, 9, 0, 0); // Mon 14 Dec 2026, 09:00
 const MON = '2026-12-14', WED = '2026-12-16';
 
 const answers: Answers = {
-  sex: 'male', ageYears: 30, heightCm: 180, weightKg: 80, goal: 'maintain', goalWeightKg: null, paceKgPerWeek: 0,
-  activity: 'moderate', kcalTarget: 2700, proteinG: 130, experience: 'beginner', daysPerWeek: 3, minutesPerSession: 90,
+  weightKg: 80, goal: 'maintain', goalWeightKg: null, paceKgPerWeek: 0, kcalTarget: 2700, proteinG: 130, stepsTarget: 5000, units: 'metric', experience: 'beginner', daysPerWeek: 3, minutesPerSession: 90,
   equipment: 'gym', templateId: 'fullbody-3', weekdays: [0, 2, 4], startWeekday: 0, reminderTime: null,
 };
 

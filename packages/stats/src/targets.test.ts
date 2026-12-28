@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACTIVITY_FACTOR, bmr, dailyKcalTarget, estimatedDate, maintenanceKcal, paceOptions, proteinTarget } from './targets';
+import { ACTIVITY_FACTOR, bmr, dailyKcalTarget, estimatedDate, maintenanceKcal, paceOptions, proteinTarget, maintenanceFromWeight } from './targets';
 
 const man = { sex: 'male', weightKg: 80, heightCm: 180, ageYears: 30 } as const;
 const woman = { sex: 'female', weightKg: 60, heightCm: 165, ageYears: 28 } as const;
@@ -92,5 +92,12 @@ describe('estimatedDate', () => {
   });
   it('does not care which way round: pace is a size', () => {
     expect(estimatedDate(70, 80, 0.5, '2026-12-14')).toBe('2027-05-03');
+  });
+});
+
+describe('maintenanceFromWeight', () => {
+  it('is 32 kcal for each kg', () => {
+    expect(maintenanceFromWeight(70)).toBe(2240);
+    expect(maintenanceFromWeight(82.4)).toBe(2637);
   });
 });

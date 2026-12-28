@@ -1,3 +1,4 @@
+import { DMSans_400Regular, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
 import { PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold, useFonts } from '@expo-google-fonts/plus-jakarta-sans';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -9,6 +10,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { startBackgroundSync } from '../background/task';
 import { getApp, type App } from '../db/open';
 import { runHealthSync } from '../health/runtime';
+import { HealthOffer } from '../onboarding/HealthOffer';
 import { isOnboarded } from '../onboarding/save';
 import { loadSettings } from '../settings/db';
 import { startServerSync } from '../sync/runtime';
@@ -23,7 +25,8 @@ SplashScreen.preventAutoHideAsync();
 export const unstable_settings = { initialRouteName: '(tabs)' };
 
 export default function RootLayout() {
-  const [loaded] = useFonts({ PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold });
+  const [loaded] = useFonts({ DMSans_400Regular, DMSans_700Bold, PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold });
+  const [offerHealth, setOfferHealth] = useState(false);
   const [ready, setReady] = useState<{ app: App; onboarded: boolean; units: Units } | null>(null);
   useEffect(() => {
     getApp().then(async (app) => setReady({ app, onboarded: await isOnboarded(app.db), units: (await loadSettings(app.db))?.units ?? 'metric' }));
@@ -50,7 +53,7 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: color.bg }}>
     <SafeAreaProvider>
-      <AppContext.Provider value={{ app: ready.app, onboarded: ready.onboarded, units: ready.units, setUnits: (units) => setReady({ ...ready, units }), finishOnboarding: () => setReady({ ...ready, onboarded: true }), startOver: () => setReady({ ...ready, onboarded: false, units: 'metric' }) }}>
+      <AppContext.Provider value={{ app: ready.app, onboarded: ready.onboarded, units: ready.units, setUnits: (units) => setReady((r) => r && { ...r, units }), finishOnboarding: () => { setReady((r) => r && { ...r, onboarded: true }); setOfferHealth(true); }, startOver: () => setReady((r) => r && { ...r, onboarded: false, units: 'metric' }) }}>
         <StatusBar style="light" />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }}>
           <Stack.Protected guard={ready.onboarded}>
@@ -78,6 +81,7 @@ export default function RootLayout() {
           </Stack.Protected>
         </Stack>
         {ready.onboarded ? <LiveIsland /> : null}
+        {ready.onboarded && offerHealth ? <HealthOffer onClose={() => setOfferHealth(false)} /> : null}
       </AppContext.Provider>
     </SafeAreaProvider>
     </GestureHandlerRootView>

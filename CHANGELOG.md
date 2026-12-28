@@ -4,6 +4,20 @@ All notable changes to Kaizen. The format follows [Keep a Changelog](https://kee
 
 ## [Unreleased]
 
+### Changed
+- **New onboarding.** Welcome, goal, training setup, your week, targets and a plan to review before you start. You see the dated workouts and their exercises as you pick days, and every choice can be edited from the last screen.
+- Nutrition is optional: turn it off and setup is four steps with no weight or food questions.
+- Setup no longer asks for sex, age, height or activity. Starting calories come from your weight, goal and pace, and you can type over them.
+- Daily steps, kg or lb, the first workout day and a reminder at any half hour are now part of setup. Health Connect is offered once, over Today, right after it.
+- "Restore from my server" is on the first screen.
+
+### Added
+- An Upper / Lower / Upper split for 3 days a week.
+
+### Fixed
+- Choosing a first workout later in the week no longer leaves the training days before it on the plan.
+- Restoring an account that uses pounds shows pounds straight away.
+
 ### Server
 - The dashboard has the Kaizen logo, on its pages and in the browser tab. On a phone its menu sits under the logo instead of stacking in a column.
 - **Link previews.** Sharing your server's address in a chat shows a Kaizen card. An invite link shows a ticket and who sent it, "Sam invited you to Kaizen", and so does the page it opens.

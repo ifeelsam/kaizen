@@ -38,6 +38,8 @@ Added after the first build (not in the mockups, decided with Sam):
 - **Workout states on Today** (`TodayLive`, `TodayRest`, `TodayDone`, and the rules in `WorkoutStates`). While a workout runs, the "Start" card on Today moves to when you started, with a pulsing pink dot, "IN PROGRESS · time" (or "RESTING · time LEFT"), a bar per exercise and Resume; the Log food / Weigh in dock becomes the workout bar (a ring with the exercise photo, or the rest countdown, the exercise and set, and a pink chevron) beside a lime +; the Train tab is pink with a dot. When it is finished the card becomes a summary (time range, minutes, sets, records) that opens the Done screen and the normal dock returns. All of it reads one source, the session row (`apps/mobile/src/workout/snapshot.ts`). The Android ongoing notification (`apps/mobile/modules/workout-notification`) shows the same exercise, set and clock (or rest countdown) while the app is in the background; on iPhone it is a Live Activity on the Lock Screen and in the Dynamic Island, in the system font.
 - **Exercise guide** (`BExercise`): built, without the "Watch for" tip (the library has no tips).
 
+- **Onboarding** has its own look (from Sam's Kaizen screens, December 2026), built in `apps/mobile/src/onboarding/`. Colours, icons and sizes are in `ui.tsx`, photos in `apps/mobile/assets/onboarding/`. Font DM Sans 400 and 700 (SIL OFL), lime `#D2FF43`, background `#0B0B0C`, cards `#1B1B1E`, grey `#AAA9AE`, blue `#82CFFF`, rose `#FF8098`. Titles end in a lime full stop. Spacing follows the screen height, with tighter steps under 842, 815, 780 and 710.
+
 ## Tokens
 
 | Token | Value | Use |

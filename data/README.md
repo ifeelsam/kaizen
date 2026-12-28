@@ -8,7 +8,7 @@ Regenerate everything with `pnpm --filter @fitness/data build` (downloads the ex
 | `foods.txt` → `foods.json` | Written by hand | Starter list of everyday and Indian foods, per 100 g, with portions (katori, roti, bowl). These lead the list and win when a name is taken. |
 | `sources/ifct2017.csv` → `foods.json` | [Indian Food Composition Tables 2017](https://www.nin.res.in/) (ICMR-National Institute of Nutrition), through the MIT-licensed npm package `@ifct2017/compositions` | 542 raw ingredients per 100 g. Energy is in kilojoules in the source and converted to kcal; grains, legumes, meat, poultry and fish are named "..., raw". |
 | `sources/indb.json` → `foods.json` | [Indian Nutrient Databank (INDB)](https://github.com/lindsayjaacks/Indian-Nutrient-Databank-INDB-), `INDB.xlsx` | 1,014 cooked dishes per 100 g, each with one household serving ("bowl", "piece") whose weight is worked out from the per-serving figures. |
-| `templates.src.mjs` → `templates.json` | Written by hand | Ten program templates for 2 to 6 days a week, matching the program picker table. |
+| `templates.src.mjs` → `templates.json` | Written by hand | Program templates for 2 to 6 days a week, matching the program picker table. |
 | `version.json` | Hash of exercises and foods | The app reloads its catalog tables when this changes. |
 
 ## Foods: check before you rely on them

@@ -27,22 +27,19 @@ I checked: 11 data tests (ids exist, templates cover 2 to 6 days, food numbers a
 - [ ] Second launch is as fast as before (catalog version unchanged, nothing reloads)
 - [ ] **Foods list is approximate.** Skim `data/foods.txt` for dishes you eat daily (your dal, your rotis) and correct the numbers to your recipes
 
-## Step 4: onboarding
+## Onboarding (rebuilt December 2026)
 
-I checked: all the logic with tests (targets maths, program building, weekday assignment, saving, validation, 71 mobile tests), typecheck, `expo-doctor`, and the Android bundle. **I could not run the screens at all** (no phone or emulator here), so layout, animation and keyboard behaviour are all unseen. Expect to find rough edges.
+**Checked on a scratch Android emulator (release build):** each screen next to its mockup; typed weights, calories and steps saved as typed; training only; a first workout later in the week; kg and lb; the reminder; editing from the review and going back; signing in to a new server, then wiping the app and restoring the plan from it; updating from 0.16.0 with data kept; a small phone (360 x 640), a Pixel size and 1.3x text.
 
-- [ ] Fresh install opens onboarding, not the tabs
-- [ ] Progress bar at the top fills one step at a time; Back works from every step except the first
-- [ ] Each step's content rises in; with Android's "Remove animations" on, it just appears
-- [ ] **About you:** the keyboard does not cover the field you are typing in; typing `72,5` (comma) works; typing `500` snaps to the maximum when you leave the field; leaving it empty puts the old number back; − and + step weight by 0.5
-- [ ] **Goal:** choosing "Lose fat" fills a goal weight 5 kg below yours and pace 0.5; a goal weight above yours shows a red message and blocks Continue; the estimated date looks right
-- [ ] **Targets:** calories match your own calculation (BMR × activity − 550 for 0.5 kg a week); typing over calories/protein shows "Reset to suggested"; changing activity afterwards resets typed numbers; a very low target shows the "held at a safe floor" note
-- [ ] **Training → Program:** only templates for your chosen number of days show, with the recommended one first; you must pick exactly that many weekdays; "First session on" rotates the week (the "Your week" strip shows which session lands on which day)
-- [ ] **Reminders:** chips select; the note says reminders switch on later (nothing is scheduled yet)
-- [ ] "Start training" lands on the Today tab, and killing and reopening the app now goes straight to the tabs
-- [ ] Android back button during onboarding does not exit to a blank screen or a tab
+**Not checked:** a real phone, any iPhone, TalkBack, and Health Connect with real data.
 
-Known gaps in this step (by design, see the plan): no sign-in (needs the server), no Health Connect step or prefill (step 10), reminders are saved but not scheduled (notifications arrive in phase 4), units are metric only (Settings, step 11), and you pick training days with chips rather than dragging (the drag-to-swap week strip is built on the Train tab in step 5).
+- [ ] Fresh install opens the welcome screen, and the photos are sharp and load at once
+- [ ] Type a weight with your own keyboard, with a decimal point and with a comma: no digits are lost
+- [ ] The keyboard does not cover the field you are typing in on "Your targets"
+- [ ] "Open Today" shows the Health Connect sheet once; the types you switch on are the ones Android asks about
+- [ ] Turn the reminder on: Android asks for permission, and the reminder arrives on the next training day
+- [ ] "Restore from my server" on a wiped phone brings your plan and history back
+- [ ] Update from 0.16.0 without uninstalling: no onboarding, and everything is still there
 
 ## Step 5: Train tab
 

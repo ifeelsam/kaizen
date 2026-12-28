@@ -11,16 +11,14 @@ let store: Store;
 const NOW = Date.UTC(2026, 11, 14, 9, 0, 0);
 
 const answers: Answers = {
-  sex: 'male',
-  ageYears: 30,
-  heightCm: 180,
   weightKg: 80,
   goal: 'lose',
   goalWeightKg: 74,
   paceKgPerWeek: 0.5,
-  activity: 'moderate',
   kcalTarget: 2210,
   proteinG: 160,
+  stepsTarget: 8000,
+  units: 'metric',
   experience: 'beginner',
   daysPerWeek: 3,
   minutesPerSession: 60,
@@ -80,16 +78,37 @@ describe('saveOnboarding', () => {
     await saveOnboarding(store, answers, '2026-12-14', NOW);
     const [p] = await all<Record<string, unknown>>('SELECT * FROM profile');
     expect(p).toMatchObject({
-      sex: 'male', height_cm: 180, goal: 'lose', pace_kg_per_week: 0.5, goal_weight_kg: 74, activity_level: 'moderate',
+      goal: 'lose', pace_kg_per_week: 0.5, goal_weight_kg: 74, steps_target: 8000, sex: null, birth_date: null, height_cm: null, activity_level: null,
       kcal_target: 2210, protein_g_target: 160, experience: 'beginner', days_per_week: 3, minutes_per_session: 60,
       equipment: 'gym', reminder_time: '07:30', onboarded_at: NOW, default_rest_s: 90, units: 'metric',
     });
   });
 
-  it('turns age into a mid-year birth date, so it is never more than six months off', async () => {
-    await saveOnboarding(store, answers, '2026-12-14', NOW);
-    const [p] = await all<{ birth_date: string }>('SELECT birth_date FROM profile');
-    expect(p!.birth_date).toBe('1996-07-01');
+  it('training only: no weight, no targets, no weigh-in, but the goal and the program are saved', async () => {
+    await saveOnboarding(store, { ...answers, weightKg: null, goalWeightKg: null, paceKgPerWeek: 0, kcalTarget: null, proteinG: null, stepsTarget: null }, '2026-12-14', NOW);
+    const [p] = await all<Record<string, unknown>>('SELECT * FROM profile');
+    expect(p).toMatchObject({ goal: 'lose', goal_weight_kg: null, kcal_target: null, protein_g_target: null, steps_target: null, days_per_week: 3 });
+    expect(await all('SELECT 1 FROM weigh_ins')).toEqual([]);
+    expect((await all('SELECT 1 FROM program_days')).length).toBe(3);
+  });
+
+  it('keeps the chosen unit', async () => {
+    await saveOnboarding(store, { ...answers, units: 'imperial' }, '2026-12-14', NOW);
+    expect(await all('SELECT units FROM profile')).toEqual([{ units: 'imperial' }]);
+  });
+
+  it('rests the training days that come before the first workout', async () => {
+    // Monday the 14th, first workout on Friday: this Monday and Wednesday are off, next Monday is not.
+    await saveOnboarding(store, { ...answers, startWeekday: 4 }, '2026-12-14', NOW);
+    expect(await all('SELECT date, is_rest, program_day_id FROM schedule_overrides ORDER BY date')).toEqual([
+      { date: '2026-12-14', is_rest: 1, program_day_id: null },
+      { date: '2026-12-16', is_rest: 1, program_day_id: null },
+    ]);
+  });
+
+  it('rests nothing when the first workout is the next training day, across a week end too', async () => {
+    await saveOnboarding(store, { ...answers, startWeekday: 0 }, '2026-12-19', NOW); // Saturday, starts Monday
+    expect(await all('SELECT 1 FROM schedule_overrides')).toEqual([]);
   });
 
   it('records the first weigh-in in kg', async () => {
@@ -114,7 +133,7 @@ describe('saveOnboarding', () => {
   it('queues everything it wrote in the outbox', async () => {
     await saveOnboarding(store, answers, '2026-12-14', NOW);
     const rows = (t: string) => all<{ n: number }>(`SELECT count(*) n FROM ${t}`).then((r) => r[0]!.n);
-    const expected = (await rows('profile')) + (await rows('weigh_ins')) + (await rows('programs')) + (await rows('program_days')) + (await rows('program_day_exercises'));
+    const expected = (await rows('profile')) + (await rows('weigh_ins')) + (await rows('programs')) + (await rows('program_days')) + (await rows('program_day_exercises')) + (await rows('schedule_overrides'));
     expect(await rows('outbox')).toBe(expected);
   });
 
@@ -132,11 +151,11 @@ describe('saveOnboarding', () => {
   });
 
   it.each([
-    ['height NaN', { heightCm: Number.NaN }, /height/],
-    ['height too small', { heightCm: 20 }, /height/],
-    ['age under 14', { ageYears: 9 }, /age/],
     ['weight not a number', { weightKg: Infinity }, /weight/],
-    ['unknown sex', { sex: 'x' as never }, /sex/],
+    ['steps absurd', { stepsTarget: 5 }, /steps/],
+    ['unknown unit', { units: 'stone' as never }, /units/],
+    ['a goal weight with no weight', { weightKg: null }, /weight/],
+    ['a start day that is not a training day', { startWeekday: 5 }, /start/],
     ['calories absurd', { kcalTarget: 100 }, /calories/],
     ['protein negative', { proteinG: -5 }, /protein/],
     ['lose goal above current weight', { goalWeightKg: 85 }, /goal weight/],

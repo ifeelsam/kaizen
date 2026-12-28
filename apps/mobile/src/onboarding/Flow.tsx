@@ -1,116 +1,111 @@
-import { assignWeekdays, firstSessionWeekday, programTypes, templates, type Equipment } from '@fitness/data';
-import { addDays, localDate, paceOptions, weekdayOf, type ActivityLevel, type Goal, type Sex } from '@fitness/stats';
-import { useEffect, useMemo, useState } from 'react';
-import { getHealthBridge, scheduleHealthSync } from '../health/runtime';
+import { exercises, type Equipment } from '@fitness/data';
+import { addDays, localDate, weekdayOf, type Goal } from '@fitness/stats';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { BackHandler, Image, TextInput, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, Ellipse, LinearGradient, Path, Stop } from 'react-native-svg';
+import gearBodyweight from '../../assets/onboarding/gear-bodyweight.webp';
+import gearDumbbells from '../../assets/onboarding/gear-dumbbells.webp';
+import gearGym from '../../assets/onboarding/gear-gym.webp';
+import goalGain from '../../assets/onboarding/goal-gain.webp';
+import goalLose from '../../assets/onboarding/goal-lose.webp';
+import goalMaintain from '../../assets/onboarding/goal-maintain.webp';
+import welcome from '../../assets/onboarding/welcome.webp';
+import { scheduleHealthSync } from '../health/runtime';
+import { notificationsAllowed } from '../notifications/schedule';
+import { loadSettings } from '../settings/db';
+import { useAppState } from '../state';
 import { ServerForm } from '../sync/ServerForm';
 import { useSyncStatus } from '../sync/useSync';
-import { loadSettings } from '../settings/db';
-import { HEALTH_OPTIONS } from '../health/options';
-import { appReturns } from '../health/appReturns';
-import { askPermissions } from '../health/permissions';
-import type { Permission } from '../health/types';
-import { Linking, Pressable, Switch, View } from 'react-native';
-import { FormScroll, KeyboardFrame } from '../ui/Keyboard';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button } from '../ui/Button';
-import { Card } from '../ui/Card';
-import { Chip } from '../ui/Chip';
-import { NumberField } from '../ui/NumberField';
-import { Rise } from '../ui/Rise';
-import { T } from '../ui/Text';
-import { useAppState } from '../state';
-import { color, font } from '../theme';
-import { derive, type Draft } from './derive';
-import { isOnboarded, saveOnboarding, type Answers, type Experience } from './save';
-import { notificationsAllowed } from '../notifications/schedule';
+import { FormScroll, KeyboardFrame, useScrollIntoViewOnFocus } from '../ui/Keyboard';
+import { fmtWeight, kgToLb, toKg, weightLabel } from '../units/convert';
+import { chosenTemplate, goalWeightFor, initial, PACES, problem, sessions, splitBlurb, splitName, splitOptions, startDay, targets, toAnswers, weeksToGoal, type Draft } from './plan';
+import { isOnboarded, saveOnboarding, type Experience } from './save';
+import { C, Check, Cta, Head, Icon, Label, Link, Logo, Option, Pair, Round, Sheet, SheetText, Small, SwitchCell, Tabs, Tap, Title, Tx, useSizes, type IconName } from './ui';
 
-// Health Connect comes second, not eighth as in the plan's list: it has to be asked before 'about' for weight to prefill.
-// TODO(later): prefill height too (needs a height read permission), and set the activity level from average steps.
-// The step is left out on a device with no Health Connect (iPhone: Apple Health arrives in phase 4).
-const STEPS = ['where', 'health', 'about', 'goal', 'targets', 'training', 'program', 'reminders'] as const;
-type StepId = (typeof STEPS)[number];
+type Step = 'welcome' | 'goal' | 'training' | 'week' | 'targets' | 'review';
+type SheetName = { is: 'split' | 'start' | 'time' | 'restore' } | { is: 'workout'; index: number };
 
-interface Full extends Draft {
-  experience: Experience;
-  daysPerWeek: number;
-  minutesPerSession: number;
-  equipment: Equipment | null;
-  templateId: string | null;
-  weekdays: number[] | null;
-  startWeekday: number | null;
-  reminderTime: string | null;
-}
-
-const initial: Full = {
-  sex: null, ageYears: 30, heightCm: 170, weightKg: 70,
-  goal: null, goalWeightKg: 65, paceKgPerWeek: 0.5, activity: 'light',
-  kcalOverride: null, proteinOverride: null,
-  experience: 'beginner', daysPerWeek: 3, minutesPerSession: 60, equipment: null,
-  templateId: null, weekdays: null, startWeekday: null, reminderTime: null,
-};
-
-const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const ACTIVITY: { id: ActivityLevel; label: string; hint: string }[] = [
-  { id: 'sedentary', label: 'Mostly seated', hint: 'Desk job, little walking' },
-  { id: 'light', label: 'Lightly active', hint: 'On your feet some of the day' },
-  { id: 'moderate', label: 'Active', hint: 'Walking a lot or a physical job' },
-  { id: 'active', label: 'Very active', hint: 'Hard physical work most days' },
+const GOALS: { id: Goal; name: string; sub: string; image: number }[] = [
+  { id: 'gain', name: 'Build muscle', sub: 'Build size and strength', image: goalGain },
+  { id: 'lose', name: 'Lose fat', sub: 'Keep your strength', image: goalLose },
+  { id: 'maintain', name: 'Stay fit', sub: 'Maintain your weight', image: goalMaintain },
 ];
-const TIMES = ['06:30', '07:30', '12:30', '17:30', '18:30', '19:30'];
+const GEAR: { id: Equipment; name: string; image: number }[] = [
+  { id: 'gym', name: 'Full gym', image: gearGym },
+  { id: 'dumbbells', name: 'Dumbbells', image: gearDumbbells },
+  { id: 'bodyweight', name: 'Bodyweight', image: gearBodyweight },
+];
+const LEVELS: { id: Experience; name: string; sub: string }[] = [
+  { id: 'beginner', name: 'Beginner', sub: 'New to strength training' },
+  { id: 'intermediate', name: 'Intermediate', sub: 'Comfortable with the basics' },
+  { id: 'advanced', name: 'Advanced', sub: 'Experienced with structured plans' },
+];
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const short = (weekday: number) => DAYS[weekday]!.slice(0, 3);
+/** Every half hour from 05:00 to 22:30. */
+const TIMES = Array.from({ length: 36 }, (_, i) => `${String(5 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
+const clock12 = (t: string) => {
+  const h = Number(t.slice(0, 2));
+  return `${String(h % 12 || 12).padStart(2, '0')}:${t.slice(3)} ${h < 12 ? 'AM' : 'PM'}`;
+};
+const dayOfMonth = (iso: string) => Number(iso.slice(8));
+const monthDay = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const nameOf = new Map(exercises.map((e) => [e.id, e.name]));
 
-const fmtDate = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-const fmtKcal = (n: number) => n.toLocaleString('en-US');
+type P = { d: Draft; patch: (p: Partial<Draft>) => void };
+type Open = (s: SheetName) => void;
 
 export function Flow() {
   const { app, finishOnboarding, setUnits } = useAppState();
-  const sync = useSyncStatus();
-  const [useServer, setUseServer] = useState(false);
+  const s = useSizes();
   const insets = useSafeAreaInsets();
-  const [i, setI] = useState(0);
-  const [d, setD] = useState<Full>(initial);
+  const today = useMemo(() => localDate(new Date()), []);
+  const [step, setStep] = useState<Step>('welcome');
+  const [d, setD] = useState<Draft>(initial);
+  /** The answers as they were before "edit" on the last screen, so Back undoes the edit. Null when not editing. */
+  const [before, setBefore] = useState<Draft | null>(null);
+  const [sheet, setSheet] = useState<SheetName | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const today = useMemo(() => localDate(new Date()), []);
-  const patch = (p: Partial<Full>) => setD((x) => ({ ...x, ...p }));
-  const steps = useMemo(() => (getHealthBridge() ? [...STEPS] : STEPS.filter((s) => s !== 'health')), []);
-  const step: StepId = steps[i]!;
-  const derived = derive(d, today);
+  const patch = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
+  const closeSheet = useCallback(() => setSheet(null), []);
 
-  const forDays = templates.filter((t) => t.daysPerWeek === d.daysPerWeek);
-  const template = templates.find((t) => t.id === d.templateId) ?? null;
-  const weekdays = d.weekdays ?? template?.weekdays ?? [];
-  const todayWeekday = weekdayOf(today);
-  const start = d.startWeekday !== null && weekdays.includes(d.startWeekday) ? d.startWeekday : weekdays.length ? firstSessionWeekday(weekdays, todayWeekday) : 0;
-
-  const goalOk =
-    d.goal === 'maintain' ||
-    (paceOptions(d.goal ?? 'lose', d.weightKg).includes(d.paceKgPerWeek) && ((d.goal === 'lose' && d.goalWeightKg < d.weightKg) || (d.goal === 'gain' && d.goalWeightKg > d.weightKg)));
-  const canContinue: Record<StepId, boolean> = {
-    where: !useServer || sync.state !== 'off',
-    health: true,
-    about: d.sex !== null,
-    goal: d.goal !== null && goalOk,
-    targets: derived !== null,
-    training: d.equipment !== null,
-    program: template !== null && weekdays.length === template.daysPerWeek,
-    reminders: true,
+  const steps: Step[] = d.food ? ['goal', 'training', 'week', 'targets', 'review'] : ['goal', 'training', 'week', 'review'];
+  const at = steps.indexOf(step);
+  const go = (to: Step) => {
+    setError(null);
+    setStep(to);
+  };
+  const edit = (to: Step) => {
+    setBefore(d);
+    go(to);
   };
 
+  const back = () => {
+    if (before) {
+      setD(before);
+      setBefore(null);
+      go('review');
+    } else go(at > 0 ? steps[at - 1]! : 'welcome');
+  };
+  useEffect(() => {
+    if (step === 'welcome') return; // the phone's back button leaves the app from here, as it should
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!saving) back();
+      return true;
+    });
+    return () => sub.remove();
+  });
+
   const finish = async () => {
-    if (!derived || !template || d.sex === null || d.goal === null || d.equipment === null) return;
-    const answers: Answers = {
-      sex: d.sex, ageYears: d.ageYears, heightCm: d.heightCm, weightKg: d.weightKg,
-      goal: d.goal, goalWeightKg: d.goal === 'maintain' ? null : d.goalWeightKg, paceKgPerWeek: d.goal === 'maintain' ? 0 : Number(derived.target.appliedPace.toFixed(2)),
-      activity: d.activity, kcalTarget: derived.kcal, proteinG: derived.protein,
-      experience: d.experience, daysPerWeek: d.daysPerWeek, minutesPerSession: d.minutesPerSession, equipment: d.equipment,
-      templateId: template.id, weekdays, startWeekday: start, reminderTime: d.reminderTime,
-    };
     setSaving(true);
     setError(null);
     try {
-      await saveOnboarding(app.store, answers, today, Date.now());
-      scheduleHealthSync(app); // writes the first weigh-in out, and reads what Health Connect already holds
+      await saveOnboarding(app.store, toAnswers(d, today), today, Date.now());
+      scheduleHealthSync(app);
+      setUnits(d.units);
       finishOnboarding();
     } catch (e) {
       setSaving(false);
@@ -118,417 +113,496 @@ export function Flow() {
     }
   };
 
-  const next = () => (i === steps.length - 1 ? finish() : setI(i + 1));
-
-  return (
-    <KeyboardFrame>
-      <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 20, gap: 14 }}>
-        <View style={{ flexDirection: 'row', gap: 6 }} accessibilityLabel={`Step ${i + 1} of ${steps.length}`}>
-          {steps.map((s, k) => (
-            <View key={s} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: k <= i ? color.lime : color.limeTrack }} />
-          ))}
-        </View>
-        <View style={{ height: 28, justifyContent: 'center' }}>
-          {i > 0 ? (
-            <Pressable accessibilityRole="button" onPress={() => setI(i - 1)} hitSlop={12} style={{ alignSelf: 'flex-start' }}>
-              <T v="strong" style={{ fontSize: 14, color: color.muted2 }}>‹ Back</T>
-            </Pressable>
-          ) : null}
-        </View>
-      </View>
-
-      <FormScroll contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24, gap: 16 }}>
-        <Rise key={step}>
-          {step === 'where' && (
-            <Where
-              useServer={useServer}
-              setUseServer={setUseServer}
-              connected={sync.state !== 'off'}
-              server={sync.server}
-              userName={sync.userName}
-              onConnected={async () => {
-                // A phone that was wiped or replaced: the server already holds the profile, so there is nothing to ask again.
-                if (await isOnboarded(app.db)) {
-                  setUnits((await loadSettings(app.db))?.units ?? 'metric');
-                  finishOnboarding();
-                }
-              }}
-            />
-          )}
-          {step === 'health' && <Health onWeight={(kg) => patch({ weightKg: kg })} />}
-          {step === 'about' && <About d={d} patch={patch} />}
-          {step === 'goal' && <GoalStep d={d} patch={patch} today={today} />}
-          {step === 'targets' && derived && <Targets d={d} patch={patch} derived={derived} />}
-          {step === 'training' && <Training d={d} patch={patch} />}
-          {step === 'program' && <Program d={d} patch={patch} forDays={forDays} template={template} weekdays={weekdays} start={start} />}
-          {step === 'reminders' && <Reminders d={d} patch={patch} />}
-        </Rise>
-      </FormScroll>
-
-      <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 12, backgroundColor: color.nav, gap: 8 }}>
-        {error ? <T v="muted" style={{ color: color.danger }}>{error}</T> : null}
-        <Button label={i === steps.length - 1 ? (saving ? 'Saving…' : 'Start training') : 'Continue'} onPress={next} disabled={!canContinue[step] || saving} />
-      </View>
-    </KeyboardFrame>
-  );
-}
-
-type P = { d: Full; patch: (p: Partial<Full>) => void };
-
-const Heading = ({ title, sub }: { title: string; sub?: string }) => (
-  <View style={{ gap: 6, marginBottom: 18 }}>
-    <T v="title">{title}</T>
-    {sub ? <T v="body">{sub}</T> : null}
-  </View>
-);
-const Row = ({ children }: { children: React.ReactNode }) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{children}</View>;
-const Group = ({ label, children }: { label: string; children: React.ReactNode }) => (
-  <View style={{ gap: 8 }}>
-    <T v="label">{label}</T>
-    {children}
-  </View>
-);
-
-function Where({ useServer, setUseServer, connected, server, userName, onConnected }: { useServer: boolean; setUseServer: (v: boolean) => void; connected: boolean; server: string | null; userName: string | null; onConnected: () => void }) {
-  return (
-    <View style={{ gap: 12 }}>
-      <Heading title="Welcome to Kaizen" sub="Small steps, every week. First, where should your data live?" />
-      <Card selected={!useServer} onPress={() => setUseServer(false)} disabled={connected}>
-        <T v="strong">This phone</T>
-        <T v="body" style={{ marginTop: 4 }}>Everything is stored on this device and works with no signal. You can connect a server later without losing anything.</T>
-      </Card>
-      <Card selected={useServer} onPress={() => setUseServer(true)}>
-        <T v="strong">My server</T>
-        <T v="body" style={{ marginTop: 4 }}>Sync across phones and keep a backup. Already have an account? Connect and your data comes back.</T>
-      </Card>
-      {useServer && connected ? (
-        <Card selected>
-          <T v="strong">Connected</T>
-          <T v="body" style={{ marginTop: 4 }}>{userName} on {server}</T>
-        </Card>
-      ) : null}
-      {useServer && !connected ? <ServerForm onConnected={onConnected} /> : null}
-    </View>
-  );
-}
-
-function About({ d, patch: set }: P) {
-  // A changed body number makes typed-over targets stale, so they go back to the suggestion.
-  const patch = (p: Partial<Full>) => set({ ...p, kcalOverride: null, proteinOverride: null });
-  return (
-    <View style={{ gap: 18 }}>
-      <Heading title="About you" sub="Used only to estimate how much you burn. It stays on this phone." />
-      <Group label="Sex">
-        <Row>
-          {(['male', 'female'] as Sex[]).map((s) => (
-            <Chip key={s} label={s === 'male' ? 'Male' : 'Female'} selected={d.sex === s} onPress={() => patch({ sex: s })} />
-          ))}
-        </Row>
-      </Group>
-      <NumberField label="Age" value={d.ageYears} onChange={(n) => patch({ ageYears: n })} min={14} max={100} unit="years" />
-      <NumberField label="Height" value={d.heightCm} onChange={(n) => patch({ heightCm: n })} min={100} max={250} unit="cm" />
-      <NumberField label="Weight" value={d.weightKg} onChange={(n) => patch({ weightKg: n })} min={30} max={300} step={0.5} decimals={1} unit="kg" />
-    </View>
-  );
-}
-
-const GOALS: { id: Goal; label: string; hint: string }[] = [
-  { id: 'lose', label: 'Lose fat', hint: 'Eat a little less, keep your strength' },
-  { id: 'maintain', label: 'Maintain', hint: 'Stay where you are and get fitter' },
-  { id: 'gain', label: 'Build muscle', hint: 'Eat a little more and train hard' },
-];
-
-function GoalStep({ d, patch, today }: P & { today: string }) {
-  const pick = (g: Goal) => {
-    const opts = paceOptions(g, d.weightKg);
-    const pace = g === 'maintain' ? 0 : g === 'gain' ? 0.25 : opts.includes(0.5) ? 0.5 : opts[0]!;
-    const goalWeightKg = g === 'lose' ? Math.max(30, d.weightKg - 5) : g === 'gain' ? Math.min(300, d.weightKg + 3) : d.weightKg;
-    patch({ goal: g, paceKgPerWeek: pace, goalWeightKg, kcalOverride: null, proteinOverride: null });
+  const next = () => {
+    if (step === 'review') return void finish();
+    if (!before) return go(steps[at + 1]!);
+    // Nutrition was just turned on from the last screen: its targets have to be asked now.
+    if (step === 'goal' && d.food && !before.food) return go('targets');
+    setBefore(null);
+    go('review');
   };
-  const opts = d.goal ? paceOptions(d.goal, d.weightKg) : [];
-  const wrongWay = d.goal === 'lose' ? d.goalWeightKg >= d.weightKg : d.goal === 'gain' ? d.goalWeightKg <= d.weightKg : false;
-  const weeks = d.goal && d.goal !== 'maintain' && !wrongWay && d.paceKgPerWeek > 0 ? Math.ceil(Math.abs(d.goalWeightKg - d.weightKg) / d.paceKgPerWeek - 1e-9) : null;
-  return (
-    <View style={{ gap: 18 }}>
-      <Heading title="Your goal" />
-      <View style={{ gap: 10 }}>
-        {GOALS.map((g) => (
-          <Card key={g.id} selected={d.goal === g.id} onPress={() => pick(g.id)}>
-            <T v="strong">{g.label}</T>
-            <T v="body" style={{ marginTop: 2 }}>{g.hint}</T>
-          </Card>
-        ))}
-      </View>
-      {d.goal && d.goal !== 'maintain' ? (
-        <>
-          <NumberField label="Goal weight" value={d.goalWeightKg} onChange={(n) => patch({ goalWeightKg: n, kcalOverride: null })} min={30} max={300} step={0.5} decimals={1} unit="kg" />
-          {wrongWay ? <T v="muted" style={{ color: color.danger }}>{d.goal === 'lose' ? 'A fat-loss goal needs a goal weight below your weight.' : 'A muscle-building goal needs a goal weight above your weight.'}</T> : null}
-          {!opts.includes(d.paceKgPerWeek) ? <T v="muted" style={{ color: color.danger }}>Pick a pace that suits your weight.</T> : null}
-          <Group label="Pace, kg per week">
-            <Row>
-              {opts.map((p) => (
-                <Chip key={p} label={`${p}`} selected={d.paceKgPerWeek === p} onPress={() => patch({ paceKgPerWeek: p, kcalOverride: null })} />
-              ))}
-            </Row>
-          </Group>
-          {weeks !== null ? <T v="body">About {weeks} weeks, around {fmtDate(addDays(today, weeks * 7))}. Slow and steady keeps it.</T> : null}
-        </>
-      ) : null}
-    </View>
-  );
-}
 
-function Targets({ d, patch, derived }: P & { derived: NonNullable<ReturnType<typeof derive>> }) {
-  const { target } = derived;
-  return (
-    <View style={{ gap: 18 }}>
-      <Heading title="Your targets" sub="A starting point from the Mifflin–St Jeor formula. Change any number; it is your plan." />
-      <Group label="How active are you day to day?">
-        <View style={{ gap: 8 }}>
-          {ACTIVITY.map((a) => (
-            <Card key={a.id} selected={d.activity === a.id} onPress={() => patch({ activity: a.id, kcalOverride: null })} style={{ paddingVertical: 12 }}>
-              <T v="strong" style={{ fontSize: 15 }}>{a.label}</T>
-              <T v="muted">{a.hint}</T>
-            </Card>
-          ))}
-        </View>
-      </Group>
-      <Card>
-        <T v="label" style={{ color: color.lime }}>Maintenance</T>
-        <T v="h2">{fmtKcal(derived.maintenance)} kcal a day</T>
-        {d.goal !== 'maintain' ? (
-          <T v="muted" style={{ marginTop: 4 }}>
-            {target.clamped
-              ? `Held at ${fmtKcal(target.kcal)} kcal, a safe floor, so this goes slower: about ${target.appliedPace.toFixed(2)} kg a week.`
-              : `${d.goal === 'lose' ? '−' : '+'}${fmtKcal(Math.abs(target.kcal - derived.maintenance))} a day for ${d.paceKgPerWeek} kg a week.`}
-          </T>
+  if (step === 'welcome') {
+    return (
+      <View style={{ flex: 1, backgroundColor: C.bg }}>
+        <Welcome onStart={() => go('goal')} onRestore={() => setSheet({ is: 'restore' })} />
+        {sheet?.is === 'restore' ? (
+          <Restore
+            onClose={closeSheet}
+            onConnected={async () => {
+              // The server already holds the plan: nothing to ask. A new account has none yet, so carry on building one.
+              if (await isOnboarded(app.db)) {
+                setUnits((await loadSettings(app.db))?.units ?? 'metric');
+                finishOnboarding();
+              } else {
+                closeSheet();
+                go('goal');
+              }
+            }}
+          />
         ) : null}
-        {derived.estimate ? <T v="muted">Goal weight around {fmtDate(derived.estimate)}.</T> : null}
-      </Card>
-      <NumberField label="Calories" value={derived.kcal} onChange={(n) => patch({ kcalOverride: n })} min={800} max={6000} step={50} unit="kcal" />
-      <NumberField label="Protein" value={derived.protein} onChange={(n) => patch({ proteinOverride: n })} min={0} max={500} step={5} unit="g" />
-      {d.kcalOverride !== null || d.proteinOverride !== null ? (
-        <Button kind="secondary" label="Reset to suggested" onPress={() => patch({ kcalOverride: null, proteinOverride: null })} />
-      ) : null}
-    </View>
-  );
-}
-
-const EQUIPMENT: { id: Equipment; label: string; hint: string }[] = [
-  { id: 'gym', label: 'Full gym', hint: 'Barbells, machines and cables' },
-  { id: 'dumbbells', label: 'Home dumbbells', hint: 'Dumbbells and a bench' },
-  { id: 'bodyweight', label: 'Bodyweight only', hint: 'No equipment' },
-];
-
-function Training({ d, patch }: P) {
-  return (
-    <View style={{ gap: 18 }}>
-      <Heading title="Your training" />
-      <Group label="Experience">
-        <Row>
-          {(['beginner', 'intermediate', 'advanced'] as Experience[]).map((e) => (
-            <Chip key={e} label={e[0]!.toUpperCase() + e.slice(1)} selected={d.experience === e} onPress={() => patch({ experience: e })} />
-          ))}
-        </Row>
-      </Group>
-      <Group label="Days a week">
-        <Row>
-          {[2, 3, 4, 5, 6].map((n) => (
-            <Chip key={n} label={`${n}`} selected={d.daysPerWeek === n} onPress={() => patch({ daysPerWeek: n, templateId: null, weekdays: null, startWeekday: null })} />
-          ))}
-        </Row>
-      </Group>
-      <Group label="Minutes per session">
-        <Row>
-          {[30, 45, 60, 75, 90].map((n) => (
-            <Chip key={n} label={`${n}`} selected={d.minutesPerSession === n} onPress={() => patch({ minutesPerSession: n })} />
-          ))}
-        </Row>
-      </Group>
-      <Group label="Equipment">
-        <View style={{ gap: 8 }}>
-          {EQUIPMENT.map((e) => (
-            <Card key={e.id} selected={d.equipment === e.id} onPress={() => patch({ equipment: e.id })} style={{ paddingVertical: 12 }}>
-              <T v="strong" style={{ fontSize: 15 }}>{e.label}</T>
-              <T v="muted">{e.hint}</T>
-            </Card>
-          ))}
-        </View>
-      </Group>
-    </View>
-  );
-}
-
-function Program({ d, patch, forDays, template, weekdays, start }: P & { forDays: typeof templates; template: (typeof templates)[number] | null; weekdays: number[]; start: number }) {
-  // Recommended first, then every other program type that fits this many days, in the order of programTypes.
-  const rank = (id: string) => programTypes.findIndex((p) => p.id === id);
-  const options = [...forDays].sort((a, b) => Number(b.recommended) - Number(a.recommended) || rank(a.type) - rank(b.type));
-  const choose = (id: string) => {
-    const t = templates.find((x) => x.id === id)!;
-    patch({ templateId: id, weekdays: d.weekdays && d.weekdays.length === t.daysPerWeek ? d.weekdays : t.weekdays });
-  };
-  const toggleDay = (w: number) => {
-    if (!template) return;
-    const on = weekdays.includes(w);
-    if (on) patch({ weekdays: weekdays.filter((x) => x !== w) });
-    else if (weekdays.length < template.daysPerWeek) patch({ weekdays: [...weekdays, w].sort((a, b) => a - b) });
-  };
-  const order = template && weekdays.length === template.daysPerWeek ? assignWeekdays(weekdays, start) : [];
-  const sessionOn = (w: number) => (order.indexOf(w) >= 0 ? template!.days[order.indexOf(w)]!.name : null);
-
-  return (
-    <View style={{ gap: 18 }}>
-      <Heading title="Pick a split" sub={`Your ${d.daysPerWeek} days a week. You can change days later on the Train tab.`} />
-      <View style={{ gap: 10 }}>
-        {options.map((t) => (
-          <Card key={t.id} selected={template?.id === t.id} onPress={() => choose(t.id)}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <T v="strong">{t.name}</T>
-              {t.recommended ? (
-                <View style={{ backgroundColor: color.lime, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
-                  <T v="label" style={{ color: '#000000', fontFamily: font.bold }}>Recommended</T>
-                </View>
-              ) : null}
-            </View>
-            <T v="muted" style={{ marginTop: 4 }}>{t.days.map((x) => x.name).join(' · ')}</T>
-            <T v="muted" style={{ marginTop: 4, fontSize: 12 }}>{programTypes.find((p) => p.id === t.type)?.blurb}</T>
-          </Card>
-        ))}
       </View>
+    );
+  }
 
-      {template ? (
-        <>
-          <Group label={`Training days: pick ${template.daysPerWeek}`}>
-            <Row>
-              {DAY_NAMES.map((n, w) => (
-                <Chip key={n} label={n} selected={weekdays.includes(w)} onPress={() => toggleDay(w)} />
-              ))}
-            </Row>
-          </Group>
-          {order.length ? (
-            <>
-              <Group label="First session on">
-                <Row>
-                  {[...weekdays].sort((a, b) => a - b).map((w) => (
-                    <Chip key={w} label={DAY_NAMES[w]!} selected={start === w} onPress={() => patch({ startWeekday: w })} />
-                  ))}
-                </Row>
-              </Group>
-              <Card>
-                <T v="label" style={{ marginBottom: 10 }}>Your week</T>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  {DAY_LETTERS.map((l, w) => {
-                    const s = sessionOn(w);
-                    return (
-                      <View key={w} style={{ alignItems: 'center', gap: 6, width: 44 }}>
-                        <T v="label">{l}</T>
-                        <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: s ? color.pinkTrack : color.surface2, alignItems: 'center', justifyContent: 'center' }}>
-                          <T v="label" style={{ color: s ? color.pink : color.muted, fontSize: 11 }} numberOfLines={1}>{s ? s.split(' ')[0] : 'Rest'}</T>
-                        </View>
-                      </View>
-                    );
-                  })}
-                </View>
-              </Card>
-            </>
-          ) : (
-            <T v="muted">Choose exactly {template.daysPerWeek} days to continue.</T>
-          )}
-        </>
+  const blocked = saving || (step === 'week' && d.days.length < 2) || ((step === 'targets' || step === 'review') && problem(d) !== null);
+  const cta = before ? 'Save changes' : step === 'review' ? (saving ? 'Saving…' : 'Open Today') : steps[at + 1] === 'review' ? 'Review my plan' : 'Continue';
+
+  return (
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <KeyboardFrame transparent>
+        <View style={{ marginTop: insets.top, height: s.nav, paddingHorizontal: s.pad, flexDirection: 'row', alignItems: 'center', gap: s.narrow ? 13 : 18 }}>
+          <Round icon="back" label="Back" onPress={back} style={{ marginLeft: -3 }} />
+          <View accessible accessibilityRole="progressbar" accessibilityLabel={`Step ${at + 1} of ${steps.length}`} style={{ flex: 1, flexDirection: 'row', gap: 5 }}>
+            {steps.map((x, i) => <View key={x} style={{ flex: 1, height: 4, borderRadius: 5, backgroundColor: i <= at ? C.green : '#343437' }} />)}
+          </View>
+          <Tx size={14} ls={0.4} style={{ fontVariant: ['tabular-nums'] }} importantForAccessibility="no">{at + 1} <Tx size={14} ls={0.4} color="#8B8B90">/ {steps.length}</Tx></Tx>
+        </View>
+
+        <FormScroll key={step} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: s.pad, paddingBottom: s.h < 710 ? 22 : 8 }} showsVerticalScrollIndicator={false}>
+          <Animated.View entering={FadeIn.duration(220)}>
+            {step === 'goal' ? <GoalStep d={d} patch={patch} /> : null}
+            {step === 'training' ? <Training d={d} patch={patch} /> : null}
+            {step === 'week' ? <Week d={d} patch={patch} today={today} open={setSheet} /> : null}
+            {step === 'targets' ? <Targets d={d} patch={patch} /> : null}
+            {step === 'review' ? <Review d={d} today={today} edit={edit} /> : null}
+          </Animated.View>
+        </FormScroll>
+
+        <Foot>
+          {error ? <Tx size={13} color={C.error}>{error}</Tx> : null}
+          <Cta label={cta} icon="arrow" onPress={next} disabled={blocked} />
+        </Foot>
+      </KeyboardFrame>
+
+      {sheet?.is === 'split' ? (
+        <Sheet title="Choose a split" onClose={closeSheet}>
+          <SheetText>Options for {d.days.length} days with {GEAR.find((g) => g.id === d.equipment)!.name.toLowerCase()}.</SheetText>
+          <View style={{ gap: s.stack }}>
+            {splitOptions(d).map((t) => (
+              <Option key={t.id} sheet title={splitName(t)} tag={t.recommended ? 'Recommended' : undefined} sub={splitBlurb(t)} on={chosenTemplate(d)?.id === t.id} onPress={() => { patch({ split: t.id }); closeSheet(); }} />
+            ))}
+          </View>
+        </Sheet>
       ) : null}
+      {sheet?.is === 'start' ? (
+        <Sheet title="Start training on" onClose={closeSheet}>
+          <SheetText>Your other workouts will follow in order.</SheetText>
+          <View style={{ gap: s.stack }}>
+            {Array.from({ length: 7 }, (_, i) => addDays(today, i)).filter((x) => d.days.includes(weekdayOf(x))).map((date) => {
+              const w = weekdayOf(date);
+              return <Option key={w} sheet title={DAYS[w]!} sub={monthDay(date)} on={startDay(d, today) === w} onPress={() => { patch({ first: w }); closeSheet(); }} />;
+            })}
+          </View>
+        </Sheet>
+      ) : null}
+      {sheet?.is === 'time' ? (
+        <Sheet title="Remind me at" onClose={closeSheet}>
+          <SheetText>On training days only.</SheetText>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {TIMES.map((t) => {
+              const on = t === d.reminderTime;
+              return (
+                <Tap key={t} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => { patch({ reminderTime: t }); closeSheet(); }} style={{ flexBasis: '30%', flexGrow: 1, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: on ? 1.5 : 1, borderColor: on ? C.green : 'transparent', backgroundColor: on ? '#1B2111' : '#242427' }}>
+                  <Tx bold size={15} color={on ? C.green : C.text}>{clock12(t)}</Tx>
+                </Tap>
+              );
+            })}
+          </View>
+        </Sheet>
+      ) : null}
+      {sheet?.is === 'workout' ? <Workout d={d} today={today} index={sheet.index} onClose={closeSheet} /> : null}
     </View>
   );
 }
 
-function Reminders({ d, patch }: P) {
+/** The bottom of every screen: content scrolls under its soft top edge. */
+function Foot({ children }: { children: ReactNode }) {
+  const s = useSizes();
+  const insets = useSafeAreaInsets();
   return (
-    <View style={{ gap: 18 }}>
-      <Heading title="Workout reminder" sub="One nudge on training days. Meal reminders stay off unless you turn them on later." />
-      <Row>
-        <Chip label="Off" selected={d.reminderTime === null} onPress={() => patch({ reminderTime: null })} />
-        {TIMES.map((t) => (
-          <Chip key={t} label={t} selected={d.reminderTime === t} onPress={() => { patch({ reminderTime: t }); void notificationsAllowed(true); }} />
-        ))}
-      </Row>
-      <T v="muted">You can change this any time in Settings. The phone asks permission to send it the first time.</T>
+    <View style={{ paddingTop: s.short ? 7 : 12, paddingHorizontal: s.pad, paddingBottom: Math.max(insets.bottom, 15) + 9, gap: 6, experimental_backgroundImage: 'linear-gradient(rgba(11,11,12,0) 0px, rgb(11,11,12) 10px)' }}>
+      {children}
     </View>
   );
 }
 
-
-function Health({ onWeight }: { onWeight: (kg: number) => void }) {
-  const bridge = getHealthBridge()!;
-  const [availability, setAvailability] = useState<'available' | 'update-required' | 'unavailable' | null>(null);
-  const [granted, setGranted] = useState<Permission[]>([]);
-  const [wanted, setWanted] = useState<Set<Permission>>(() => new Set(HEALTH_OPTIONS.filter((o) => o.perm !== 'read:history').map((o) => o.perm)));
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
-
-  useEffect(() => {
-    void bridge.status().then(async (s) => {
-      setAvailability(s);
-      if (s === 'available') setGranted(await bridge.granted());
-    });
-  }, [bridge]);
-
-  const allow = async () => {
-    setBusy(true);
-    setNote(null);
-    try {
-      const now = await askPermissions(bridge, [...wanted], { onReturn: appReturns });
-      setGranted(now);
-      if (now.includes('read:weight')) {
-        // Prefill your weight from the latest reading in the last 30 days.
-        const readings = (await bridge.readSince('weight', Date.now() - 30 * 86_400_000)).flatMap((r) => (r.kind === 'weight' ? [r] : []));
-        const latest = readings.sort((a, b) => b.time - a.time)[0];
-        if (latest && latest.kg >= 30 && latest.kg <= 300) {
-          onWeight(Number(latest.kg.toFixed(1)));
-          setNote(`Your weight, ${latest.kg.toFixed(1)} kg, will be filled in on the next screen.`);
-        }
-      }
-      if (now.length === 0) setNote('Nothing was allowed. You can try again from Settings later.');
-    } catch (e) {
-      setNote(e instanceof Error ? e.message : 'Could not ask for permission.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const toggle = (p: Permission) =>
-    setWanted((w) => {
-      const n = new Set(w);
-      n.has(p) ? n.delete(p) : n.add(p);
-      return n;
-    });
-
+function Welcome({ onStart, onRestore }: { onStart: () => void; onRestore: () => void }) {
+  const s = useSizes();
+  const insets = useSafeAreaInsets();
+  const window = useWindowDimensions();
+  const sync = useSyncStatus();
+  const h1 = s.narrow ? s.w * 0.128 : Math.min(64, Math.max(44, Math.min(s.w * 0.139, s.h * 0.0685)));
+  const ls = s.short ? -2.4 : -3;
   return (
-    <View style={{ gap: 14 }}>
-      <Heading title="Health Connect" sub="Keep Kaizen in step with the rest of your health data. Every option is separate, and you can skip all of it." />
-      {availability === 'unavailable' || availability === 'update-required' ? (
-        <Card>
-          <T v="strong">{availability === 'update-required' ? 'Health Connect needs an update' : 'Health Connect is not on this phone'}</T>
-          <T v="body" style={{ marginTop: 4 }}>Install or update it from Google Play, then come back to this step later. You can continue without it.</T>
-          <Button kind="secondary" label="Open Google Play" onPress={() => void Linking.openURL('market://details?id=com.google.android.apps.healthdata')} style={{ marginTop: 12 }} />
-        </Card>
+    <>
+      <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: window.height * (s.h < 595 ? 0.6 : 0.61), overflow: 'hidden', backgroundColor: '#000000', opacity: s.h < 595 ? 0.68 : 1 }}>
+        <Image source={welcome} accessible={false} fadeDuration={0} style={{ position: 'absolute', bottom: 0, left: 0, width: s.w, height: (s.w * 1402) / 1122 }} />
+        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, experimental_backgroundImage: 'linear-gradient(rgba(11,11,12,0) 67%, rgb(11,11,12) 100%)' }} />
+      </View>
+      <View style={{ flex: 1, paddingTop: insets.top + (s.h < 780 ? 13 : 22), paddingHorizontal: s.pad, paddingBottom: s.tiny ? 0 : 8 }}>
+        <Logo size={s.tiny ? 20 : 25} />
+        <View style={{ marginTop: 'auto', paddingBottom: s.tiny ? 0 : 5 }}>
+          <Title size={h1} lh={0.98} ls={ls}>Small steps.</Title>
+          <Title size={h1} lh={0.98} ls={ls} color={C.green}>Real progress.</Title>
+          <Tx size={s.tiny ? 14 : 16} lh={1.46} ls={-0.2} color="#C1C1C4" style={{ maxWidth: 350, marginTop: s.tiny ? 8 : s.h < 780 ? 13 : 17 }}>Build a weekly workout plan and track your nutrition in one place.</Tx>
+        </View>
+      </View>
+      <Foot>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginBottom: s.tiny ? 3 : 9 }}>
+          <Icon name="lock" size={15} color="#BBBCC0" />
+          <Tx size={13} color="#BBBCC0" numberOfLines={1}>{sync.state === 'off' ? 'On this device by default' : `Signed in as ${sync.userName ?? 'you'}`}</Tx>
+        </View>
+        <Cta label="Build my plan" icon="arrow" onPress={onStart} />
+        <Tap onPress={onRestore} style={{ padding: s.tiny ? 9 : 12, marginTop: 2, alignItems: 'center' }}><Tx bold size={14}>Restore from my server</Tx></Tap>
+      </Foot>
+    </>
+  );
+}
+
+function Restore({ onClose, onConnected }: { onClose: () => void; onConnected: () => void }) {
+  const sync = useSyncStatus();
+  // Signed in earlier with an account that had no plan. Read once: signing in here must not swap the form away mid-sync.
+  const [already] = useState(sync.state !== 'off');
+  return (
+    <Sheet title="Restore your plan" onClose={onClose}>
+      {already ? (
+        <>
+          <SheetText>You are signed in as {sync.userName} on {sync.server}. If your plan is there it comes back; if not, build one now and it is saved there too.</SheetText>
+          <Cta label="Continue" onPress={onConnected} />
+        </>
       ) : (
         <>
-          {HEALTH_OPTIONS.map((o) => (
-            <View key={o.perm} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 16, borderRadius: 18, backgroundColor: color.surface1 }}>
-              <View style={{ flex: 1 }}>
-                <T v="strong" style={{ fontSize: 15 }}>{o.label}</T>
-                <T v="muted">{o.hint}</T>
-              </View>
-              {granted.includes(o.perm) ? (
-                <T v="label" style={{ color: color.lime, fontFamily: font.bold }}>Allowed</T>
-              ) : (
-                <Switch accessibilityLabel={o.label} value={wanted.has(o.perm)} onValueChange={() => toggle(o.perm)} trackColor={{ true: color.lime, false: color.surface2 }} thumbColor={color.text} />
-              )}
-            </View>
-          ))}
-          <Button kind="secondary" label={busy ? 'Asking…' : 'Allow selected'} onPress={() => void allow()} disabled={busy || availability === null || wanted.size === 0} />
-          {note ? <T v="muted">{note}</T> : null}
+          <SheetText>Sign in to your Kaizen server and your plan, workouts and food come back to this phone.</SheetText>
+          <ServerForm look="onboarding" onConnected={onConnected} />
         </>
       )}
+    </Sheet>
+  );
+}
+
+const fill: ViewStyle = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 };
+
+/** A photo that fades into the card on its left: `fade` is a gradient of the card's own colour over it. */
+const CardPhoto = ({ image, fade }: { image: number; fade: string }) => (
+  <>
+    <View style={fill}><Image source={image} accessible={false} fadeDuration={0} resizeMode="stretch" style={{ width: '100%', height: '100%' }} /></View>
+    <View style={{ ...fill, experimental_backgroundImage: fade }} />
+  </>
+);
+
+function GoalStep({ d, patch }: P) {
+  const s = useSizes();
+  const pick = (goal: Goal) => goal !== d.goal && patch({ goal, goalKg: goalWeightFor(goal, d.weightKg), kcal: null, protein: null });
+  return (
+    <>
+      <Head title="Pick your goal" sub="What do you want to focus on first?" />
+      <View accessibilityRole="radiogroup" style={{ gap: s.stack }}>
+        {GOALS.map((g) => {
+          const on = g.id === d.goal;
+          const bg = on ? '27,33,17' : '16,16,17';
+          return (
+            <Tap key={g.id} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${g.name}. ${g.sub}`} onPress={() => pick(g.id)} style={{ height: s.goal, borderRadius: 19, borderWidth: on ? 1.5 : 1, borderColor: on ? C.green : '#343438', backgroundColor: `rgb(${bg})`, overflow: 'hidden', justifyContent: 'center', paddingVertical: s.narrow ? 9 : 14, paddingHorizontal: s.narrow ? 12 : 18 }}>
+              <CardPhoto image={g.image} fade={`linear-gradient(90deg, rgb(${bg}) 21%, rgba(${bg},0.867) 32%, rgba(${bg},0) 75%)`} />
+              <Check on={on} />
+              <Tx bold size={s.tiny ? 18 : s.narrow ? 19 : 21} ls={-0.75} style={{ marginTop: s.narrow ? 4 : 10 }}>{g.name}</Tx>
+              <Small size={s.narrow ? 12 : 12.5} color="#C1C2C4" style={{ marginTop: 1, maxWidth: s.narrow ? '53%' : s.tiny ? '59%' : undefined }}>{g.sub}</Small>
+            </Tap>
+          );
+        })}
+      </View>
+      <SwitchCell icon="food" title="Track nutrition too" sub={d.food ? 'Set calorie and protein targets.' : 'Skip measurements and food goals.'} on={d.food} onPress={() => patch({ food: !d.food })} style={{ marginTop: s.spacer }} />
+    </>
+  );
+}
+
+function Training({ d, patch }: P) {
+  const s = useSizes();
+  return (
+    <>
+      <Head title="Training setup" sub="What do you have access to?" />
+      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 9 }}>
+        {GEAR.map((g) => {
+          const on = g.id === d.equipment;
+          return (
+            <Tap key={g.id} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={g.name} onPress={() => patch({ equipment: g.id })} style={{ flex: 1, height: s.tile, borderRadius: 16, borderWidth: on ? 1.5 : 1.3, borderColor: on ? C.green : '#373738', backgroundColor: on ? '#1B2111' : C.card, overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 13 }}>
+              <View style={{ position: 'absolute', top: '13%', bottom: '23%', left: '8%', right: '8%', overflow: 'hidden', justifyContent: 'center' }}>
+                <Image source={g.image} accessible={false} fadeDuration={0} style={{ width: '100%', height: undefined, aspectRatio: 1 }} />
+              </View>
+              <View style={{ position: 'absolute', right: 9, top: 10 }}><Check on={on} size={18} /></View>
+              <Tx bold size={s.narrow ? 12 : 14}>{g.name}</Tx>
+            </Tap>
+          );
+        })}
+      </View>
+      <Label title="Experience" />
+      <View accessibilityRole="radiogroup" style={{ gap: s.stack }}>
+        {LEVELS.map((l, i) => {
+          const on = l.id === d.experience;
+          return (
+            <Option key={l.id} title={l.name} sub={l.sub} on={on} onPress={() => patch({ experience: l.id })} left={
+              <View style={{ width: 25, height: 21, flexDirection: 'row', alignItems: 'flex-end', gap: 3 }}>
+                {[0, 1, 2].map((j) => <View key={j} style={{ width: 5, height: 8 + j * 6, borderRadius: 2, backgroundColor: i < j ? '#4C4C50' : on ? C.green : '#DEDEE2' }} />)}
+              </View>
+            } />
+          );
+        })}
+      </View>
+      <Label title="Session length"><Tx size={13} ls={-0.4} color={C.grey}>Minutes</Tx></Label>
+      <Tabs label="Session length" value={d.minutes} options={[30, 45, 60, 75, 90]} onChange={(minutes) => patch({ minutes })} />
+    </>
+  );
+}
+
+function Week({ d, patch, today, open }: P & { today: string; open: Open }) {
+  const s = useSizes();
+  const [refused, setRefused] = useState(false);
+  const list = sessions(d, today);
+  const template = chosenTemplate(d);
+  const enough = d.days.length >= 2 && template !== null;
+  const tight = d.reminder; // one more row on the screen, so the rest moves closer, as in the design
+  const toggleDay = (w: number) => patch({ days: d.days.includes(w) ? d.days.filter((x) => x !== w) : [...d.days, w] });
+  const toggleReminder = async () => {
+    if (d.reminder) return patch({ reminder: false });
+    const ok = await notificationsAllowed(true).catch(() => false);
+    setRefused(!ok);
+    if (ok) patch({ reminder: true });
+  };
+  return (
+    <>
+      <Head title="Your week" sub="Pick 2 to 6 days. We’ll fit the workouts to them." gap={tight ? 13 : undefined} />
+      <View style={{ flexDirection: 'row', gap: s.narrow ? 3 : 6 }}>
+        {Array.from({ length: 7 }, (_, i) => addDays(today, i)).map((date) => {
+          const w = weekdayOf(date);
+          const on = d.days.includes(w);
+          return (
+            <Tap key={date} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`${DAYS[w]}, ${monthDay(date)}`} disabled={!on && d.days.length === 6} onPress={() => toggleDay(w)} style={{ flex: 1, height: s.short ? 66 : 72, borderRadius: 14, gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.green : C.card }}>
+              <Tx bold size={s.narrow ? 12 : 13} color={on ? '#121509' : '#CACACF'}>{short(w)}</Tx>
+              <Tx bold size={18} color={on ? '#121509' : '#CACACF'}>{dayOfMonth(date)}</Tx>
+            </Tap>
+          );
+        })}
+      </View>
+      {!enough ? <Tx size={13} color={C.error} style={{ marginTop: 9 }}>Select at least two training days to continue.</Tx> : (
+        <>
+          <Label title={`${d.days.length} workouts a week`} top={tight ? 9 : 1.7 * s.vh}><Link label="Change split" onPress={() => open({ is: 'split' })} /></Label>
+          <View style={{ borderRadius: 19, backgroundColor: C.card, padding: 18, paddingBottom: 5 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+              <Title size={23} style={{ flexShrink: 1 }}>{splitName(template)}</Title>
+              {template.recommended ? <Tx size={12} color={C.green}>Recommended</Tx> : null}
+            </View>
+            <View style={{ marginTop: 9 }}>
+              {list.map((x, i) => (
+                <Tap key={x.weekday} accessibilityLabel={`${DAYS[x.weekday]}, ${x.name}, ${d.minutes} minutes. See exercises`} onPress={() => open({ is: 'workout', index: i })} style={{ flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: tight ? 8 : s.line, borderTopWidth: i ? 1 : 0, borderColor: C.edge }}>
+                  <View style={{ minWidth: 43, borderRadius: 10, padding: 6, gap: 3, alignItems: 'center', backgroundColor: '#2B2B2E' }}>
+                    <Tx bold size={10} lh={1.1} ls={1.3} color={C.green}>{short(x.weekday).toUpperCase()}</Tx>
+                    <Tx bold size={16} lh={1.1}>{dayOfMonth(x.date)}</Tx>
+                  </View>
+                  <Tx bold size={16} style={{ flex: 1 }}>{x.name}</Tx>
+                  <Tx size={14} color={C.grey}>{d.minutes} min</Tx>
+                  <Icon name="next" size={16} />
+                </Tap>
+              ))}
+            </View>
+          </View>
+          <Pair first height={tight ? 46 : 54} onPress={() => open({ is: 'start' })}>
+            <Tx bold>First workout</Tx>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}><Tx bold color={C.grey}>{DAYS[list[0]!.weekday]}</Tx><Icon name="next" size={15} color={C.grey} /></View>
+          </Pair>
+        </>
+      )}
+      <SwitchCell icon="bell" title="Workout reminder" sub="Training days only" on={d.reminder} onPress={() => void toggleReminder()} compact={tight} style={{ marginTop: 9 }} />
+      {d.reminder ? (
+        <Pair first height={46} accessibilityLabel={`Reminder time, ${clock12(d.reminderTime)}. Change`} onPress={() => open({ is: 'time' })}>
+          <Tx>Time</Tx>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 26, paddingRight: 4 }}><Tx bold color={C.green} style={{ fontVariant: ['tabular-nums'] }}>{clock12(d.reminderTime)}</Tx><Icon name="timer" size={16} width={2.2} /></View>
+        </Pair>
+      ) : null}
+      {refused && !d.reminder ? <Small color={C.error} style={{ marginTop: 9 }}>Notifications are off for Kaizen. Allow them in your phone settings first.</Small> : null}
+    </>
+  );
+}
+
+function Workout({ d, today, index, onClose }: { d: Draft; today: string; index: number; onClose: () => void }) {
+  const x = sessions(d, today)[index];
+  if (!x) return null;
+  return (
+    <Sheet title={x.name} onClose={onClose} footer={<Cta label="Done" onPress={onClose} style={{ marginTop: 20 }} />}>
+      <SheetText>{monthDay(x.date)} · {GEAR.find((g) => g.id === d.equipment)!.name} · {d.minutes} min</SheetText>
+      <View style={{ gap: 10 }}>
+        {x.exercises.map((e, i) => (
+          <Pair key={e.exerciseId} first={i === 0}>
+            <Tx color={C.green}>{String(i + 1).padStart(2, '0')}</Tx>
+            <Tx style={{ flex: 1, textAlign: 'right' }}>{nameOf.get(e.exerciseId) ?? e.exerciseId}</Tx>
+          </Pair>
+        ))}
+      </View>
+    </Sheet>
+  );
+}
+
+/** A number that can be typed over. `NaN` is reported while the field is empty or not a number. */
+function Num({ label, value, unit, onChange, size = 25, style }: { label: string; value: string; unit?: string; onChange: (n: number) => void; size?: number; style?: object }) {
+  const s = useSizes();
+  const focus = useScrollIntoViewOnFocus();
+  // The field keeps its own text while it is typed in: writing it back on each key loses fast typing. A new key shows a new value.
+  const [typing, setTyping] = useState<string | null>(null);
+  const shown = value === 'NaN' ? '' : value;
+  const px = s.h < 815 && size === 25 ? 22 : size;
+  return (
+    <TextInput
+      key={typing ?? shown}
+      ref={focus.ref}
+      onFocus={() => {
+        setTyping(shown);
+        focus.onFocus();
+      }}
+      accessibilityLabel={unit ? `${label}, ${unit}` : label}
+      defaultValue={typing ?? shown} // must not change while typing: React Native writes a changed default into the field too
+      onChangeText={(t) => onChange(t.trim() === '' ? NaN : Number(t.replace(',', '.')))}
+      onBlur={() => setTyping(null)}
+      selectTextOnFocus={typing === null} // off once focused: Android selects all again on the next layout, and the next key wipes the text
+      keyboardType="decimal-pad"
+      returnKeyType="done"
+      maxLength={7}
+      selectionColor={C.green}
+      style={[{ flex: 1, minWidth: 0, padding: 0, height: Math.round(px * 1.3), fontFamily: 'DMSans_700Bold', fontSize: px, letterSpacing: -1, color: '#FFFFFF', includeFontPadding: false }, style]}
+    />
+  );
+}
+
+function NumBox({ label, unit, value, onChange, chart }: { label: string; unit: string; value: string; onChange: (n: number) => void; chart?: boolean }) {
+  const s = useSizes();
+  return (
+    <View style={{ flex: 1, minWidth: 0, borderRadius: 16, paddingVertical: s.h < 815 ? 9 : 12, paddingHorizontal: s.narrow || s.h < 815 ? 12 : 14, ...(chart ? { backgroundColor: '#FFFFFF08', borderWidth: 1, borderColor: '#424437' } : { backgroundColor: C.card }) }}>
+      <Tx size={13} color={chart ? '#CDED7B' : '#A9A9AF'}>{label}</Tx>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4, marginTop: s.h < 815 ? 4 : 7 }}>
+        <Num label={label} value={value} unit={unit} onChange={onChange} />
+        <Tx size={14} color="#A9A9AF">{unit}</Tx>
+      </View>
     </View>
+  );
+}
+
+function Targets({ d, patch }: P) {
+  const s = useSizes();
+  const t = targets(d);
+  const wrong = problem(d);
+  const unit = weightLabel(d.units);
+  const top = s.h < 815 ? 10 : 1.7 * s.vh;
+  const kg = (n: number) => (Number.isFinite(n) ? toKg(n, d.units) : NaN);
+  const other = d.units === 'metric' ? 'imperial' : 'metric';
+  return (
+    <>
+      <Head title="Your targets" sub="Edit these examples to match your own goals." gap={s.h < 815 ? 9 : undefined} />
+      <Label title="Body weight" top={0}><Link label={`Use ${weightLabel(other)}`} onPress={() => patch({ units: other })} /></Label>
+      <View style={{ borderRadius: 19, borderWidth: 1, borderColor: '#303229', padding: s.h < 815 ? 11 : 15, experimental_backgroundImage: 'linear-gradient(130deg, #22251B, #161719)' }}>
+        <View key={d.units} style={{ flexDirection: 'row', gap: 10 }}>
+          <NumBox chart label="Current" unit={unit} value={fmtWeight(d.weightKg, d.units)} onChange={(n) => patch({ weightKg: kg(n) })} />
+          {d.goal === 'maintain' ? (
+            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Tx style={{ textAlign: 'center' }}>Maintain weight</Tx></View>
+          ) : <NumBox chart label="Goal" unit={unit} value={fmtWeight(d.goalKg, d.units)} onChange={(n) => patch({ goalKg: kg(n) })} />}
+        </View>
+        {/* The warning takes the graph's place and its height, so nothing moves while a number is typed. */}
+        <View style={{ minHeight: s.vh * 8 + (s.h < 815 ? 12 : 21) + 15 * 1.38 }}>
+          {wrong ? <Tx accessibilityLiveRegion="polite" size={13} color={C.error} style={{ marginTop: 9 }}>{wrong}</Tx> : <Graph d={d} />}
+        </View>
+      </View>
+      {d.goal !== 'maintain' ? (
+        <>
+          <Label title="Weekly pace" top={top}><Tx size={13} ls={-0.4} color={C.grey}>{unit} / week</Tx></Label>
+          <Tabs label="Weekly pace" value={d.paceKg} options={PACES} show={(p) => String(d.units === 'imperial' ? Number(kgToLb(p).toFixed(2)) : p)} onChange={(paceKg) => patch({ paceKg })} />
+        </>
+      ) : null}
+      <Label title="Daily nutrition" top={top} />
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <NumBox label="Calories" unit="kcal" value={String(t.kcal)} onChange={(kcal) => patch({ kcal })} />
+        <NumBox label="Protein" unit="g" value={String(t.protein)} onChange={(protein) => patch({ protein })} />
+      </View>
+      <View style={{ marginTop: 10, borderRadius: 16, backgroundColor: C.card, paddingVertical: s.h < 815 ? 9 : 12, paddingHorizontal: s.h < 815 ? 12 : 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Tx bold>Daily steps</Tx>
+        <Num label="Daily steps" value={String(d.steps)} onChange={(steps) => patch({ steps })} size={18} style={{ flex: undefined, width: 105, textAlign: 'right' }} />
+      </View>
+    </>
+  );
+}
+
+function Graph({ d }: { d: Draft }) {
+  const s = useSizes();
+  const [a, b] = d.goal === 'gain' ? [84, 15] : d.goal === 'lose' ? [15, 84] : [54, 54];
+  const weeks = weeksToGoal(d);
+  const line = `M8 ${a} L316 ${b}`;
+  return (
+    <>
+      <View style={{ height: s.vh * 8, marginTop: s.h < 815 ? 8 : 14, marginBottom: s.h < 815 ? 4 : 7 }}>
+        <Svg width="100%" height="100%" viewBox="0 0 324 100" preserveAspectRatio="none">
+          <Defs>
+            <LinearGradient id="wash" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor="#CCFF32" stopOpacity={0.29} />
+              <Stop offset="1" stopColor="#CCFF32" stopOpacity={0} />
+            </LinearGradient>
+          </Defs>
+          <Path d="M8 15H316M8 50H316M8 84H316M8 5V95M85 5V95M162 5V95M239 5V95M316 5V95" fill="none" stroke="#404037" strokeDasharray="3 4" />
+          <Path d={`${line} V100H8Z`} fill="url(#wash)" />
+          <Path d={line} fill="none" stroke={C.green} strokeWidth={2.5} />
+          <Ellipse cx={8} cy={a} rx={5} ry={5} stroke={C.green} strokeWidth={3} fill="#171915" />
+          <Ellipse cx={316} cy={b} rx={5} ry={5} stroke={C.green} strokeWidth={3} fill={C.green} />
+        </Svg>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Tx size={14} color={C.grey}>Today</Tx>
+        <Tx bold>{d.goal === 'maintain' ? 'Steady weight' : weeks === null ? 'No safe calorie cut' : `About ${weeks} week${weeks > 1 ? 's' : ''}`}</Tx>
+      </View>
+    </>
+  );
+}
+
+function Review({ d, today, edit }: { d: Draft; today: string; edit: (to: Step) => void }) {
+  const s = useSizes();
+  const list = sessions(d, today);
+  const first = list[0]!;
+  const goal = GOALS.find((g) => g.id === d.goal)!;
+  const t = targets(d);
+  const rows: { icon: IconName; title: string; sub: string; to: Step }[] = [
+    { icon: 'target', title: goal.name, sub: d.food ? 'Training and nutrition' : 'Training only', to: 'goal' },
+    { icon: 'gym', title: GEAR.find((g) => g.id === d.equipment)!.name, sub: `${LEVELS.find((l) => l.id === d.experience)!.name} · ${d.minutes} min per session`, to: 'training' },
+    { icon: 'calendar', title: splitName(chosenTemplate(d)!), sub: list.map((x) => short(x.weekday)).join(' · ') + (d.reminder ? ` at ${d.reminderTime}` : ''), to: 'week' },
+  ];
+  const stat = (label: string, value: string, unit: string, tint: string, i: number) => (
+    <View key={label} style={{ flex: 1, minWidth: 0, borderLeftWidth: i ? 1 : 0, borderColor: C.edge, paddingLeft: i ? (s.narrow ? 8 : 13) : 0 }}>
+      <Small color={tint} style={{ marginBottom: 5 }}>{label}</Small>
+      <Tx bold size={s.narrow ? 18 : 22} ls={-0.8} numberOfLines={1} adjustsFontSizeToFit>{value}{unit ? <Tx size={14} ls={0} color="#BFBEC4"> {unit}</Tx> : null}</Tx>
+    </View>
+  );
+  return (
+    <>
+      <Head title="Your plan is ready" sub="Review your choices before you start." />
+      <View style={{ minHeight: s.short ? 116 : 126, borderRadius: 18, overflow: 'hidden', backgroundColor: '#151515', padding: 19, gap: 7, justifyContent: 'center', alignItems: 'flex-start' }}>
+        <CardPhoto image={goal.image} fade="linear-gradient(90deg, rgb(21,21,21) 30%, rgba(21,21,21,0) 84%)" />
+        <Tx bold size={11} ls={1.55} color={C.green}>FIRST WORKOUT</Tx>
+        <Title size={27}>{first.name}</Title>
+        <Small color="#D1D1D1" style={{ marginTop: 0 }}>{DAYS[first.weekday]}, {monthDay(first.date)} · {d.minutes} min</Small>
+      </View>
+      <Label title="Your routine" top={1.7 * s.vh} />
+      <View style={{ borderRadius: 19, backgroundColor: C.card, paddingVertical: 3, paddingHorizontal: 16 }}>
+        {rows.map((r, i) => (
+          <Tap key={r.to} accessibilityLabel={`${r.title}. ${r.sub}. Edit`} onPress={() => edit(r.to)} style={{ flexDirection: 'row', alignItems: 'center', gap: 13, paddingVertical: s.short ? 8 : 10, borderTopWidth: i ? 1 : 0, borderColor: C.edge }}>
+            <Icon name={r.icon} />
+            <View style={{ flex: 1, minWidth: 0 }}><Tx bold size={16}>{r.title}</Tx><Small>{r.sub}</Small></View>
+            <Icon name="edit" size={17} color={C.green} />
+          </Tap>
+        ))}
+      </View>
+      {d.food ? (
+        <>
+          <Label title="Daily targets" top={1.7 * s.vh}><Link label="Edit targets" onPress={() => edit('targets')} /></Label>
+          <View style={{ borderRadius: 19, backgroundColor: C.card, paddingVertical: 13, paddingHorizontal: 16, flexDirection: 'row', gap: 6 }}>
+            {stat('Calories', t.kcal.toLocaleString('en-US'), 'kcal', C.green, 0)}
+            {stat('Protein', String(t.protein), 'g', C.blue, 1)}
+            {stat('Steps', d.steps.toLocaleString('en-US'), '', C.rose, 2)}
+          </View>
+        </>
+      ) : null}
+    </>
   );
 }

@@ -115,6 +115,7 @@ export const templates = [
   t('upper-lower-ppl-5', 'ppl', 'Upper / Lower / Push / Pull / Legs', [0, 1, 2, 3, 4], [d('upperA', 'Upper'), d('lowerB', 'Lower'), d('push', 'Push'), d('pull', 'Pull'), d('lowerA', 'Legs')], true),
   t('ppl-upper-lower-5', 'ppl', 'Push / Pull / Legs / Upper / Lower', [0, 1, 2, 3, 4], [d('push', 'Push'), d('pull', 'Pull'), d('lowerA', 'Legs'), d('upperB', 'Upper'), d('lowerB', 'Lower')]),
   t('ppl-6', 'ppl', 'Push / Pull / Legs × 2', [0, 1, 2, 3, 4, 5], [d('push', 'Push'), d('pull', 'Pull'), d('lowerA', 'Legs'), d('push', 'Push'), d('pull', 'Pull'), d('lowerA', 'Legs')], true),
+  t('upper-lower-3', 'upperlower', 'Upper / Lower / Upper', [0, 2, 4], [d('upperA', 'Upper A'), d('lowerA', 'Lower'), d('upperB', 'Upper B')]),
   t('strength-3', 'strength', 'Strength A/B × 3', [0, 2, 4], [d('strA', 'Strength A'), d('strB', 'Strength B'), d('strA', 'Strength A')]),
   t('chestback-3', 'chestback', 'Chest & back / Shoulders & arms / Legs', [0, 2, 4], [d('cbAck', 'Chest & back'), d('saArms', 'Shoulders & arms'), d('lowerA', 'Legs')]),
   t('strength-4', 'strength', 'Strength A/B × 4', [0, 1, 3, 4], [d('strA', 'Strength A'), d('strB', 'Strength B'), d('strA', 'Strength A'), d('strB', 'Strength B')]),

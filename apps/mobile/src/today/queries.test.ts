@@ -13,8 +13,8 @@ const at = (d: number, h: number, m = 0) => new Date(2026, 11, d, h, m).getTime(
 const item = (name: string, kcal: number, protein = 5) => ({ foodId: null, name, amount: 1, unit: 'portion', grams: 100, kcal, protein, carbs: 10, fat: 2 });
 
 const answers: Answers = {
-  sex: 'male', ageYears: 30, heightCm: 180, weightKg: 80, goal: 'lose', goalWeightKg: 74, paceKgPerWeek: 0.5, activity: 'moderate',
-  kcalTarget: 2200, proteinG: 160, experience: 'beginner', daysPerWeek: 3, minutesPerSession: 90, equipment: 'gym', templateId: 'fullbody-3', weekdays: [0, 2, 4], startWeekday: 0, reminderTime: null,
+  weightKg: 80, goal: 'lose', goalWeightKg: 74, paceKgPerWeek: 0.5,
+  kcalTarget: 2200, proteinG: 160, stepsTarget: 5000, units: 'metric', experience: 'beginner', daysPerWeek: 3, minutesPerSession: 90, equipment: 'gym', templateId: 'fullbody-3', weekdays: [0, 2, 4], startWeekday: 0, reminderTime: null,
 };
 
 let db: Db;
@@ -135,6 +135,7 @@ describe('loadProgress', () => {
 
   it('gives the profile its id and sex, for the adaptive target card', async () => {
     await saveOnboarding(store, answers, '2026-12-07', at(7, 9));
+    await db.run("UPDATE profile SET sex = 'male'"); // asked by versions before 0.17
     const p = await loadProgress(db, '2026-12-14');
     expect(p.profile).toMatchObject({ sex: 'male' });
     expect(p.profile!.id).toEqual(expect.any(String));
