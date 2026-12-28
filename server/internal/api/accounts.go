@@ -260,6 +260,16 @@ func (s *Server) DeleteInvite(ctx context.Context, req DeleteInviteRequestObject
 	return DeleteInvite204Response{}, nil
 }
 
+// Inviter is the name of whoever made an invite that still works, for the invite page and its link preview. Looking does not
+// use the invite up. Empty if there is no such invite. Only someone holding the link can ask. Call Handler first.
+func (s *Server) Inviter(ctx context.Context, token string) string {
+	name, err := s.q.GetInviterName(ctx, store.GetInviterNameParams{TokenHash: auth.HashToken(token), ExpiresAt: s.now().UnixMilli()})
+	if err != nil {
+		return ""
+	}
+	return name
+}
+
 func (s *Server) AcceptInvite(ctx context.Context, req AcceptInviteRequestObject) (AcceptInviteResponseObject, error) {
 	b := req.Body
 	name, device, bad := checkCredentials(Credentials{Name: b.Name, Password: b.Password, DeviceName: b.DeviceName})

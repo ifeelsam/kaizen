@@ -1,0 +1,50 @@
+<!doctype html>
+<!-- The two link preview cards, 1200 x 630 each. Screenshot #home to apps/web/public/og.jpg and #invite to og-invite.jpg. -->
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: PJS; font-weight: 800; src: url(../node_modules/@expo-google-fonts/plus-jakarta-sans/800ExtraBold/PlusJakartaSans_800ExtraBold.ttf); }
+  @font-face { font-family: PJS; font-weight: 600; src: url(../node_modules/@expo-google-fonts/plus-jakarta-sans/600SemiBold/PlusJakartaSans_600SemiBold.ttf); }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: PJS; width: 1200px; }
+  section { position: relative; width: 1200px; height: 630px; overflow: hidden; }
+  h1 { font-weight: 800; letter-spacing: -0.045em; line-height: 1; }
+  .brand { display: flex; align-items: center; gap: 18px; font-weight: 800; font-size: 40px; letter-spacing: -0.03em; }
+  .brand img { width: 68px; }
+  .pill { position: absolute; border-radius: 99px; font-weight: 800; font-size: 28px; padding: 14px 28px; letter-spacing: -0.02em; }
+
+  #home { background: #D7FF3F; color: #0A0A0B; padding: 64px; }
+  #home h1 { position: absolute; left: 64px; bottom: 60px; font-size: 104px; }
+  #home .photo { position: absolute; right: -36px; top: 74px; width: 560px; height: 400px; border-radius: 44px; object-fit: cover; object-position: 50% 30%; transform: rotate(5deg); box-shadow: 0 24px 60px #0005; }
+
+  #invite { background: #000; }
+  #invite .rings { position: absolute; width: 1300px; left: -50px; top: -335px; opacity: .3; }
+  .ticket { position: absolute; left: 80px; top: 92px; width: 1040px; height: 446px; transform: rotate(-3deg); display: flex; color: #0A0A0B; filter: drop-shadow(0 30px 60px #000c); }
+  .main, .stub { background: #D7FF3F; }
+  .main { width: 760px; padding: 48px 52px; border-radius: 44px 0 0 44px; display: flex; flex-direction: column; justify-content: space-between;
+    -webkit-mask: radial-gradient(circle 26px at 100% 0, #0000 98%, #000) top/100% 51% no-repeat, radial-gradient(circle 26px at 100% 100%, #0000 98%, #000) bottom/100% 51% no-repeat; }
+  .stub { width: 280px; border-radius: 0 44px 44px 0; border-left: 5px dashed #0A0A0B55; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px;
+    -webkit-mask: radial-gradient(circle 26px at 0 0, #0000 98%, #000) top/100% 51% no-repeat, radial-gradient(circle 26px at 0 100%, #0000 98%, #000) bottom/100% 51% no-repeat; }
+  .stub img { width: 168px; }
+  .stub b { font-weight: 800; font-size: 30px; letter-spacing: -0.02em; }
+  #invite h1 { font-size: 112px; }
+  #invite p { font-weight: 600; font-size: 34px; letter-spacing: -0.02em; }
+</style>
+<section id="home">
+  <div class="brand"><img src="../apps/web/public/icon.svg">Kaizen</div>
+  <img class="photo" src="../apps/mobile/assets/exercises/barbell-squat.jpg">
+  <h1>Train. Eat.<br>Improve<br>every week.</h1>
+  <span class="pill" style="right:300px;top:440px;background:#FF5C8A;transform:rotate(-4deg)">Workouts</span>
+  <span class="pill" style="right:130px;top:500px;background:#4FC3FF;transform:rotate(3deg)">Food</span>
+  <span class="pill" style="right:60px;top:425px;background:#0A0A0B;color:#D7FF3F;transform:rotate(-3deg)">Progress</span>
+</section>
+<section id="invite">
+  <img class="rings" src="../apps/web/public/icon.svg">
+  <div class="ticket">
+    <div class="main">
+      <div class="brand">Kaizen</div>
+      <h1>You’re<br>invited.</h1>
+      <p>Someone saved you a spot.</p>
+    </div>
+    <div class="stub"><img src="../apps/web/public/icon.svg"><b>Admit one</b></div>
+  </div>
+</section>

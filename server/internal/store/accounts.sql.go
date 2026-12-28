@@ -228,6 +228,22 @@ func (q *Queries) GetDeviceByToken(ctx context.Context, tokenHash string) (GetDe
 	return i, err
 }
 
+const getInviterName = `-- name: GetInviterName :one
+SELECT u.name FROM invites i JOIN users u ON u.id = i.created_by WHERE i.token_hash = ? AND i.used_at IS NULL AND i.expires_at > ?
+`
+
+type GetInviterNameParams struct {
+	TokenHash string
+	ExpiresAt int64
+}
+
+func (q *Queries) GetInviterName(ctx context.Context, arg GetInviterNameParams) (string, error) {
+	row := q.db.QueryRowContext(ctx, getInviterName, arg.TokenHash, arg.ExpiresAt)
+	var name string
+	err := row.Scan(&name)
+	return name, err
+}
+
 const getUser = `-- name: GetUser :one
 SELECT id, name, password_hash, is_admin, created_at FROM users WHERE id = ?
 `

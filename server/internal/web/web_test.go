@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -10,10 +11,12 @@ import (
 )
 
 var files = fstest.MapFS{
-	"index.html":      {Data: []byte("<html>dashboard</html>")},
+	"index.html":      {Data: []byte("<html><head></head>dashboard</html>")},
 	"assets/app-1.js": {Data: []byte("console.log(1)")},
 	"favicon.ico":     {Data: []byte("icon")},
 }
+
+func noInvites(context.Context, string) string { return "" }
 
 func get(h http.Handler, method, path string) *httptest.ResponseRecorder {
 	w := httptest.NewRecorder()
@@ -28,7 +31,7 @@ func apiStub() http.Handler {
 }
 
 func TestRoutesApiToTheApiAndEverythingElseToTheDashboard(t *testing.T) {
-	h := mount(apiStub(), files)
+	h := mount(apiStub(), files, noInvites)
 	if got := body(get(h, "GET", "/api/health")); got != "api:/api/health" {
 		t.Fatalf("api: %q", got)
 	}
@@ -41,7 +44,7 @@ func TestRoutesApiToTheApiAndEverythingElseToTheDashboard(t *testing.T) {
 }
 
 func TestPagesThatAreNotFilesGetTheDashboardSoLinksAndReloadsWork(t *testing.T) {
-	h := mount(apiStub(), files)
+	h := mount(apiStub(), files, noInvites)
 	for _, p := range []string{"/invite/abc123", "/history", "/some/deep/page"} {
 		w := get(h, "GET", p)
 		if w.Code != 200 || !strings.Contains(body(w), "dashboard") {
@@ -54,7 +57,7 @@ func TestPagesThatAreNotFilesGetTheDashboardSoLinksAndReloadsWork(t *testing.T) 
 }
 
 func TestSecurityHeadersAreOnEveryDashboardResponse(t *testing.T) {
-	h := mount(apiStub(), files)
+	h := mount(apiStub(), files, noInvites)
 	for _, p := range []string{"/", "/invite/xyz", "/assets/app-1.js", "/assets/missing.js"} {
 		w := get(h, "GET", p)
 		csp := w.Header().Get("Content-Security-Policy")
@@ -68,7 +71,7 @@ func TestSecurityHeadersAreOnEveryDashboardResponse(t *testing.T) {
 }
 
 func TestCaching(t *testing.T) {
-	h := mount(apiStub(), files)
+	h := mount(apiStub(), files, noInvites)
 	if got := get(h, "GET", "/assets/app-1.js").Header().Get("Cache-Control"); !strings.Contains(got, "immutable") {
 		t.Errorf("hashed assets should be cached: %q", got)
 	}
@@ -78,7 +81,7 @@ func TestCaching(t *testing.T) {
 }
 
 func TestOnlyReadsAreAllowed(t *testing.T) {
-	h := mount(apiStub(), files)
+	h := mount(apiStub(), files, noInvites)
 	if w := get(h, "POST", "/"); w.Code != 405 {
 		t.Errorf("POST /: %d", w.Code)
 	}
@@ -88,7 +91,7 @@ func TestOnlyReadsAreAllowed(t *testing.T) {
 }
 
 func TestShowsAHelpfulPageWhenTheDashboardWasNotBuilt(t *testing.T) {
-	h := mount(apiStub(), fstest.MapFS{})
+	h := mount(apiStub(), fstest.MapFS{}, noInvites)
 	w := get(h, "GET", "/")
 	if w.Code != 200 || !strings.Contains(body(w), "pnpm --filter @fitness/web embed") {
 		t.Fatalf("%d %q", w.Code, body(w))
@@ -96,11 +99,40 @@ func TestShowsAHelpfulPageWhenTheDashboardWasNotBuilt(t *testing.T) {
 }
 
 func TestDoesNotServeAFileFromOutsideTheFolder(t *testing.T) {
-	h := mount(apiStub(), files)
+	h := mount(apiStub(), files, noInvites)
 	for _, p := range []string{"/../go.mod", "/%2e%2e/go.mod", "/assets/../../etc/passwd"} {
 		w := get(h, "GET", p)
 		if strings.Contains(body(w), "module ") || strings.Contains(body(w), "root:") {
 			t.Errorf("%s leaked a file", p)
 		}
+	}
+}
+
+func TestLinkPreviews(t *testing.T) {
+	h := mount(apiStub(), files, func(_ context.Context, token string) string {
+		return map[string]string{"good": "Sam", "odd": `"><script>x</script>`}[token]
+	})
+	for path, want := range map[string][]string{
+		"/":                 {`content="Kaizen"`, `content="http://example.com/og.jpg"`},
+		"/invite/good":      {`content="Sam invited you to Kaizen"`, `content="http://example.com/og-invite.jpg"`},
+		"/invite/used-or-x": {`content="You’re invited to Kaizen"`, "og-invite.jpg"},
+		"/invite/odd":       {"&lt;script&gt;"},
+	} {
+		got := body(get(h, "GET", path))
+		for _, s := range want {
+			if !strings.Contains(got, s) {
+				t.Errorf("%s: no %s in %s", path, s, got)
+			}
+		}
+		if strings.Contains(got, "<script>x") {
+			t.Errorf("%s: a name got into the page as code", path)
+		}
+	}
+	r := httptest.NewRequest("GET", "/", nil)
+	r.Header.Set("X-Forwarded-Proto", "https")
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	if !strings.Contains(body(w), "https://example.com/og.jpg") {
+		t.Error("behind an https proxy the image address should be https")
 	}
 }

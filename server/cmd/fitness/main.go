@@ -92,9 +92,10 @@ func serve(cfg config.Config) {
 		log.Printf("nightly backup at %02d:00 into %s, keeping %d", cfg.BackupHour, cfg.BackupDir, cfg.BackupKeep)
 	}
 
+	apiServer := &api.Server{Version: version, PublicURL: cfg.PublicURL, DB: database}
 	srv := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           web.Mount((&api.Server{Version: version, PublicURL: cfg.PublicURL, DB: database}).Handler()),
+		Handler:           web.Mount(apiServer.Handler(), apiServer.Inviter),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	go func() {

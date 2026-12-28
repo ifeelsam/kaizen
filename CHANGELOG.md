@@ -5,7 +5,10 @@ All notable changes to Kaizen. The format follows [Keep a Changelog](https://kee
 ## [Unreleased]
 
 ### Server
-- The dashboard has the Kaizen logo, on its pages and in the browser tab. On a phone its menu sits under the logo instead of stacking in a column. This needs the new server image.
+- The dashboard has the Kaizen logo, on its pages and in the browser tab. On a phone its menu sits under the logo instead of stacking in a column.
+- **Link previews.** Sharing your server's address in a chat shows a Kaizen card. An invite link shows a ticket and who sent it, "Sam invited you to Kaizen", and so does the page it opens.
+- The server now has all the program templates the app has; nine were missing.
+- These need the new server image.
 
 ## [0.16.0] - 2026-12-25
 

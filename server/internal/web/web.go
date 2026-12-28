@@ -2,7 +2,10 @@
 package web
 
 import (
+	"bytes"
+	"context"
 	"embed"
+	"html"
 	"io/fs"
 	"net/http"
 	"path"
@@ -14,25 +17,28 @@ var embedded embed.FS
 
 const placeholder = `<!doctype html><meta charset="utf-8"><title>Kaizen</title><body style="font-family:system-ui;background:#000;color:#f5f5f7;padding:2rem"><h1>The dashboard is not built into this server</h1><p>Run <code>pnpm --filter @fitness/web embed</code> and rebuild the server. The API at /api works without it.</p>`
 
+// Inviter names who made an invite, or "" if the invite does not work.
+type Inviter func(ctx context.Context, token string) string
+
 // Mount serves the dashboard for everything except /api/, which goes to api.
-func Mount(api http.Handler) http.Handler {
+func Mount(api http.Handler, inviter Inviter) http.Handler {
 	sub, err := fs.Sub(embedded, "dist")
 	if err != nil {
 		panic(err)
 	}
-	return mount(api, sub)
+	return mount(api, sub, inviter)
 }
 
-func mount(api http.Handler, files fs.FS) http.Handler {
+func mount(api http.Handler, files fs.FS, inviter Inviter) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("/api/", api)
-	mux.Handle("/", spa(files))
+	mux.Handle("/", spa(files, inviter))
 	return mux
 }
 
 // spa serves a file if there is one and the dashboard's index page for any other address (so /invite/<token> and
 // reloads work). Hashed files under /assets/ never change, so they are cached for a year; the index never is.
-func spa(files fs.FS) http.Handler {
+func spa(files fs.FS, inviter Inviter) http.Handler {
 	index, indexErr := fs.ReadFile(files, "index.html")
 	static := http.FileServerFS(files)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -72,6 +78,32 @@ func spa(files fs.FS) http.Handler {
 			w.Write([]byte(placeholder))
 			return
 		}
-		w.Write(index)
+		w.Write(bytes.Replace(index, []byte("</head>"), []byte(preview(r, name, inviter)+"</head>"), 1))
 	})
+}
+
+// preview is what chat apps show for a link. They do not run the page's code, so the tags have to be in the page as served.
+// The images are made from design/og.html.
+func preview(r *http.Request, name string, inviter Inviter) string {
+	title, text, image, alt := "Kaizen", "Your workouts, food and progress in one place.", "og.jpg", "Kaizen: Train. Eat. Improve every week."
+	if token, ok := strings.CutPrefix(name, "invite/"); ok {
+		title, text, image, alt = "You’re invited to Kaizen", "Your spot is ready. Pick a name and a password to join.", "og-invite.jpg", "A ticket that says: You’re invited. Someone saved you a spot."
+		if from := inviter(r.Context(), token); from != "" {
+			title = from + " invited you to Kaizen"
+		}
+	}
+	// The image needs a full address. The one this page was asked for on is the one that works for whoever is asking.
+	scheme := "http"
+	if r.TLS != nil || strings.HasPrefix(r.Header.Get("X-Forwarded-Proto"), "https") {
+		scheme = "https"
+	}
+	var b strings.Builder
+	for _, t := range [][2]string{
+		{"og:type", "website"}, {"og:site_name", "Kaizen"}, {"og:title", title}, {"og:description", text},
+		{"og:image", scheme + "://" + r.Host + "/" + image}, {"og:image:width", "1200"}, {"og:image:height", "630"}, {"og:image:alt", alt},
+	} {
+		b.WriteString(`<meta property="` + t[0] + `" content="` + html.EscapeString(t[1]) + "\">\n")
+	}
+	b.WriteString(`<meta name="twitter:card" content="summary_large_image">` + "\n" + `<meta name="description" content="` + html.EscapeString(text) + "\">\n")
+	return b.String()
 }

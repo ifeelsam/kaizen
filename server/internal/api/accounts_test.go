@@ -205,6 +205,31 @@ func TestInvitesAreSingleUseAndExpireAfterSevenDays(t *testing.T) {
 	}
 }
 
+func TestAnInviteSaysWhoSentItUntilItIsUsedOrExpires(t *testing.T) {
+	e := newEnv(t)
+	admin := e.setup()
+	var a, b InviteCreated
+	e.call("POST", "/api/invites", admin, nil, &a)
+	e.call("POST", "/api/invites", admin, nil, &b)
+	who := func(token string) string { return e.s.Inviter(t.Context(), token) }
+	if who(a.Token) == "" || who(a.Token) != who(a.Token) {
+		t.Fatalf("looking twice should give the name twice: %q", who(a.Token))
+	}
+	if who("made-up") != "" {
+		t.Fatal("an unknown invite named someone")
+	}
+	if c, _ := e.code("POST", "/api/invites/accept", "", map[string]string{"invite_token": a.Token, "name": "alex", "password": "password-1", "device_name": "p"}); c != 200 {
+		t.Fatalf("looking used the invite up: %d", c)
+	}
+	if who(a.Token) != "" {
+		t.Fatal("a used invite still names someone")
+	}
+	e.clk.advance(7*24*time.Hour + time.Minute)
+	if who(b.Token) != "" {
+		t.Fatal("an expired invite still names someone")
+	}
+}
+
 func TestATakenNameDoesNotBurnTheInvite(t *testing.T) {
 	e := newEnv(t)
 	admin := e.setup()

@@ -60,3 +60,6 @@ DELETE FROM invites WHERE id = ? AND used_at IS NULL;
 
 -- name: UseInvite :execrows
 UPDATE invites SET used_at = ? WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?;
+
+-- name: GetInviterName :one
+SELECT u.name FROM invites i JOIN users u ON u.id = i.created_by WHERE i.token_hash = ? AND i.used_at IS NULL AND i.expires_at > ?;
